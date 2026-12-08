@@ -1,7 +1,7 @@
 import pandas as pd
 
 from regagent.ingest.clean import (
-    clean_body, clean_regulator, drop_duplicate_instruments, split_header_body,
+    clean_body, clean_ctx_line, clean_regulator, drop_duplicate_instruments, split_header_body,
 )
 
 ACT = "Act: RBI (Banks – KYC) Directions, 2025 (Updated as on December 05, 2025) (Act RBI/DOR/2025-26/316 of 2025) | India | Regulatory | In Force"
@@ -52,3 +52,9 @@ def test_clean_regulator_year_dates_and_ref():
     assert out["updated_as_on"].iloc[0] == pd.Timestamp("2025-12-05")
     assert out["circular_ref"].iloc[0] == "RBI/DOR/2025-26/316" and out["ref_year"].iloc[0] == 2025
     assert rep["clean_chunks"] == 2 and rep["header_parsed_pct"] == 100.0
+
+def test_clean_ctx_line_strips_markup_footnotes_and_caps_length():
+    assert clean_ctx_line("Section 11: Need for Improved Risk Management[103]**") == "Section 11: Need for Improved Risk Management"
+    assert clean_ctx_line("Chapter VI: ** | Section 201: General measurement principle") == "Chapter VI: | Section 201: General measurement principle"
+    assert len(clean_ctx_line("x" * 3658)) == 300
+    assert clean_ctx_line("") == ""

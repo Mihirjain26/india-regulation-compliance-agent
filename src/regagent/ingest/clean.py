@@ -34,6 +34,16 @@ def clean_body(body: str) -> str:
     body = re.sub(r"[ \t]+\n", "\n", body)
     return re.sub(r"\n{3,}", "\n\n", body).strip()
 
+CTX_MAX_CHARS = 300
+
+
+def clean_ctx_line(ctx: str) -> str:
+    """Clean the truncated lead-in line: markup, footnote markers, runaway length."""
+    ctx = clean_body(ctx)
+    ctx = re.sub(r"\[\d{1,4}\]", "", ctx)  # footnote markers like [103]
+    ctx = re.sub(r"\s+", " ", ctx).strip()
+    return ctx[:CTX_MAX_CHARS]
+
 
 def drop_duplicate_instruments(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     """Drop instruments sharing (source_url, title). Keep the copy with the most chunks."""
@@ -61,6 +71,7 @@ def clean_regulator(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     df = pd.concat([df, parts], axis=1)
     df["body"] = df["body_raw"].map(clean_body)
     df = df.drop(columns="body_raw")
+    df["ctx_line"] = df["ctx_line"].map(clean_ctx_line)
 
     year = pd.to_numeric(df["year"], errors="coerce")
     df["year"] = year.where(year.between(YEAR_MIN, YEAR_MAX)).astype("Int64")
