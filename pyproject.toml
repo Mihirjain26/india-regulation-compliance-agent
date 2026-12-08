@@ -1,0 +1,30 @@
+[project]
+name = "regagent"
+version = "0.1.0"
+description = "Agentic RAG over Indian financial regulations"
+readme = "README.md"
+authors = [
+    { name = "Mihir Jain", email = "mihirjain2603@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "huggingface-hub>=2.6.0",
+    "pandas>=3.1.2",
+    "pyarrow>=26.0.1",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+]
+
+[project.scripts]
+regagent = "regagent:main"
+
+[build-system]
+requires = ["uv_build>=0.12.12,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
