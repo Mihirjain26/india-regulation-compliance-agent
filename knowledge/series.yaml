@@ -1,0 +1,404 @@
+status: v0 - 11 edges page_verified (DBOD+UBD), 6 edges series_convention (NBFC);
+  all 21 confirmed on RBI Withdrawn list
+series:
+  banks_dbod:
+    editions:
+    - act_id: REG_RBI_85454
+      rbi_id: 4354
+      page_date: '2008-07-01'
+      rbi_ref: DBOD.AML.BC.No.12/14.01.001/2008-09
+      id_date: null
+      year_field: 2008
+      chunks: 52
+      title: Master Circular – Know Your Customer norms / Anti-Money Laundering Standards/
+        Combating of Financing of Terrorism /Obligation of banks under PMLA, 2002
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=4354&Mode=0
+    - act_id: REG_RBI_73ikyc010709f
+      rbi_id: 5134
+      page_date: '2009-07-01'
+      rbi_ref: DBOD.AML.BC.No.2/14.01.001/2009-10
+      id_date: '2009-07-01'
+      year_field: 2009
+      chunks: 57
+      title: Master Circular – Know Your Customer (KYC) norms / Anti-Money Laundering
+        (AML) standards/Combating of Financing of Terrorism (CFT)/Obligation of banks
+        under PMLA, 2002
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=5134&Mode=0
+    - act_id: REG_RBI_mckyca010710f
+      rbi_id: 5783
+      page_date: '2010-07-01'
+      rbi_ref: DBOD.AML.BC.No.2/14.01.001/2010-11
+      id_date: '2010-07-01'
+      year_field: 2010
+      chunks: 101
+      title: Master Circular – Know Your Customer (KYC) norms / Anti-Money Laundering
+        (AML) standards/Combating of Financing of Terrorism (CFT)/Obligation of banks
+        under PMLA, 2002
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=5783&Mode=0
+    - act_id: REG_RBI_72cy300611f
+      rbi_id: 6520
+      page_date: '2011-07-01'
+      rbi_ref: DBOD.AML.BC.No.2/14.01.001/2011-12
+      id_date: '2011-06-30'
+      year_field: 2011
+      chunks: 115
+      title: Master Circular – Know Your Customer (KYC) norms / Anti-Money Laundering
+        (AML) standards/Combating of Financing of Terrorism (CFT)/Obligation of banks
+        under PMLA, 2002
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=6520&Mode=0
+    - act_id: REG_RBI_45ml010712fl
+      rbi_id: 7361
+      page_date: '2012-07-02'
+      rbi_ref: DBOD.AML.BC.No.11/14.01.001/2012-13
+      id_date: '2012-07-01'
+      year_field: 2012
+      chunks: 119
+      title: Master Circular – Know Your Customer (KYC) norms / Anti-Money Laundering
+        (AML) standards/Combating of Financing of Terrorism (CFT)/Obligation of banks
+        under PMLA, 2002
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=7361&Mode=0
+    - act_id: REG_RBI_94cf010713fl
+      rbi_id: 8179
+      page_date: '2013-07-01'
+      rbi_ref: DBOD.AML.BC.No.24/14.01.001/2013-14
+      id_date: '2013-07-01'
+      year_field: 2013
+      chunks: 118
+      title: Master Circular – Know Your Customer (KYC) norms / Anti-Money Laundering
+        (AML) standards/Combating of Financing of Terrorism (CFT)/Obligation of banks
+        under PMLA, 2002
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=8179&Mode=0
+    - act_id: REG_RBI_70mk010714fl
+      rbi_id: 9031
+      page_date: '2014-07-01'
+      rbi_ref: DBOD.AML.BC.No.22/14.01.001/2014-15
+      id_date: '2014-07-01'
+      year_field: 2014
+      chunks: 70
+      title: Master Circular – Know Your Customer (KYC) norms / Anti-Money Laundering
+        (AML) standards/Combating of Financing of Terrorism (CFT)/Obligation of banks
+        under PMLA, 2002
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=9031&Mode=0
+    - act_id: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
+      rbi_id: 9848
+      page_date: '2015-07-01'
+      rbi_ref: DBR.AML.BC.No.15/14.01.001/2015-16
+      id_date: null
+      year_field: 2015
+      chunks: 131
+      title: Master Circular – Know Your Customer (KYC) norms / Anti-Money Laundering
+        (AML) standards/Combating Financing of Terrorism (CFT)/Obligation of banks
+        and financial institutions under PMLA, 2002
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=9848&Mode=0
+    edges:
+    - from: REG_RBI_85454
+      to: REG_RBI_73ikyc010709f
+      relation: superseded_by
+      basis: page_verified
+      verified: true
+      evidence: RBI page cover letter for 5134 cites DBOD.AML.BC.No.12/14.01.001/2008-09
+        dated July 01, 2008 (consolidating instructions till June 30, 2008).
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=5134&Mode=0
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+    - from: REG_RBI_73ikyc010709f
+      to: REG_RBI_mckyca010710f
+      relation: superseded_by
+      basis: page_verified
+      verified: true
+      evidence: RBI page cover letter for 5783 cites DBOD.AML.BC.No.2/14.01.001/2009-10
+        dated July 01, 2009 (consolidating instructions till June 30, 2009).
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=5783&Mode=0
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+    - from: REG_RBI_mckyca010710f
+      to: REG_RBI_72cy300611f
+      relation: superseded_by
+      basis: page_verified
+      verified: true
+      evidence: RBI page cover letter for 6520 cites DBOD.AML.BC.No.2/14.01.001/2010-11
+        dated July 01, 2010 (consolidating instructions till June 30, 2010).
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=6520&Mode=0
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+    - from: REG_RBI_72cy300611f
+      to: REG_RBI_45ml010712fl
+      relation: superseded_by
+      basis: page_verified
+      verified: true
+      evidence: RBI page cover letter for 7361 cites DBOD.AML.BC.No.2/14.01.001/2011-12
+        dated July 01, 2011 (consolidating instructions till June 30, 2011).
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=7361&Mode=0
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+    - from: REG_RBI_45ml010712fl
+      to: REG_RBI_94cf010713fl
+      relation: superseded_by
+      basis: page_verified
+      verified: true
+      evidence: RBI page cover letter for 8179 cites DBOD.AML.BC.No.11/14.01.001/2012-13
+        dated July 02, 2012 (consolidating instructions till June 30, 2012).
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=8179&Mode=0
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+    - from: REG_RBI_94cf010713fl
+      to: REG_RBI_70mk010714fl
+      relation: superseded_by
+      basis: page_verified
+      verified: true
+      evidence: RBI page cover letter for 9031 cites DBOD.AML.BC.No.24/14.01.001/13-14
+        dated July 01, 2013 (consolidating instructions till June 30, 2013).
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=9031&Mode=0
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+    - from: REG_RBI_70mk010714fl
+      to: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
+      relation: superseded_by
+      basis: page_verified
+      verified: true
+      evidence: RBI page cover letter for 9848 cites DBOD.AML.BC.No.22/14.01.001/14-15
+        dated July 01, 2014 (consolidating instructions till June 30, 2014).
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=9848&Mode=0
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+    annex_evidence:
+    - editions:
+      - REG_RBI_mckyca010710f
+      - REG_RBI_72cy300611f
+      - REG_RBI_45ml010712fl
+      - REG_RBI_94cf010713fl
+      - REG_RBI_70mk010714fl
+      - REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
+      names:
+      - REG_RBI_85454
+      - REG_RBI_73ikyc010709f
+      note: Annex 'List of circulars consolidated in the Master Circular' in the 2010-2015
+        editions lists the 2008-09 (4354) and 2009-10 (5134) Master Circulars.
+      verified: false
+  nbfc_dnbs:
+    editions:
+    - act_id: REG_RBI_9kycmc010709
+      rbi_id: 5083
+      page_date: '2009-07-01'
+      rbi_ref: DNBS (PD) CC No. 151/03.10.42/2009-10
+      id_date: '2009-07-01'
+      year_field: 2009
+      chunks: 43
+      title: Master Circular – 'Know Your Customer' (KYC) Guidelines – Anti Money
+        Laundering Standards
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=5083&Mode=0
+    - act_id: REG_RBI_24kyf010710f
+      rbi_id: 5809
+      page_date: '2010-07-01'
+      rbi_ref: DNBS (PD) CC No.184/03.10.42/2010-11
+      id_date: '2010-07-01'
+      year_field: 2010
+      chunks: 70
+      title: Master Circular – 'Know Your Customer' (KYC) Guidelines – Anti Money
+        Laundering Standards (AML) -'Prevention of Money Laundering Act, 2002 - Obligations
+        of NBFCs in terms of Rules notified thereunder’
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=5809&Mode=0
+    - act_id: REG_RBI_25ky010711f
+      rbi_id: 6575
+      page_date: '2011-07-01'
+      rbi_ref: DNBS (PD) CC No.231/03.10.42/2011-12
+      id_date: '2011-07-01'
+      year_field: 2011
+      chunks: 87
+      title: Master Circular – KYC Guidelines – Anti Money Laundering Standards -
+        PMLA, 2002  - Obligations of NBFCs
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=6575&Mode=0
+    - act_id: REG_RBI_34mcky020712
+      rbi_id: 7400
+      page_date: '2012-07-02'
+      rbi_ref: DNBS (PD) CC No.285/03.10.42/2012-13
+      id_date: '2012-07-02'
+      year_field: 2012
+      chunks: 77
+      title: Master Circular – 'Know Your Customer' (KYC) Guidelines – Anti Money
+        Laundering Standards (AML) -'Prevention of Money Laundering Act, 2002 - Obligations
+        of NBFCs in terms of Rules notified thereunder’
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=7400&Mode=0
+    - act_id: REG_RBI_41yc01072013kf
+      rbi_id: 8168
+      page_date: '2013-07-01'
+      rbi_ref: DNBS (PD) CC No.339/03.10.42/2013-14
+      id_date: '2013-07-01'
+      year_field: 2013
+      chunks: 79
+      title: Master Circular – 'Know Your Customer' (KYC) Guidelines – Anti Money
+        Laundering Standards (AML) -'Prevention of Money Laundering Act, 2002 - Obligations
+        of NBFCs in terms of Rules notified thereunder’
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=8168&Mode=0
+    - act_id: REG_RBI_56kycgaml020714
+      rbi_id: 9081
+      page_date: '2014-07-01'
+      rbi_ref: DNBS (PD) CC No. 387/03.10.42/2014-15
+      id_date: '2014-07-02'
+      year_field: 2014
+      chunks: 37
+      title: Master Circular – 'Know Your Customer' (KYC) Guidelines – Anti Money
+        Laundering Standards (AML) -'Prevention of Money Laundering Act, 2002 - Obligations
+        of NBFCs in terms of Rules notified thereunder’
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=9081&Mode=0
+    - act_id: REG_RBI_108kyf7989c864e6f41f1be1b5326c9ba5212
+      rbi_id: 9914
+      page_date: '2015-07-01'
+      rbi_ref: DNBR (PD) CC No. 051/03.10.119/2015-16
+      id_date: null
+      year_field: 2015
+      chunks: 62
+      title: Master Circular – 'Know Your Customer' (KYC) Guidelines – Anti Money
+        Laundering Standards (AML) - 'Prevention of Money Laundering Act, 2002 - Obligations
+        of NBFCs in terms of Rules notified thereunder’
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=9914&Mode=0
+    edges:
+    - from: REG_RBI_9kycmc010709
+      to: REG_RBI_24kyf010710f
+      relation: superseded_by
+      basis: series_convention
+      verified: false
+      evidence: null
+      source_url: null
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+    - from: REG_RBI_24kyf010710f
+      to: REG_RBI_25ky010711f
+      relation: superseded_by
+      basis: series_convention
+      verified: false
+      evidence: null
+      source_url: null
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+    - from: REG_RBI_25ky010711f
+      to: REG_RBI_34mcky020712
+      relation: superseded_by
+      basis: series_convention
+      verified: false
+      evidence: null
+      source_url: null
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+    - from: REG_RBI_34mcky020712
+      to: REG_RBI_41yc01072013kf
+      relation: superseded_by
+      basis: series_convention
+      verified: false
+      evidence: null
+      source_url: null
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+    - from: REG_RBI_41yc01072013kf
+      to: REG_RBI_56kycgaml020714
+      relation: superseded_by
+      basis: series_convention
+      verified: false
+      evidence: null
+      source_url: null
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+    - from: REG_RBI_56kycgaml020714
+      to: REG_RBI_108kyf7989c864e6f41f1be1b5326c9ba5212
+      relation: superseded_by
+      basis: series_convention
+      verified: false
+      evidence: null
+      source_url: null
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+  rrb_rpcd:
+    editions:
+    - act_id: REG_RBI_92my30062014fs
+      rbi_id: 9074
+      page_date: '2014-07-01'
+      rbi_ref: RPCD.RRB.RCB.AML.BC.No.02/07.51.018/2014-15
+      id_date: '2014-06-30'
+      year_field: 2014
+      chunks: 128
+      title: RRBs/StCBs/CCBs Master Circular – Know Your Customer (KYC) norms / Anti-Money
+        Laundering (AML) standards / Combating of Financing of Terrorism (CFT) / Obligation
+        of Banks under PMLA, 2002
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=9074&Mode=0
+    edges: []
+  ucb_ubd:
+    editions:
+    - act_id: REG_RBI_98uky010710f
+      rbi_id: 5835
+      page_date: '2010-07-01'
+      rbi_ref: UBD.BPD.(PCB).MC.No.16/12.05.001/2010-2011
+      id_date: '2010-07-01'
+      year_field: 2010
+      chunks: 57
+      title: Master Circular – Know Your Customer (KYC) Norms / Anti-Money Laundering
+        (AML) Standards / Combating of Financing of Terrorism (CFT)/Obligation of
+        banks under PMLA, 2002
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=5835&Mode=0
+    - act_id: REG_RBI_79kc010711fl
+      rbi_id: 6545
+      page_date: '2011-07-01'
+      rbi_ref: UBD.BPD.(PCB).MC.No.16/12.05.001/2011-2012
+      id_date: '2011-07-01'
+      year_field: 2011
+      chunks: 61
+      title: Master Circular on Know Your Customer (KYC) Norms / Anti-Money Laundering
+        (AML) Standards / Combating of Financing of Terrorism (CFT)/Obligation of
+        banks under Prevention of Money Laundering Act, 2002
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=6545&Mode=0
+    - act_id: REG_RBI_55ml010712fl
+      rbi_id: 7367
+      page_date: '2012-07-02'
+      rbi_ref: UBD.BPD.(PCB).MC.No.16/12.05.001/2012-13
+      id_date: '2012-07-01'
+      year_field: 2012
+      chunks: 41
+      title: Master Circular on Know Your Customer (KYC) Norms/Anti-Money Laundering
+        (AML) Measures/Combating of Financing of Terrorism (CFT) / Obligations of
+        banks under Prevention of Money Laundering Act (PMLA), 2002
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=7367&Mode=0
+    - act_id: REG_RBI_31ubm010713f
+      rbi_id: 8127
+      page_date: '2013-07-01'
+      rbi_ref: UBD.BPD.(PCB).MC.No.16/12.05.001/2013-14
+      id_date: '2013-07-01'
+      year_field: 2013
+      chunks: 43
+      title: Master Circular on Know Your Customer (KYC) Norms/Anti-Money Laundering
+        (AML) Measures/Combating of Financing of Terrorism (CFT) / Obligations of
+        banks under Prevention of Money Laundering Act (PMLA), 2002
+      source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=8127&Mode=0
+    - act_id: REG_RBI_27ubdm240614
+      rbi_id: 8982
+      page_date: '2014-07-01'
+      rbi_ref: UBD.BPD.(PCB).MC.No.16/12.05.001/2014-15
+      id_date: '2014-06-24'
+      year_field: 2014
+      chunks: 55
+      title: Master Circular on Know Your Customer (KYC) Norms/Anti-Money Laundering
+        (AML) Measures/Combating of Financing of Terrorism (CFT) / Obligations of
+        banks under Prevention of Money Laundering Act (PMLA), 2002
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=8982&Mode=0
+    edges:
+    - from: REG_RBI_98uky010710f
+      to: REG_RBI_79kc010711fl
+      relation: superseded_by
+      basis: page_verified
+      verified: true
+      evidence: RBI page cover letter for 6545 cites UBD.BPD.(PCB).MC.No.16/12.05.001/2010-11
+        dated July 1, 2010.
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=6545&Mode=0
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+    - from: REG_RBI_79kc010711fl
+      to: REG_RBI_55ml010712fl
+      relation: superseded_by
+      basis: page_verified
+      verified: true
+      evidence: RBI page cover letter for 7367 cites UBD.BPD.(PCB).MC No. 16/12.05.001/2011-12
+        dated July 1, 2011.
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=7367&Mode=0
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+    - from: REG_RBI_55ml010712fl
+      to: REG_RBI_31ubm010713f
+      relation: superseded_by
+      basis: page_verified
+      verified: true
+      evidence: RBI page cover letter for 8127 cites UBD.BPD.(PCB).MC No. 16/12.05.001/2012-13
+        dated July 2, 2012 (consolidates instructions up to June 30, 2013).
+      source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=8127&Mode=0
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+    - from: REG_RBI_31ubm010713f
+      to: REG_RBI_27ubdm240614
+      relation: superseded_by
+      basis: page_verified
+      verified: true
+      evidence: RBI page cover letter for 8982 cites UBD.BPD.(PCB).MC.No.16/12.05.001/2013-14
+        dated July 1, 2013.
+      source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=8982&Mode=0
+      status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
