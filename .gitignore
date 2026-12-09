@@ -11,3 +11,5 @@ wheels/
 
 .env
 data/
+.vscode/
+INTERVIEW_NOTES.md
