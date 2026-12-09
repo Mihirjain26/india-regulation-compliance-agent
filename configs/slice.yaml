@@ -1,0 +1,69 @@
+# Canonical corpus slice configuration for regagent (Week 1 D1 -> D2)
+slice_name: rbi_kyc_plus_dpdp
+snapshot:
+  dataset: vaquill/open-india-law
+  version: v2026.08
+  hf_sha: 58ea6d8b6859f8039ee68dff5af636f787b02463
+
+sources:
+  rbi_kyc:
+    path: data/raw/in_rbi_regulations.parquet
+    title_regex: "(?i)know your customer|\\bkyc\\b"
+    expected_instruments: 51
+    expected_chunks: 3865
+    series_graph: knowledge/series.yaml
+  dpdp_act:
+    path: data/raw/in_central_legislation.parquet
+    act_ids:
+      - IND_central_22037
+    expected_instruments: 1
+    expected_chunks: 74
+    role: privacy_satellite
+  synthetic_memos:
+    path: knowledge/synthetic_memos
+    expected_instruments: 10
+    role: rbac_eval_only
+    default_min_role: compliance_officer
+
+entity_types:
+  - commercial_banks
+  - small_finance_banks
+  - payments_banks
+  - local_area_banks
+  - regional_rural_banks
+  - urban_cooperative_banks
+  - rural_cooperative_banks
+  - all_india_financial_institutions
+  - nbfcs
+  - asset_reconstruction_companies
+  - authorised_persons
+  - all_regulated_entities
+
+known_gaps:
+  - id: rbi_kyc_2016_2025
+    period: ["2016-01-01", "2025-11-27"]
+    description: >
+      Corpus lacks the 2016 KYC Master Direction (DBR.AML.BC.No.81/14.01.001/2015-16)
+      and its 2016-2025 amendments (only 2 small circulars from Dec 2016 and Dec 2021 exist).
+    behavior: flag_coverage_gap
+  - id: dpdp_rules_2025
+    description: >
+      DPDP Act 2023 is included, but DPDP Rules 2025 are not present in vaquill/open-india-law v2026.08.
+    behavior: flag_coverage_gap
+
+ingest:
+  chunking_strategy: legal_numbering_structure_aware
+  dedupe_key: sha256
+  qdrant:
+    dense_collection: regagent_kyc_v1
+    sparse_model: Qdrant/bm25
+    fusion: rrf
+    payload_fields:
+      - act_id
+      - chunk_id
+      - regulator
+      - entity_type
+      - effective_date
+      - superseded_by
+      - min_role
+      - source_url
