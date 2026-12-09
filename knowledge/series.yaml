@@ -1,5 +1,4 @@
-status: v0 - 11 edges page_verified (DBOD+UBD), 6 edges series_convention (NBFC);
-  all 21 confirmed on RBI Withdrawn list
+status: v1 - all 51 KYC instruments mapped (21 MCs, 18 interim circulars, 12 2025 Directions/Amendments; 48 edges)
 series:
   banks_dbod:
     editions:
@@ -188,7 +187,7 @@ series:
       year_field: 2010
       chunks: 70
       title: Master Circular – 'Know Your Customer' (KYC) Guidelines – Anti Money
-        Laundering Standards (AML) -'Prevention of Money Laundering Act, 2002 - Obligations
+        Laundering Standards (AML) -'Prevention of Money Laundering Act, 2002 - Obligations
         of NBFCs in terms of Rules notified thereunder’
       source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=5809&Mode=0
     - act_id: REG_RBI_25ky010711f
@@ -199,7 +198,7 @@ series:
       year_field: 2011
       chunks: 87
       title: Master Circular – KYC Guidelines – Anti Money Laundering Standards -
-        PMLA, 2002  - Obligations of NBFCs
+        PMLA, 2002 - Obligations of NBFCs
       source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=6575&Mode=0
     - act_id: REG_RBI_34mcky020712
       rbi_id: 7400
@@ -220,7 +219,7 @@ series:
       year_field: 2013
       chunks: 79
       title: Master Circular – 'Know Your Customer' (KYC) Guidelines – Anti Money
-        Laundering Standards (AML) -'Prevention of Money Laundering Act, 2002 - Obligations
+        Laundering Standards (AML) -'Prevention of Money Laundering Act, 2002 - Obligations
         of NBFCs in terms of Rules notified thereunder’
       source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=8168&Mode=0
     - act_id: REG_RBI_56kycgaml020714
@@ -402,3 +401,540 @@ series:
         dated July 1, 2013.
       source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=8982&Mode=0
       status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+
+interim_circulars:
+  - act_id: REG_RBI_83288
+    rbi_id: 4066
+    page_date: '2008-02-28'
+    rbi_ref: RPCD.CO.RF.AML.BC.No.51/07.40.00/2007-08
+    dept: RPCD
+    series: rrb_rpcd
+    entity_types: [rural_cooperative_banks]
+    chunks: 6
+    title: StCBs/DCCBs - KYC Norms / AML Standards / Combating of Financing of Terrorism
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=4066&Mode=0
+  - act_id: REG_RBI_aml643080910
+    rbi_id: 5936
+    page_date: '2010-08-09'
+    rbi_ref: RPCD.CO.RF.AML.No.1643/07.02.12/2010-11
+    dept: RPCD
+    series: rrb_rpcd
+    entity_types: [rural_cooperative_banks]
+    chunks: 3
+    title: StCBs -Know your Customer (KYC) Norms / Anti-Money Laundering (AML) Standards / Combating of Financing of Terrorism (CFT)
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=5936&Mode=0
+  - act_id: REG_RBI_7dbod170810
+    rbi_id: 5951
+    page_date: '2010-08-12'
+    rbi_ref: UBD.BPD.(PCB).Cir.No.7/14.01.062/2010-11
+    dept: UBD
+    series: ucb_ubd
+    entity_types: [urban_cooperative_banks]
+    chunks: 3
+    title: AD I Category UCBs - KYC Norms / AML Standards / Combating of Financing of Terrorism
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=5951&Mode=0
+  - act_id: REG_RBI_cirno2050810
+    rbi_id: 5965
+    page_date: '2010-08-25'
+    rbi_ref: UBD.BPD.(PCB).No.11/12.05.001/2010-11
+    dept: UBD
+    series: ucb_ubd
+    entity_types: [urban_cooperative_banks]
+    chunks: 4
+    title: KYC Norms / Anti-Money Launderin Standards / Combating  Financing of Terrorism / Obligation of Banks under Prevention of Money Laundering Act (PMLA), 2002
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=5965&Mode=0
+  - act_id: REG_RBI_abdhr301210
+    rbi_id: 6184
+    page_date: '2010-12-30'
+    rbi_ref: DBOD.AML.BC.No.70/14.01.001/2010-11
+    dept: DBOD
+    series: banks_dbod
+    entity_types: [commercial_banks, all_india_financial_institutions, local_area_banks]
+    chunks: 3
+    title: KYC Norms /AML Standards/Combating  Financing of Terrorism/Obligation of banks under PMLA, 2002
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=6184&Mode=0
+  - act_id: REG_RBI_23rcb171011
+    rbi_id: 6764
+    page_date: '2011-10-17'
+    rbi_ref: RPCD.CO.RCB.AML.BC.No.23/07.40.00/2011-12
+    dept: RPCD
+    series: rrb_rpcd
+    entity_types: [rural_cooperative_banks]
+    chunks: 3
+    title: KYC – Letter issued by UIDAI containing details of name, address and Aadhaar number
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=6764&Mode=0
+  - act_id: REG_RBI_cmlra191211
+    rbi_id: 6877
+    page_date: '2011-12-19'
+    rbi_ref: DBOD.AML.BC.No.65/14.01.001/2011-12
+    dept: DBOD
+    series: banks_dbod
+    entity_types: [commercial_banks, all_india_financial_institutions, local_area_banks]
+    chunks: 5
+    title: Know Your Customer (KYC) norms/Anti-Money Laundering (AML) standards/Combating of Financing of Terrorism (CFT)/Obligation of banks under Prevention of Money Laundering Act (PMLA), 2002- Assessment and Monitoring of Risk
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=6877&Mode=0
+  - act_id: REG_RBI_cir34ky110512
+    rbi_id: 7201
+    page_date: '2012-05-11'
+    rbi_ref: UBD.CO.BPD.(PCB).No.34/12.05.001/2011-12
+    dept: UBD
+    series: ucb_ubd
+    entity_types: [urban_cooperative_banks]
+    chunks: 2
+    title: Know Your Customer (KYC) guidelines – Accounts of Proprietary Concerns
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=7201&Mode=0
+  - act_id: REG_RBI_rrbrcb110612
+    rbi_id: 7266
+    page_date: '2012-06-11'
+    rbi_ref: RPCD.CO.RRB.RCB.AML.BC.No.81/07.40.00/2011-12
+    dept: RPCD
+    series: rrb_rpcd
+    entity_types: [regional_rural_banks, rural_cooperative_banks]
+    chunks: 3
+    title: Know Your Customer (KYC)/Anti-Money Laundering (AML)/Combating of Financing of Terrorism (CFT) - Risk Categorization and Updation of Customer Profiles
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=7266&Mode=0
+  - act_id: REG_RBI_rrb82110612f
+    rbi_id: 7267
+    page_date: '2012-06-11'
+    rbi_ref: RPCD.CO.RRB.RCB.AML.BC.No.82/03.05.33(E)/2011-12
+    dept: RPCD
+    series: rrb_rpcd
+    entity_types: [regional_rural_banks, rural_cooperative_banks]
+    chunks: 3
+    title: Know Your Customer (KYC)/Anti-Money Laundering (AML)/Combating of Financing of Terrorism (CFT) Guidelines - Unique Customer Identification Code (UCIC) for banks’ customers in India
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=7267&Mode=0
+  - act_id: REG_RBI_ubdpc250213
+    rbi_id: 7870
+    page_date: '2013-02-25'
+    rbi_ref: UBD.CO.PCB.Cir.No.37/14.01.062/2012-13
+    dept: UBD
+    series: ucb_ubd
+    entity_types: [urban_cooperative_banks]
+    chunks: 2
+    title: KYC Norms /AML Measures - CFT/ Obligations of Banks PMLA, 2002
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=7870&Mode=0
+  - act_id: REG_RBI_circui03092013f
+    rbi_id: 8362
+    page_date: '2013-09-03'
+    rbi_ref: DBOD.AML.BC.No.50/14.01.001/2013-14
+    dept: DBOD
+    series: banks_dbod
+    entity_types: [commercial_banks, all_india_financial_institutions, local_area_banks]
+    chunks: 5
+    title: KYC Norms/AML Standards/Combating  Financing of Terrorism/Obligation of Banks under PMLA, 2002 – Information sought by Banks from Customers
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=8362&Mode=0
+  - act_id: REG_RBI_32pcb221013
+    rbi_id: 8520
+    page_date: '2013-10-22'
+    rbi_ref: UBD.BPD(PCB)Cir.No.32/14.01.062/2013-14
+    dept: UBD
+    series: ucb_ubd
+    entity_types: [urban_cooperative_banks]
+    chunks: 3
+    title: UCBs - KYC/AML Standards/Combating Financing of Terrorism/Obligation of Banks under PMLA, 2002 – ‘At par’ cheque facility extended to Cooperative Banks by SCBs
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=8520&Mode=0
+  - act_id: REG_RBI_up50060314ra
+    rbi_id: 8766
+    page_date: '2014-03-06'
+    rbi_ref: UBD.BPD(PCB)Cir.No.50/14.01.062/2013-14
+    dept: UBD
+    series: ucb_ubd
+    entity_types: [urban_cooperative_banks]
+    chunks: 5
+    title: Know Your Customer (KYC) Norms /Anti-Money Laundering (AML) Standards/ Combating Financing of Terrorism (CFT)/Obligation of banks under Prevention of Money Laundering Act (PMLA), 2002 – Recognising e-Aadhaar as an ‘Officially Valid Document’ under PML Rules – Primary (Urban) Cooperative Banks (UCBs)
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=8766&Mode=0
+  - act_id: REG_RBI_ap149c250614f
+    rbi_id: 8959
+    page_date: '2014-06-25'
+    rbi_ref: A.P. (DIR Series) Circular No. 149
+    dept: FED
+    series: fed_ap
+    entity_types: [authorised_persons]
+    chunks: 2
+    title: Know Your Customer (KYC) norms/Anti-Money Laundering (AML) standards/ Combating the Financing of Terrorism (CFT)/ Obligation of Authorised Persons under Prevention of Money Laundering Act (PMLA), 2002 – Money Changing Activities - Change in period of maintenance and preservation of records
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=8959&Mode=0
+  - act_id: REG_RBI_apdir87nt250315
+    rbi_id: 9614
+    page_date: '2015-03-25'
+    rbi_ref: A.P. (DIR Series) Circular No. 87
+    dept: FED
+    series: fed_ap
+    entity_types: [authorised_persons]
+    chunks: 4
+    title: Know Your Customer (KYC) Norms / Anti Money Laundering (AML) Standards/ Combating of Financing of Terrorism (CFT) / Obligations under Prevention of Money-laundering Act (PMLA), 2002 - Money changing activities
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=9614&Mode=0
+  - act_id: REG_RBI_bank3e531d5f98a343768c4e3396654fffb5
+    rbi_id: 10808
+    page_date: '2016-12-31'
+    rbi_ref: DCM (Plg) No.2170/10.27.00/2016-17
+    dept: DCM
+    series: gap_2016_2025
+    entity_types: [commercial_banks, regional_rural_banks, urban_cooperative_banks, rural_cooperative_banks]
+    chunks: 13
+    title: Facility for exchange of Specified Bank Notes (SBNs) during Grace Period – Verification of KYC and Account details
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=10808&Mode=0
+  - act_id: REG_RBI_not144ed8cd10e7a134b159c395d06b02d8db0
+    rbi_id: 12213
+    page_date: '2021-12-30'
+    rbi_ref: DOR.AML.REC.74/14.01.001/2021-22
+    dept: DOR
+    series: gap_2016_2025
+    entity_types: [all_regulated_entities]
+    chunks: 1
+    title: Periodic Updation of KYC – Restrictions on Account Operations for Non-compliance
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12213&Mode=0
+
+directions_2025:
+  - act_id: REG_RBI_169md
+    rbi_id: 13141
+    issue_date: '2025-11-28'
+    updated_as_on: '2025-12-29'
+    rbi_ref: RBI/DOR/2025-26/169 DOR.AML.REC.No.88/14.01.002/2025-26
+    entity_type: commercial_banks
+    kind: base_direction
+    chunks: 315
+    title: Reserve Bank of India (Commercial Banks – Know Your Customer) Directions, 2025 (Updated as on December 29, 2025)
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13141
+  - act_id: REG_RBI_200md
+    rbi_id: 13109
+    issue_date: '2025-11-28'
+    updated_as_on: '2025-12-29'
+    rbi_ref: RBI/DOR/2025-26/200 DOR.AML.REC.No.119/14.01.007/2025-26
+    entity_type: small_finance_banks
+    kind: base_direction
+    chunks: 197
+    title: Reserve Bank of India (Small Finance Banks – Know Your Customer) Directions, 2025 (Updated as on December 29, 2025)
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13109&Mode=0
+  - act_id: REG_RBI_218md
+    rbi_id: 13090
+    issue_date: '2025-11-28'
+    updated_as_on: '2025-12-29'
+    rbi_ref: RBI/DOR/2025-26/218 DOR.AML.REC.No.137/14.01.009/2025-26
+    entity_type: payments_banks
+    kind: base_direction
+    chunks: 189
+    title: Reserve Bank of India (Payments Banks – Know Your Customer) Directions, 2025 (Updated as on December 29, 2025)
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13090
+  - act_id: REG_RBI_243md
+    rbi_id: 13064
+    issue_date: '2025-11-28'
+    updated_as_on: '2025-12-29'
+    rbi_ref: RBI/DOR/2025-26/243 DOR.AML.REC.No.162/14.01.008/2025-26
+    entity_type: local_area_banks
+    kind: base_direction
+    chunks: 201
+    title: Reserve Bank of India (Local Area Banks – Know Your Customer) Directions, 2025 (Updated as on December 29, 2025)
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13064
+  - act_id: REG_RBI_266mdb4bd80de4b394a50808e81acc3a2358e
+    rbi_id: 13040
+    issue_date: '2025-11-28'
+    updated_as_on: '2025-12-29'
+    rbi_ref: RBI/DOR/2025-26/266 DOR.AML.REC.No.185/14.01.004/2025-26
+    entity_type: regional_rural_banks
+    kind: base_direction
+    chunks: 197
+    title: Reserve Bank of India (Regional Rural Banks – Know Your Customer) Directions, 2025 (Updated as on December 29, 2025)
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13040
+  - act_id: REG_RBI_291mde108e59ac43d4c13b2d06598b296c877
+    rbi_id: 13014
+    issue_date: '2025-11-28'
+    updated_as_on: '2025-12-29'
+    rbi_ref: RBI/DOR/2025-26/291 DOR.AML.REC.No.210/14.01.006/2025-26
+    entity_type: urban_cooperative_banks
+    kind: base_direction
+    chunks: 192
+    title: Reserve Bank of India (Urban Co-operative Banks – Know Your Customer) Directions, 2025 (Updated as on December 29, 2025)
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13014
+  - act_id: REG_RBI_316mdc827ac45bd1248dfb272637379d4128c
+    rbi_id: 12988
+    issue_date: '2025-11-28'
+    updated_as_on: '2025-12-29'
+    rbi_ref: RBI/DOR/2025-26/316 DOR.AML.REC.No.235/14.01.005/2025-26
+    entity_type: rural_cooperative_banks
+    kind: base_direction
+    chunks: 202
+    title: Reserve Bank of India (Rural Co-operative Banks – Know Your Customer) Directions, 2025 (Updated as on December 29, 2025)
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12988
+  - act_id: REG_RBI_335mdb36143cac69041858f40094b961ad8d1
+    rbi_id: 12969
+    issue_date: '2025-11-28'
+    updated_as_on: '2025-12-29'
+    rbi_ref: RBI/DOR/2025-26/335 DOR.AML.REC.No.254/14.01.011/2025-26
+    entity_type: all_india_financial_institutions
+    kind: base_direction
+    chunks: 179
+    title: Reserve Bank of India (All India Financial Institutions – Know Your Customer) Directions, 2025 (Updated as on December 29, 2025)
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12969
+  - act_id: REG_RBI_361md1e2f8ea063454ad5afa1d02a1ba5aca7
+    rbi_id: 12943
+    issue_date: '2025-11-28'
+    updated_as_on: '2025-12-29'
+    rbi_ref: RBI/DOR/2025-26/361 DOR.AML.REC.No.280/14.01.003/2025-26
+    entity_type: nbfcs
+    kind: base_direction
+    chunks: 271
+    title: Reserve Bank of India (Non-Banking Financial Companies – Know Your Customer) Directions, 2025 (Updated as on December 29, 2025)
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12943
+  - act_id: REG_RBI_377mdc2c0b12bf5fa4716b1186cbafbaee6dc
+    rbi_id: 12927
+    issue_date: '2025-11-28'
+    updated_as_on: '2025-12-29'
+    rbi_ref: RBI/DOR/2025-26/377 DOR.AML.REC.No.296/14.01.010/2025-26
+    entity_type: asset_reconstruction_companies
+    kind: base_direction
+    chunks: 239
+    title: Reserve Bank of India (Asset Reconstruction Companies – Know Your Customer) Directions, 2025 (Updated as on December 29, 2025)
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12927&Mode=0
+  - act_id: REG_RBI_nt157bd14cba3310840b382fed88371e675ca
+    rbi_id: 13233
+    issue_date: '2025-12-29'
+    updated_as_on: null
+    rbi_ref: RBI/2025-26/157 DOR.AML.REC.361/14.01.011/2025-26
+    entity_type: all_india_financial_institutions
+    kind: amendment_direction
+    chunks: 5
+    title: Reserve Bank of India (All India Financial Institutions – Know Your Customer) Amendment Directions, 2025
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13233&Mode=0
+  - act_id: REG_RBI_nt163838c872ef1554d30a341f7773a621e15
+    rbi_id: 13239
+    issue_date: '2025-12-29'
+    updated_as_on: null
+    rbi_ref: RBI/2025-26/163 DOR.AML.REC.367/14.01.005/2025-26
+    entity_type: rural_cooperative_banks
+    kind: amendment_direction
+    chunks: 5
+    title: Reserve Bank of India (Rural Co-operative Banks – Know Your Customer) Amendment Directions, 2025
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13239&Mode=0
+
+interim_edges:
+  - from: REG_RBI_83288
+    to: REG_RBI_92my30062014fs
+    relation: consolidated_into
+    basis: annex_named
+    verified: true
+    evidence: Circular 51/07.40.00 (Feb 28, 2008) is cited in the annex of RRBs/StCBs/CCBs Master Circular 9074.
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=9074&Mode=0
+  - from: REG_RBI_aml643080910
+    to: REG_RBI_92my30062014fs
+    relation: consolidated_into
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+    status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+  - from: REG_RBI_23rcb171011
+    to: REG_RBI_92my30062014fs
+    relation: consolidated_into
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+  - from: REG_RBI_rrbrcb110612
+    to: REG_RBI_92my30062014fs
+    relation: consolidated_into
+    basis: annex_named
+    verified: true
+    evidence: Circular 81/07.40.00 (Jun 11, 2012) is cited in the annex of RRBs/StCBs/CCBs Master Circular 9074.
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=9074&Mode=0
+  - from: REG_RBI_rrb82110612f
+    to: REG_RBI_92my30062014fs
+    relation: consolidated_into
+    basis: annex_named
+    verified: true
+    evidence: Circular 82/03.05.33(E) (Jun 11, 2012) is cited in the annex of RRBs/StCBs/CCBs Master Circular 9074.
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=9074&Mode=0
+  - from: REG_RBI_7dbod170810
+    to: REG_RBI_79kc010711fl
+    relation: consolidated_into
+    basis: annex_named
+    verified: true
+    evidence: Circular Cir. No. 7 (Aug 12, 2010) is cited in the annex of UCB Master Circular 6545.
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=6545&Mode=0
+  - from: REG_RBI_cirno2050810
+    to: REG_RBI_79kc010711fl
+    relation: consolidated_into
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+  - from: REG_RBI_cir34ky110512
+    to: REG_RBI_55ml010712fl
+    relation: consolidated_into
+    basis: annex_named
+    verified: true
+    evidence: Circular No. 34/12.05.001 (May 11, 2012) is cited in the annex of UCB Master Circular 7367.
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=7367&Mode=0
+  - from: REG_RBI_ubdpc250213
+    to: REG_RBI_31ubm010713f
+    relation: consolidated_into
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+  - from: REG_RBI_32pcb221013
+    to: REG_RBI_27ubdm240614
+    relation: consolidated_into
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+  - from: REG_RBI_up50060314ra
+    to: REG_RBI_27ubdm240614
+    relation: consolidated_into
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+  - from: REG_RBI_abdhr301210
+    to: REG_RBI_72cy300611f
+    relation: consolidated_into
+    basis: annex_named
+    verified: true
+    evidence: Circular 70/14.01.001 (Dec 30, 2010) is cited in the annex of DBOD Master Circular 6520.
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=6520&Mode=0
+  - from: REG_RBI_cmlra191211
+    to: REG_RBI_45ml010712fl
+    relation: consolidated_into
+    basis: annex_named
+    verified: true
+    evidence: Circular 65/14.01.001 (Dec 19, 2011) is cited in the annex of DBOD Master Circular 7361.
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=7361&Mode=0
+  - from: REG_RBI_circui03092013f
+    to: REG_RBI_70mk010714fl
+    relation: consolidated_into
+    basis: annex_named
+    verified: true
+    evidence: Circular 50/14.01.001 (Sep 3, 2013) is cited in the annex of DBOD Master Circular 9031.
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=9031&Mode=0
+  - from: REG_RBI_ap149c250614f
+    to: REG_RBI_apdir87nt250315
+    relation: superseded_by
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+  - from: REG_RBI_apdir87nt250315
+    to: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
+    relation: aligned_with_dbr
+    basis: page_verified
+    verified: true
+    evidence: A.P. (DIR Series) Circular No. 87 states FED will stop issuing separate KYC instructions and DBR instructions apply mutatis mutandis to Authorised Persons.
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=9614&Mode=0
+  - from: REG_RBI_not144ed8cd10e7a134b159c395d06b02d8db0
+    to: REG_RBI_169md
+    relation: succeeded_by_consolidation
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+    status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
+
+consolidation_edges:
+  - from: REG_RBI_27ubdm240614
+    to: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
+    relation: superseded_by
+    basis: page_verified
+    verified: true
+    evidence: DBR 2015 Master Circular 9848 cover letter is addressed to All Primary (Urban) Co-operative Banks as well as Scheduled Commercial Banks, absorbing the UCB series.
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=9848&Mode=0
+  - from: REG_RBI_92my30062014fs
+    to: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
+    relation: superseded_by
+    basis: page_verified
+    verified: true
+    evidence: DBR 2015 Master Circular 9848 cover letter is addressed to Regional Rural Banks and State/Central Co-operative Banks, absorbing the RPCD series.
+    source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=9848&Mode=0
+  - from: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
+    to: REG_RBI_169md
+    relation: succeeded_by_consolidation
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+    gap_note: Corpus lacks 2016 KYC Master Direction (DBR.AML.BC.No.81/14.01.001/2015-16) and 2016-2025 amendments.
+  - from: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
+    to: REG_RBI_200md
+    relation: succeeded_by_consolidation
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+    gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
+  - from: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
+    to: REG_RBI_218md
+    relation: succeeded_by_consolidation
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+    gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
+  - from: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
+    to: REG_RBI_243md
+    relation: succeeded_by_consolidation
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+    gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
+  - from: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
+    to: REG_RBI_266mdb4bd80de4b394a50808e81acc3a2358e
+    relation: succeeded_by_consolidation
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+    gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
+  - from: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
+    to: REG_RBI_291mde108e59ac43d4c13b2d06598b296c877
+    relation: succeeded_by_consolidation
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+    gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
+  - from: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
+    to: REG_RBI_316mdc827ac45bd1248dfb272637379d4128c
+    relation: succeeded_by_consolidation
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+    gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
+  - from: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
+    to: REG_RBI_335mdb36143cac69041858f40094b961ad8d1
+    relation: succeeded_by_consolidation
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+    gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
+  - from: REG_RBI_108kyf7989c864e6f41f1be1b5326c9ba5212
+    to: REG_RBI_361md1e2f8ea063454ad5afa1d02a1ba5aca7
+    relation: succeeded_by_consolidation
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+    gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
+  - from: REG_RBI_108kyf7989c864e6f41f1be1b5326c9ba5212
+    to: REG_RBI_377mdc2c0b12bf5fa4716b1186cbafbaee6dc
+    relation: succeeded_by_consolidation
+    basis: series_convention
+    verified: false
+    evidence: null
+    source_url: null
+    gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
+  - from: REG_RBI_335mdb36143cac69041858f40094b961ad8d1
+    to: REG_RBI_nt157bd14cba3310840b382fed88371e675ca
+    relation: amended_by
+    basis: page_verified
+    verified: true
+    evidence: AIFI Amendment Directions (RBI/2025-26/157, Dec 29, 2025) explicitly amend the AIFI KYC Directions dated November 28, 2025.
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13233&Mode=0
+  - from: REG_RBI_316mdc827ac45bd1248dfb272637379d4128c
+    to: REG_RBI_nt163838c872ef1554d30a341f7773a621e15
+    relation: amended_by
+    basis: page_verified
+    verified: true
+    evidence: Rural Co-operative Banks Amendment Directions (RBI/2025-26/163, Dec 29, 2025) explicitly amend the Rural Co-operative Banks KYC Directions dated November 28, 2025.
+    source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13239&Mode=0
