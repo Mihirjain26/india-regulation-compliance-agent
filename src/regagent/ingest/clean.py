@@ -7,8 +7,8 @@ YEAR_MIN, YEAR_MAX = 1935, 2026  # RBI founded 1935; snapshot is v2026.08
 
 # Two-line header, blank line, body. The second line is the dataset's own truncated
 # lead-in (chapter + section + first words), so we keep it separately as ctx_line.
-_TWO_LINE = re.compile(r"\A(Act: [^\n]*)\n([^\n]*)\n\n(.*)\Z", re.S)
-_PICTURE_NOISE = re.compile(r"\*{0,2}==>\s*picture.*?omitted\s*<==\*{0,2}", re.I | re.S)
+_TWO_LINE = re.compile(r"\A(Act: [^\n]*)\n([^\n]*)\n\n(.*)\Z", re.DOTALL)
+_PICTURE_NOISE = re.compile(r"\*{0,2}==>\s*picture.*?omitted\s*<==\*{0,2}", re.IGNORECASE | re.DOTALL)
 _UPDATED_AS_ON = r"Updated as on ([A-Za-z]+ \d{1,2}, \d{4})"
 _ACT_REF = r"\(Act (RBI/[^)]*?) of (\d{4})\)"
 
@@ -29,7 +29,7 @@ def split_header_body(text: object) -> tuple[str, str, str]:
 def clean_body(body: str) -> str:
     """Remove parser noise only. Wording is never changed."""
     body = _PICTURE_NOISE.sub("", body)
-    body = re.sub(r"^#{1,6}\s*", "", body, flags=re.M)  # markdown heading marks
+    body = re.sub(r"^#{1,6}\s*", "", body, flags=re.MULTILINE)  # markdown heading marks
     body = body.replace("**", "")
     body = re.sub(r"[ \t]+\n", "\n", body)
     return re.sub(r"\n{3,}", "\n\n", body).strip()
@@ -79,7 +79,7 @@ def clean_regulator(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     df["updated_as_on"] = pd.to_datetime(
         df["act_line"].str.extract(_UPDATED_AS_ON)[0], format="%B %d, %Y", errors="coerce"
     )
-    ref = df["act_line"].str.extract(_ACT_REF, flags=re.I)
+    ref = df["act_line"].str.extract(_ACT_REF, flags=re.IGNORECASE)
     df["circular_ref"], df["ref_year"] = ref[0], pd.to_numeric(ref[1], errors="coerce").astype("Int64")
 
     report |= {

@@ -1,7 +1,11 @@
 import pandas as pd
 
 from regagent.ingest.clean import (
-    clean_body, clean_ctx_line, clean_regulator, drop_duplicate_instruments, split_header_body,
+    clean_body,
+    clean_ctx_line,
+    clean_regulator,
+    drop_duplicate_instruments,
+    split_header_body,
 )
 
 ACT = "Act: RBI (Banks – KYC) Directions, 2025 (Updated as on December 05, 2025) (Act RBI/DOR/2025-26/316 of 2025) | India | Regulatory | In Force"
@@ -18,7 +22,7 @@ def test_header_without_context_line():
 
 
 def test_no_blank_line_falls_back_without_swallowing_body():
-    act, ctx, body = split_header_body(f"{ACT}\nSection 3: a\nmore text\nand more")
+    act, _ctx, body = split_header_body(f"{ACT}\nSection 3: a\nmore text\nand more")
     assert act == ACT and "more text" in body
 
 
