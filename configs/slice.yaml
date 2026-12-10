@@ -4,6 +4,7 @@ snapshot:
   dataset: vaquill/open-india-law
   version: v2026.08
   hf_sha: 58ea6d8b6859f8039ee68dff5af636f787b02463
+  default_as_of_date: "2026-08-26"
 
 sources:
   rbi_kyc:
@@ -18,6 +19,13 @@ sources:
       - IND_central_22037
     expected_instruments: 1
     expected_chunks: 74
+    role: privacy_satellite
+  dpdp_rules:
+    raw_pdf: data/raw/dpdp_rules_2025.pdf
+    interim_path: data/interim/dpdp_rules_2025.parquet
+    act_id: IN_MEITY_DPDP_RULES_2025
+    expected_instruments: 1
+    expected_sections: 31
     role: privacy_satellite
   synthetic_memos:
     path: knowledge/synthetic_memos
@@ -39,6 +47,12 @@ entity_types:
   - authorised_persons
   - all_regulated_entities
 
+verdicts:
+  - answer
+  - flag_conflict
+  - clarify
+  - refuse
+
 known_gaps:
   - id: rbi_kyc_2016_2025
     period: ["2016-01-01", "2025-11-27"]
@@ -46,24 +60,33 @@ known_gaps:
       Corpus lacks the 2016 KYC Master Direction (DBR.AML.BC.No.81/14.01.001/2015-16)
       and its 2016-2025 amendments (only 2 small circulars from Dec 2016 and Dec 2021 exist).
     behavior: flag_coverage_gap
-  - id: dpdp_rules_2025
+  - id: dpdp_rules_2025_external_ingest
     description: >
-      DPDP Act 2023 is included, but DPDP Rules 2025 are not present in vaquill/open-india-law v2026.08.
-    behavior: flag_coverage_gap
+      DPDP Rules 2025 (G.S.R. 846(E), Nov 13, 2025) are absent from vaquill/open-india-law
+      v2026.08 and are ingested separately from the official Gazette PDF.
+    behavior: ingested_from_pdf
 
 ingest:
-  chunking_strategy: legal_numbering_structure_aware
-  dedupe_key: sha256
+  max_chunk_chars: 3000
+  text_variants:
+    - body
+    - ctx_line_plus_body
+    - llm_prefix_plus_body
+  chunking_strategy: paragraph_boundary_preserving
+  dedupe_across_entities: false
   qdrant:
+    dense_provider: gemini
+    dense_model: gemini-embedding-001
+    dense_dimensions: 768
     dense_collection: regagent_kyc_v1
     sparse_model: Qdrant/bm25
     fusion: rrf
     payload_fields:
       - act_id
       - chunk_id
-      - regulator
+      - family
+      - series
       - entity_type
-      - effective_date
-      - superseded_by
+      - edition_date
       - min_role
       - source_url
