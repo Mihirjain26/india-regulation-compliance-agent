@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -90,7 +91,17 @@ def index_chunks(
     qwen3_by_id: dict[str, list[float]] = {}
     if qwen3_cache_path and qwen3_cache_path.exists():
         qdf = pd.read_parquet(qwen3_cache_path)
-        qwen3_by_id = {str(r.chunk_id): list(r.embedding) for r in qdf.itertuples(index=False)}
+        has_hash = "text_hash" in qdf.columns
+        if has_hash:
+            from regagent.ingest.embed import text_sha256
+
+            expected_hashes = {cid: text_sha256(txt) for cid, txt in text_by_id.items()}
+            for r in qdf.itertuples(index=False):
+                cid = str(r.chunk_id)
+                if expected_hashes.get(cid) == str(r.text_hash):
+                    qwen3_by_id[cid] = list(r.embedding)
+        else:
+            qwen3_by_id = {str(r.chunk_id): list(r.embedding) for r in qdf.itertuples(index=False)}
 
     qdrant = client or QdrantClient(url=cfg.qdrant_url)
     col_name = collection_name_for(cfg.qdrant_collection, active_variant)
@@ -138,9 +149,20 @@ def index_chunks(
 
 
 def main() -> None:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(message)s",
+        force=True,
+    )
     parser = argparse.ArgumentParser(description="Index chunks.parquet into Qdrant.")
     parser.add_argument("--variant", default=None, help="Text variant (body, ctx_body, ctx_prefix_body)")
     parser.add_argument("--bm25-only", action="store_true", help="Skip Gemini dense embeddings")
+    parser.add_argument(
+        "--qwen3-cache",
+        type=Path,
+        default=None,
+        help="Optional parquet cache of Qwen3-Embedding-0.6B vectors for dense_qwen3",
+    )
     parser.add_argument("--recreate", action="store_true", help="Recreate target Qdrant collection")
     parser.add_argument("--sleep", type=float, default=25.0, help="Seconds to sleep between Gemini batches")
     args = parser.parse_args()
@@ -148,6 +170,7 @@ def main() -> None:
     report = index_chunks(
         variant=args.variant,
         bm25_only=args.bm25_only,
+        qwen3_cache_path=args.qwen3_cache,
         recreate=args.recreate,
         rpm_sleep_seconds=args.sleep,
     )
