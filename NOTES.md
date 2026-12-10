@@ -1,6 +1,6 @@
 # NOTES: dataset findings and decisions
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10 (Day 4 complete)
 
 ## 1. Source
 - Dataset: `vaquill/open-india-law` (Hugging Face, CC BY 4.0, gated)
@@ -74,21 +74,28 @@ Last updated: 2026-12-09
 - [x] Snapshot version number (section 1). Result: `v2026.08` (`totals.json`, SHA `58ea6d8b6859f8039ee68dff5af636f787b02463`, last modified `2026-08-26T19:17:34Z`).
 - [x] Which legislation file holds the DPDP Act 2023, and whether the DPDP Rules 2025 are in the snapshot. Result: DPDP Act 2023 is in `in_central_legislation.parquet` (`IND_central_22037`, `The Digital Personal Data Protection Act, 2023.`, `year: 2023.0`, `act_status: in_force`). **DPDP Rules 2025 are NOT in the snapshot** (`in_central_legislation.parquet` contains Acts only, and there is no MeitY regulations parquet in `vaquill/open-india-law`).
 
+- [x] Day 2 ingestion & canonical chunking (`configs/slice.yaml`, `src/regagent/ingest/dpdp_rules.py`, `slice.py`, `chunk.py`). Result: `data/interim/chunks.parquet` holds **3,979 chunks** (`direction_2025`: 2,182, `edition`: 1,604, `statute`: 113 [74 DPDP Act + 39 DPDP Rules 2025 from `G.S.R. 846(E)`], `interim_circular`: 70, `amendment`: 10); max chunk length **2,995 chars** (`max_chars=3000`); deterministic UUID5 IDs verified in `tests/unit/test_chunk.py` and `test_dpdp_rules.py`.
+- [x] Day 3 Qdrant setup & dual-vector indexing (`docker-compose.yml` Qdrant `v1.17.1`, `store.py`, `embed.py`, `index.py`, `hybrid.py`). Result: `regagent_kyc_v1_ctx_body` indexed with all **3,979** points (`bm25` via `Qdrant/bm25` + `dense_qwen3` 1024d via Colab T4 `03_qwen3_embeddings_colab.ipynb`); Gemini `gemini-embedding-001` (3072d) cached at **2,880 / 3,979** chunks (1,099 remaining after free-tier daily cap).
+- [x] Day 4 golden set Part 1 & audit fixes (`eval/golden/golden_v1.jsonl`, `eval/golden/golden_refs.json`, `scripts/build_golden_refs.py`, `tests/unit/test_golden.py`). Result: **32 queries** (`14` `direct_lookup`, `8` `exact_identifier`, `10` `entity_applicability` including `ent_10` as `clarify`), `gold_acts` for omitted Chapter I applicability (`app_hits=0` across all 10 base 2025 Directions), `answer_facts` verified, split V-CIP chunks added for `REG_RBI_200md`/`218md`, CI-safe `golden_refs.json` (`71` chunks), and **32/32 unit tests + `ruff` passing**.
+- [x] Day 4 BM25-only (`mode="bm25"`, `k=10`) baseline on `regagent_kyc_v1_ctx_body` (31 answerable queries). Result: **Unfiltered BM25** = `58.1%` Rank-1 (`18/31`), `67.7%` Recall@5, `71.0%` Recall@10, **`29.2%` (`7/24`) cross-entity leakage**; **Entity + Non-Withdrawn Filtered BM25** = **`83.9%` Rank-1** (`26/31`), **`90.3%` Recall@5**, **`90.3%` Recall@10**, **`0.0%` (`0/24`) cross-entity leakage** (`direct_lookup` 78.6%, `exact_identifier` 75.0%, `entity_applicability` 100.0%; misses at Rank-1: `dl_06`, `dl_07`, `dl_10`, `id_05`, `id_06`).
+- [x] Failure log & repository documentation (`docs/failure_modes.md` covering `FM-01`–`FM-13`, `README.md`).
+
 ## 7. Decisions
-- Slice: KYC/AML family (pre-2016 Master Circular series, interim circulars, 2025 Directions and Amendments). Satellite: DPDP Act 2023 from the legislation file. Outsourcing and digital lending dropped.
+- Slice: KYC/AML family (pre-2016 Master Circular series, interim circulars, 2025 Directions and Amendments). Satellite: DPDP Act 2023 (`IND_central_22037`) + DPDP Rules 2025 (`IN_MEITY_DPDP_RULES_2025`, `2025-11-13`, `pypdf` extraction). Outsourcing and digital lending dropped.
 - Cleaning lives in `src/regagent/ingest/clean.py`, tested in `tests/unit/test_clean.py`. The original `text` column is kept for rebuilding ablation variants.
-- Supersession graph lives in `knowledge/series.yaml`: ordered editions per series plus edges. Each edge carries `basis` (`annex_named`, `series_convention` or `page_verified`), `verified`, `evidence`, and (to add) `status_source`. Unverified edges stay labelled as inferred. "In force as of D" uses the latest edition on or before D, under the stated convention.
+- Supersession graph lives in `knowledge/series.yaml` (frozen at 51 instruments, 48 edges): ordered editions per series plus edges carrying `basis` (`annex_named`, `series_convention` or `page_verified`), `verified`, `evidence`, and `status_source`. Unverified edges stay labelled as inferred. "In force as of D" uses the latest edition on or before D, under the stated convention.
 - Links from old series to the 2025 Directions are `succeeded_by_consolidation`, low confidence, by entity type.
-- Treat the act_id date as a hint (about a day); prefer the page date once verified.
+- Treat the act_id date as a hint (about a day); prefer the page date once verified (`resolve_edition_date` priority: `page_date -> id_date -> bounded year`).
 - `year` and `chapter` are not used in retrieval logic.
-- Freeze `series.yaml` v0 after Cell M and the page checks, then start Day 2 (ingestion). Remaining edge confidence improves later, driven by eval results.
+- Dense embedding strategy (1 GB host RAM constraint + bake-off): store dual named dense vectors (`dense` / `gemini-embedding-001` 3072d cached to parquet with `tenacity` backoff & offline token-cap guard + `dense_qwen3` / `Qwen3-Embedding-0.6B` 1024d precomputed on Colab T4) alongside server-side `Qdrant/bm25` (RRF fusion) in `regagent_kyc_v1_ctx_body` (`ctx_line + body`).
+- Golden eval scoring rules (`schemas.py`): score `entity_applicability` at `act_id` level via `gold_acts` (Chapter I omitted in source), encode `gold_mode` (`any_of` vs `all_required`), require `answer_facts` in gold text, validate entity names against `configs/slice.yaml`, and enforce completeness on entity-agnostic `equivalents` via normalized SHA-1 + `rapidfuzz >= 95.0`.
 - Do not claim "compliant". Use "DPDP-aware".
 
-## 8. Known failure modes to document in `docs/failure_modes.md`
-- Dataset status flag is stale (all `in_force`), and RBI marks recent annual editions as withdrawn.
-- The corpus lacks the 2016-2025 KYC chain (2016 Master Direction and its amendments). Questions about that period must be flagged, not answered from the 2015 editions.
-- Cover letters, which carry the edition chain on RBI's site, appear to be missing from the dataset text.
-- Placeholder text in source ("XX, 2025").
-- Parser noise and truncated, noisy `ctx_line`.
-- Duplicate instruments (10 twin pairs differ in content) and near-duplicate per-entity Directions.
-- The act_id date hint can be off by a day; some edition dates are unknown.
+## 8. Known failure modes documented in [`docs/failure_modes.md`](docs/failure_modes.md) (`FM-01`–`FM-13`)
+- Dataset status flag is stale (all `in_force`), and RBI marks recent annual editions as withdrawn (`FM-01`).
+- The corpus lacks the 2016-2025 KYC chain (2016 Master Direction and its amendments). Questions about that period must be flagged, not answered from the 2015 editions (`FM-02`).
+- Cover letters and Chapter I Applicability (`app_hits=0` on all 10 base 2025 Directions) are omitted from the dataset text; `year`/`chapter` and `"XX, 2025"` typos make raw metadata unreliable (`FM-03`).
+- Duplicate instruments (10 non-KYC twins differ in content), 39.23%–45.67% cross-entity duplicate Directions, and V-CIP mid-sentence splits in `REG_RBI_200md`/`218md` (`FM-04`, `FM-11`).
+- DPDP Rules 2025 absent from snapshot and required bilingual Gazette PDF chrome removal (`FM-05`).
+- Parser noise (`==> picture omitted <==`), noisy `ctx_line` (up to 3,658 chars), and 523 chunks >3,500 chars (`FM-06`).
+- Infrastructure & retrieval diagnostics: Gemini free-tier daily cap (`2,880/3,979` cached), Colab `pip` resolver warnings, Windows sandbox Qdrant/git lock boundaries, circular local-only golden tests, and **29.2% unfiltered BM25 cross-entity leakage** vs **83.9% entity-filtered BM25 ceiling** (`FM-07`–`FM-13`).
