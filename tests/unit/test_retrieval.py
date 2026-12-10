@@ -182,3 +182,74 @@ def test_hybrid_search_passes_filter_to_both_prefetches():
     assert kwargs["prefetch"][0].using == "dense" and kwargs["prefetch"][0].limit == 50
     assert kwargs["prefetch"][1].using == "bm25" and kwargs["prefetch"][1].limit == 50
     assert kwargs["prefetch"][0].filter is not None and kwargs["prefetch"][1].filter is not None
+
+
+def test_hybrid_qwen3_uses_dense_qwen3_slot():
+    mock_client = MagicMock()
+    mock_client.query_points.return_value = SimpleNamespace(points=[])
+
+    search(
+        "kyc rules",
+        mode="hybrid_qwen3",
+        filters={"entity_type": "nbfcs"},
+        k=5,
+        client=mock_client,
+        precomputed_query_vectors={"kyc rules": [0.1] * 1024},
+    )
+    kwargs = mock_client.query_points.call_args.kwargs
+    assert kwargs["prefetch"][0].using == "dense_qwen3"
+    assert kwargs["prefetch"][1].using == "bm25"
+
+
+def test_index_chunks_loads_hash_matched_qwen3_cache(tmp_path):
+    from regagent.ingest.embed import text_sha256
+    from regagent.ingest.index import index_chunks
+
+    chunks_df = pd.DataFrame(
+        [
+            {
+                "chunk_id": "00000000-0000-0000-0000-000000000001",
+                "source_chunk_id": "s1",
+                "act_id": "A1",
+                "family": "direction_2025",
+                "series": "directions_2025",
+                "entity_type": ["nbfcs"],
+                "title": "T1",
+                "section_path": "Section 1",
+                "ctx_line": "Header 1",
+                "body": "Body 1",
+                "edition_date": "2025-11-28",
+                "updated_as_on": None,
+                "coverage_cutoff": None,
+                "status_source": "RBI",
+                "source_url": "https://rbi.org.in/1",
+                "min_role": "analyst",
+            }
+        ]
+    )
+    chunks_path = tmp_path / "chunks.parquet"
+    chunks_df.to_parquet(chunks_path, index=False)
+
+    qwen_path = tmp_path / "qwen3.parquet"
+    pd.DataFrame(
+        [
+            {
+                "chunk_id": "00000000-0000-0000-0000-000000000001",
+                "text_hash": text_sha256("Header 1\n\nBody 1"),
+                "embedding": [0.25] * 1024,
+            }
+        ]
+    ).to_parquet(qwen_path, index=False)
+
+    mock_qdrant = MagicMock()
+    mock_qdrant.collection_exists.return_value = True
+    rep = index_chunks(
+        chunks_path,
+        client=mock_qdrant,
+        bm25_only=True,
+        qwen3_cache_path=qwen_path,
+    )
+    assert rep["points_upserted"] == 1
+    assert rep["qwen3_vectors"] == 1
+    upserted_point = mock_qdrant.upsert.call_args.kwargs["points"][0]
+    assert "dense_qwen3" in upserted_point.vector
