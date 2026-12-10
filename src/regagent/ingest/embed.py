@@ -226,6 +226,7 @@ def embed_documents_cached(
     )
 
     for idx, batch in enumerate(batches, start=1):
+        logger.info("Embedding batch %d/%d (%d items)", idx, len(batches), len(batch))
         vecs = embed_client.embed_batch(
             [item[2] for item in batch],
             model=cfg.embedding_model,
