@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -26,10 +27,18 @@ class Settings(BaseSettings):
     snapshot_version: str = "v2026.08"
     default_as_of_date: str = "2026-08-26"
     max_chunk_chars: int = 3000
+    max_embed_tokens: int = 1800
 
     embedding_provider: str = "gemini"
     embedding_model: str = "gemini-embedding-001"
-    embedding_dimensions: int = 768
+    embedding_dimensions: int = 3072
+    embedding_task_document: str = "RETRIEVAL_DOCUMENT"
+    embedding_task_query: str = "RETRIEVAL_QUERY"
+    embedding_text_variant: str = "ctx_body"
+    embedding_cache_path: Path = (
+        REPO_ROOT / "data" / "interim" / "emb_gemini-embedding-001_3072.parquet"
+    )
+    qwen3_embedding_dimensions: int = 1024
 
     llm_provider: str = "gemini"
     llm_model: str = "gemini-2.5-flash"
@@ -39,7 +48,10 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     qdrant_collection: str = "regagent_kyc_v1"
 
-    gemini_api_key: str = ""
+    gemini_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("REGAGENT_GEMINI_API_KEY", "GEMINI_API_KEY"),
+    )
 
 
 def load_slice_config(path: Path | None = None) -> dict[str, Any]:
