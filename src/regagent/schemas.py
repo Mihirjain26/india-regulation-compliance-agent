@@ -20,6 +20,22 @@ Role = Literal["analyst", "compliance_officer"]
 
 Verdict = Literal["answer", "flag_conflict", "clarify", "refuse"]
 
+QueryType = Literal[
+    "direct_lookup",
+    "exact_identifier",
+    "entity_applicability",
+    "as_of_temporal",
+    "stale_status",
+    "gap_2016_2025",
+    "kyc_dpdp_multihop",
+    "unanswerable",
+    "injection",
+]
+
+SplitName = Literal["dev", "heldout"]
+
+GoldMode = Literal["any_of", "all_required"]
+
 
 def make_chunk_id(
     act_id: str,
@@ -63,3 +79,36 @@ class Chunk(BaseModel):
         if value is None or str(value).lower() in ("nan", "<na>", "nat"):
             return None
         return value
+
+
+class GoldRef(BaseModel):
+    """Exact ground-truth chunk reference verified directly in `chunks.parquet`."""
+
+    act_id: str
+    section_path: str
+    chunk_id: str
+
+
+class GoldenQuery(BaseModel):
+    """One line in `eval/golden/golden_v1.jsonl`.
+
+    Multi-gold semantics (`gold_mode`):
+    - `any_of`: retrieving any chunk in `gold` or `equivalents` counts as a hit; MRR uses best rank.
+    - `all_required`: Recall@k is the fraction of `gold` items retrieved; every `gold` item is required.
+    For document-level queries (`entity_applicability`), `gold_acts` holds the target `act_id`(s)
+    and retrieval is scored at the `act_id` level.
+    """
+
+    id: str
+    query: str = Field(min_length=5)
+    type: QueryType
+    as_of: str | None = None
+    entity: str | None = None
+    gold: list[GoldRef] = Field(default_factory=list)
+    equivalents: list[GoldRef] = Field(default_factory=list)
+    gold_acts: list[str] = Field(default_factory=list)
+    gold_mode: GoldMode = "any_of"
+    answer_facts: list[str] = Field(default_factory=list)
+    expected: Verdict
+    notes: str = ""
+    split: SplitName = "dev"
