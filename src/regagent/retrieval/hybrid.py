@@ -9,7 +9,7 @@ from regagent.config import Settings
 from regagent.ingest.embed import EmbedClient, embed_query
 from regagent.retrieval.store import collection_name_for
 
-SearchMode = Literal["dense", "bm25", "hybrid", "dense_qwen3"]
+SearchMode = Literal["dense", "bm25", "hybrid", "dense_qwen3", "hybrid_qwen3"]
 
 _KEYWORD_FIELDS = ("entity_type", "family", "series", "act_id", "status", "min_role")
 
@@ -132,13 +132,14 @@ def search(
         )
         return _format_hits(resp.points)
 
-    if mode == "hybrid":
+    if mode in ("hybrid", "hybrid_qwen3"):
+        dense_slot = "dense" if mode == "hybrid" else "dense_qwen3"
         resp = qdrant.query_points(
             collection_name=target_collection,
             prefetch=[
                 models.Prefetch(
                     query=query_vec,
-                    using="dense",
+                    using=dense_slot,
                     filter=qfilter,
                     limit=prefetch_limit,
                 ),
