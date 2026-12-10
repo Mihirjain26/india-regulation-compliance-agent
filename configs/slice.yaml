@@ -68,22 +68,30 @@ known_gaps:
 
 ingest:
   max_chunk_chars: 3000
+  max_embed_tokens: 1800
+  default_text_variant: ctx_body
   text_variants:
     - body
-    - ctx_line_plus_body
-    - llm_prefix_plus_body
+    - ctx_body
+    - ctx_prefix_body
   chunking_strategy: paragraph_boundary_preserving
   dedupe_across_entities: false
   qdrant:
     dense_provider: gemini
     dense_model: gemini-embedding-001
-    dense_dimensions: 768
+    dense_dimensions: 3072
+    dense_qwen3_model: Qwen/Qwen3-Embedding-0.6B
+    dense_qwen3_dimensions: 1024
+    task_type_document: RETRIEVAL_DOCUMENT
+    task_type_query: RETRIEVAL_QUERY
+    cache_path: data/interim/emb_gemini-embedding-001_3072.parquet
     dense_collection: regagent_kyc_v1
     sparse_model: Qdrant/bm25
     fusion: rrf
     payload_fields:
       - act_id
       - chunk_id
+      - status
       - family
       - series
       - entity_type
