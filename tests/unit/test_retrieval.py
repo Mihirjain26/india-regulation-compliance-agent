@@ -1,0 +1,184 @@
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import pandas as pd
+import pytest
+from qdrant_client import models
+
+from regagent.config import Settings
+from regagent.ingest.embed import (
+    assert_within_token_cap,
+    embed_documents_cached,
+    embed_query,
+    estimate_tokens,
+    format_chunk_text,
+)
+from regagent.retrieval.hybrid import build_filter, search
+from regagent.retrieval.store import collection_name_for
+
+CHUNKS_PARQUET = Path(__file__).resolve().parents[2] / "data" / "interim" / "chunks.parquet"
+
+
+def test_format_chunk_text_variants():
+    assert format_chunk_text("Section 5", "Body text", variant="body") == "Body text"
+    assert format_chunk_text("Section 5", "Body text", variant="ctx_body") == "Section 5\n\nBody text"
+    assert (
+        format_chunk_text("Section 5", "Body text", variant="ctx_prefix_body", prefix="RBI NBFC 2025.")
+        == "RBI NBFC 2025.\n\nSection 5\n\nBody text"
+    )
+    with pytest.raises(ValueError, match="Unknown text variant"):
+        format_chunk_text("Section 5", "Body text", variant="bad")
+
+
+def test_token_cap_fails_over_limit():
+    assert_within_token_cap(["short legal clause"], max_tokens=1800)
+    too_long = "word " * 1900
+    with pytest.raises(ValueError, match="exceed max_tokens=1800"):
+        assert_within_token_cap([too_long], max_tokens=1800)
+
+
+@pytest.mark.skipif(not CHUNKS_PARQUET.exists(), reason="chunks.parquet not generated locally")
+def test_all_corpus_chunks_stay_below_1800_token_cap():
+    df = pd.read_parquet(CHUNKS_PARQUET)
+    texts = [
+        format_chunk_text(c, b, variant="ctx_body")
+        for c, b in zip(df["ctx_line"].fillna(""), df["body"], strict=True)
+    ]
+    # Include 150 tokens headroom for future Variant E contextual prefixes.
+    peak = assert_within_token_cap(texts, max_tokens=1800)
+    assert peak + 150 <= 1800, f"Peak chunk tokens ({peak}) leaves insufficient prefix headroom"
+    assert estimate_tokens(texts[0]) > 0
+
+
+def test_embed_documents_cached_checkpoints_and_skips_cached(tmp_path):
+    calls: list[list[str]] = []
+
+    class FakeEmbedClient:
+        def embed_batch(self, texts, *, model, task_type, dimensions=None):
+            calls.append(list(texts))
+            assert task_type == "RETRIEVAL_DOCUMENT"
+            return [[float(i + 1)] * 4 for i, _ in enumerate(texts)]
+
+    cache_path = tmp_path / "emb.parquet"
+    cfg = Settings(
+        embedding_dimensions=4,
+        embedding_cache_path=cache_path,
+        max_embed_tokens=1800,
+    )
+    records = [
+        {"chunk_id": "id-1", "text": "First KYC rule"},
+        {"chunk_id": "id-2", "text": "Second KYC rule"},
+    ]
+
+    first = embed_documents_cached(
+        records,
+        client=FakeEmbedClient(),
+        settings=cfg,
+        cache_path=cache_path,
+        batch_size=1,
+        checkpoint_every=1,
+        rpm_sleep_seconds=0.0,
+    )
+    assert len(calls) == 2
+    assert cache_path.exists()
+    assert first["id-1"] == [1.0, 1.0, 1.0, 1.0]
+
+    # Second run with same text hits cache with zero API calls.
+    calls.clear()
+    second = embed_documents_cached(
+        records,
+        client=FakeEmbedClient(),
+        settings=cfg,
+        cache_path=cache_path,
+        rpm_sleep_seconds=0.0,
+    )
+    assert calls == []
+    assert second == first
+
+
+def test_embed_query_uses_precomputed_or_retrieval_query():
+    pre = {"what is kyc?": [0.1, 0.2, 0.3]}
+    assert embed_query("what is kyc?", precomputed=pre) == [0.1, 0.2, 0.3]
+
+    fake = MagicMock()
+    fake.embed_batch.return_value = [[0.5, 0.6]]
+    cfg = Settings(embedding_dimensions=3072)
+    out = embed_query("new query", client=fake, settings=cfg, precomputed=pre)
+    assert out == [0.5, 0.6]
+    fake.embed_batch.assert_called_once_with(
+        ["new query"],
+        model=cfg.embedding_model,
+        task_type="RETRIEVAL_QUERY",
+        dimensions=3072,
+    )
+
+
+def test_build_filter_conditions():
+    assert build_filter(None) is None
+    assert build_filter({}) is None
+
+    f = build_filter(
+        {
+            "entity_type": "nbfcs",
+            "min_role": ["analyst", "compliance_officer"],
+            "edition_date_lte": "2025-11-28",
+            "exclude_statuses": ["withdrawn"],
+        }
+    )
+    assert f is not None
+    assert len(f.must) == 3
+    assert len(f.must_not) == 1
+    assert f.must[0].key == "entity_type"
+    assert isinstance(f.must[0].match, models.MatchValue)
+    assert f.must[1].key == "min_role"
+    assert isinstance(f.must[1].match, models.MatchAny)
+    assert f.must[2].key == "edition_date"
+    assert isinstance(f.must[2].range, models.DatetimeRange)
+    assert f.must_not[0].key == "status"
+
+
+def test_hybrid_search_passes_filter_to_both_prefetches():
+    mock_client = MagicMock()
+    mock_client.query_points.return_value = SimpleNamespace(
+        points=[
+            models.ScoredPoint(
+                id="00000000-0000-0000-0000-000000000001",
+                version=1,
+                score=0.95,
+                payload={
+                    "chunk_id": "c1",
+                    "act_id": "REG_RBI_361md1e2f8ea063454ad5afa1d02a1ba5aca7",
+                    "title": "NBFC KYC Directions, 2025",
+                    "section_path": "Section 10",
+                    "edition_date": "2025-11-28",
+                    "status": "current",
+                    "entity_type": ["nbfcs"],
+                    "family": "direction_2025",
+                    "series": "directions_2025",
+                    "ctx_line": "Section 10",
+                    "body": "NBFC CDD requirements",
+                    "source_url": "https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12943",
+                    "min_role": "analyst",
+                },
+            )
+        ]
+    )
+
+    hits = search(
+        "customer due diligence",
+        mode="hybrid",
+        filters={"entity_type": "nbfcs", "min_role": "analyst"},
+        k=5,
+        prefetch_limit=50,
+        client=mock_client,
+        precomputed_query_vectors={"customer due diligence": [0.1] * 3072},
+    )
+    assert len(hits) == 1
+    assert hits[0]["source_url"] == "https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12943"
+    kwargs = mock_client.query_points.call_args.kwargs
+    assert kwargs["collection_name"] == collection_name_for("regagent_kyc_v1", "ctx_body")
+    assert len(kwargs["prefetch"]) == 2
+    assert kwargs["prefetch"][0].using == "dense" and kwargs["prefetch"][0].limit == 50
+    assert kwargs["prefetch"][1].using == "bm25" and kwargs["prefetch"][1].limit == 50
+    assert kwargs["prefetch"][0].filter is not None and kwargs["prefetch"][1].filter is not None
