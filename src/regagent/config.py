@@ -1,0 +1,48 @@
+"""Runtime configuration for regagent. Model IDs and paths live here, never hardcoded."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import yaml
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_prefix="REGAGENT_",
+        extra="ignore",
+    )
+
+    repo_root: Path = REPO_ROOT
+    slice_config_path: Path = REPO_ROOT / "configs" / "slice.yaml"
+    series_graph_path: Path = REPO_ROOT / "knowledge" / "series.yaml"
+    raw_dir: Path = REPO_ROOT / "data" / "raw"
+    interim_dir: Path = REPO_ROOT / "data" / "interim"
+
+    snapshot_version: str = "v2026.08"
+    default_as_of_date: str = "2026-08-26"
+    max_chunk_chars: int = 3000
+
+    embedding_provider: str = "gemini"
+    embedding_model: str = "gemini-embedding-001"
+    embedding_dimensions: int = 768
+
+    llm_provider: str = "gemini"
+    llm_model: str = "gemini-2.5-flash"
+    judge_provider: str = "groq"
+    judge_model: str = ""
+
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_collection: str = "regagent_kyc_v1"
+
+    gemini_api_key: str = ""
+
+
+def load_slice_config(path: Path | None = None) -> dict[str, Any]:
+    """Load the canonical corpus slice YAML configuration."""
+    target = path or Settings().slice_config_path
+    return yaml.safe_load(target.read_text(encoding="utf-8"))
