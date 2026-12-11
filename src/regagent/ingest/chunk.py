@@ -1,6 +1,7 @@
 """Split oversized chunks at paragraph boundaries, validate Chunk schemas, and save parquet."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,31 @@ from regagent.ingest.slice import build_corpus_slice
 from regagent.schemas import Chunk, make_chunk_id
 
 _SPLIT_SEPARATORS = ("\n\n", "\n", "<br>", " ")
+_DUP_SUFFIX = re.compile(r"_d\d+$")
+_TRAILING_SEC_NUM = re.compile(r"(\d+)$")
+
+
+def _canonical_rank(chunk: Chunk) -> tuple[int, int, str]:
+    """Sort key so non-`_dN` and higher-numbered sections win intra-act dedupe."""
+    is_dup_suffix = 1 if _DUP_SUFFIX.search(chunk.source_chunk_id) else 0
+    m = _TRAILING_SEC_NUM.search(chunk.section_path.strip())
+    sec_num = int(m.group(1)) if m else 0
+    return (is_dup_suffix, -sec_num, chunk.source_chunk_id)
+
+
+def dedupe_within_instrument(chunks: list[Chunk]) -> tuple[list[Chunk], int]:
+    """Drop exact normalized-body duplicates within the same `act_id`, never across entities."""
+    best_by_key: dict[tuple[str, str], Chunk] = {}
+    for ch in chunks:
+        norm = " ".join(ch.body.lower().split())
+        key = (ch.act_id, norm)
+        cur = best_by_key.get(key)
+        if cur is None or _canonical_rank(ch) < _canonical_rank(cur):
+            best_by_key[key] = ch
+
+    keep_ids = {ch.chunk_id for ch in best_by_key.values()}
+    kept = [ch for ch in chunks if ch.chunk_id in keep_ids]
+    return kept, len(chunks) - len(kept)
 
 
 def _pack_units(units: list[str], sep: str, max_chars: int) -> list[str]:
@@ -117,6 +143,8 @@ def chunk_slice(
                 )
             )
 
+    chunks, dropped_intra_dupes = dedupe_within_instrument(chunks)
+
     ids = [c.chunk_id for c in chunks]
     if len(ids) != len(set(ids)):
         raise AssertionError(f"Chunk ID collision detected: {len(ids)} total vs {len(set(ids))} unique")
@@ -129,6 +157,7 @@ def chunk_slice(
     report = {
         "input_rows": len(sliced_df),
         "dropped_empty_body_chunks": dropped_empty,
+        "dropped_intra_act_duplicates": dropped_intra_dupes,
         "rows_split": rows_split,
         "split_parts_added": split_parts_added,
         "output_chunks": len(chunks),
