@@ -288,6 +288,14 @@ def test_equivalents_complete_facts_identifiers_and_refs_match_parquet():
                 fact.lower() in str(by_id.loc[g.chunk_id, "body"]).lower() for g in q.gold
             ), f"{q.id}: answer_fact {fact!r} not found in gold chunks"
 
+        if q.expected == "answer" and q.as_of and q.gold:
+            for g in q.gold:
+                ed = by_id.loc[g.chunk_id, "edition_date"]
+                if pd.notna(ed) and str(ed).strip():
+                    assert str(ed) <= q.as_of, (
+                        f"{q.id}: gold {g.act_id} edition_date {ed} > as_of {q.as_of}"
+                    )
+
         if q.type == "kyc_dpdp_multihop" and q.gold_mode == "all_required":
             for g in q.gold:
                 body_lower = str(by_id.loc[g.chunk_id, "body"]).lower()

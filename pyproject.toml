@@ -35,3 +35,6 @@ dev = [
     "rapidfuzz>=3.14.7",
     "ruff>=0.17.6",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
