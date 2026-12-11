@@ -116,6 +116,56 @@ def test_chunk_slice_never_merges_across_sections_and_drops_empty_bodies():
     assert [c.section_path for c in chunks] == ["Section 1", "Section 2"]
 
 
+def test_chunk_slice_dedupes_within_instrument_but_not_across_entities():
+    row_base = {
+        "family": "direction_2025",
+        "series": "2025_direction",
+        "title": "Test Direction",
+        "ctx_line": "Section",
+        "edition_date": "2025-11-28",
+        "updated_as_on": "2025-12-29",
+        "coverage_cutoff": None,
+        "status_source": "test",
+        "source_url": "https://rbi.org.in/1",
+        "min_role": "analyst",
+    }
+    df = pd.DataFrame(
+        [
+            {
+                **row_base,
+                "source_chunk_id": "ACT_A_s005",
+                "act_id": "ACT_A",
+                "entity_type": ["commercial_banks"],
+                "section_path": "Section 5",
+                "body": "Identical rule text across sections.",
+            },
+            {
+                **row_base,
+                "source_chunk_id": "ACT_A_s025",
+                "act_id": "ACT_A",
+                "entity_type": ["commercial_banks"],
+                "section_path": "Section 25",
+                "body": "Identical rule text across sections.",
+            },
+            {
+                **row_base,
+                "source_chunk_id": "ACT_B_s025",
+                "act_id": "ACT_B",
+                "entity_type": ["nbfcs"],
+                "section_path": "Section 25",
+                "body": "Identical rule text across sections.",
+            },
+        ]
+    )
+    chunks, rep = chunk_slice(df, max_chars=3000)
+    assert rep["dropped_intra_act_duplicates"] == 1
+    assert len(chunks) == 2
+    assert {(c.act_id, c.section_path) for c in chunks} == {
+        ("ACT_A", "Section 25"),
+        ("ACT_B", "Section 25"),
+    }
+
+
 def test_resolve_edition_date_trust_order():
     assert resolve_edition_date("2012-07-02", "2012-07-01", 2012) == "2012-07-02"
     assert resolve_edition_date(None, "2012-07-01", 2012) == "2012-07-01"
@@ -132,8 +182,10 @@ def test_interim_chunks_parquet_matches_expected_invariants():
     assert df["chunk_id"].is_unique
     assert df["act_id"].nunique() == 53
     assert int(df["body"].str.len().max()) <= 3000
-    # Ensure near-duplicate 2025 base directions were NOT deduplicated across entity types.
+    # Ensure intra-instrument exact duplicates are absent while cross-entity duplicates remain.
+    norm_body = df["body"].str.lower().str.split().str.join(" ")
+    assert int(df.groupby(["act_id", norm_body]).size().max()) == 1
     dir_2025 = df[df["family"] == "direction_2025"]
     assert dir_2025["act_id"].nunique() == 10
-    assert len(dir_2025) == 2182
+    assert int(dir_2025.groupby(norm_body.loc[dir_2025.index]).size().max()) > 1
     assert all(not re.search(r"==>.*omitted", b, re.IGNORECASE) for b in df["body"])
