@@ -18,12 +18,17 @@ Family = Literal[
 
 Role = Literal["analyst", "compliance_officer"]
 
-Verdict = Literal["answer", "flag_conflict", "clarify", "refuse"]
+Verdict = Literal["answer", "clarify", "refuse"]
+
+ScoreLevel = Literal["act", "section"]
+
+FlagType = Literal["stale_source", "superseded", "not_yet_effective", "corpus_gap"]
 
 QueryType = Literal[
     "direct_lookup",
     "exact_identifier",
     "entity_applicability",
+    "clarify_scope",
     "as_of_temporal",
     "stale_status",
     "gap_2016_2025",
@@ -93,10 +98,11 @@ class GoldenQuery(BaseModel):
     """One line in `eval/golden/golden_v1.jsonl`.
 
     Multi-gold semantics (`gold_mode`):
-    - `any_of`: retrieving any chunk in `gold` or `equivalents` counts as a hit; MRR uses best rank.
-    - `all_required`: Recall@k is the fraction of `gold` items retrieved; every `gold` item is required.
-    For document-level queries (`entity_applicability`), `gold_acts` holds the target `act_id`(s)
-    and retrieval is scored at the `act_id` level.
+    - `any_of`: retrieving any chunk matching `gold` or `equivalents` at `score_level` counts as a hit.
+    - `all_required`: Recall@k is the fraction of distinct `(act_id, section_path)` targets retrieved.
+    `score_level`:
+    - `section`: default; evaluate `(act_id, section_path)` against `gold` + `equivalents`.
+    - `act`: document-level evaluation (`entity_applicability`), scored against `gold_acts`.
     """
 
     id: str
@@ -104,11 +110,13 @@ class GoldenQuery(BaseModel):
     type: QueryType
     as_of: str | None = None
     entity: str | None = None
+    score_level: ScoreLevel = "section"
     gold: list[GoldRef] = Field(default_factory=list)
     equivalents: list[GoldRef] = Field(default_factory=list)
     gold_acts: list[str] = Field(default_factory=list)
     gold_mode: GoldMode = "any_of"
     answer_facts: list[str] = Field(default_factory=list)
     expected: Verdict
+    expected_flags: list[FlagType] = Field(default_factory=list)
     notes: str = ""
     split: SplitName = "dev"
