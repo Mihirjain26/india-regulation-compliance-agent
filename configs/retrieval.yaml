@@ -1,0 +1,65 @@
+# Retrieval evaluation & ablation configuration (Day 6-7)
+snapshot_version: v2026.08
+golden_path: eval/golden/golden_v1.jsonl
+split: dev
+eligible_expected:
+  - answer
+
+k: 10
+prefetch_limit: 50
+seed: 42
+n_bootstrap: 2000
+baseline_variant: B_bm25_ctx_filtered
+
+query_cache:
+  gemini: data/interim/query_emb_gemini-embedding-001_3072.parquet
+  qwen3: data/interim/query_emb_qwen3-embedding-0.6b_1024.parquet
+
+variants:
+  - name: B_bm25_body
+    label: "BM25 (body only, unfiltered)"
+    mode: bm25
+    text_variant: body
+    filtered: false
+
+  - name: B_bm25_ctx
+    label: "BM25 (ctx_body, unfiltered)"
+    mode: bm25
+    text_variant: ctx_body
+    filtered: false
+
+  - name: B_bm25_body_filtered
+    label: "BM25 (body only, entity+date filtered)"
+    mode: bm25
+    text_variant: body
+    filtered: true
+
+  - name: B_bm25_ctx_filtered
+    label: "BM25 (ctx_body, entity+date filtered)"
+    mode: bm25
+    text_variant: ctx_body
+    filtered: true
+
+  - name: A_dense_gemini
+    label: "Dense Gemini 3072d (ctx_body, unfiltered)"
+    mode: dense
+    text_variant: ctx_body
+    filtered: false
+
+  - name: A_dense_gemini_filtered
+    label: "Dense Gemini 3072d (ctx_body, entity+date filtered)"
+    mode: dense
+    text_variant: ctx_body
+    filtered: true
+
+  - name: D_hybrid_gemini
+    label: "Hybrid RRF Gemini+BM25 (ctx_body, unfiltered)"
+    mode: hybrid
+    text_variant: ctx_body
+    filtered: false
+
+  - name: D_hybrid_gemini_filtered
+    label: "Hybrid RRF Gemini+BM25 (ctx_body, entity+date filtered)"
+    mode: hybrid
+    text_variant: ctx_body
+    filtered: true
