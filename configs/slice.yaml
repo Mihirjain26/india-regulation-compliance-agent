@@ -49,9 +49,14 @@ entity_types:
 
 verdicts:
   - answer
-  - flag_conflict
   - clarify
   - refuse
+
+flags:
+  - stale_source
+  - superseded
+  - not_yet_effective
+  - corpus_gap
 
 known_gaps:
   - id: rbi_kyc_2016_2025
