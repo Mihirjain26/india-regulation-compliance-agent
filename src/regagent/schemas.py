@@ -22,7 +22,14 @@ Verdict = Literal["answer", "clarify", "refuse"]
 
 ScoreLevel = Literal["act", "section"]
 
-FlagType = Literal["stale_source", "superseded", "not_yet_effective", "corpus_gap"]
+FlagType = Literal[
+    "stale_source",
+    "superseded",
+    "not_yet_effective",
+    "corpus_gap",
+    "future_as_of",
+    "entity_scoped",
+]
 
 QueryType = Literal[
     "direct_lookup",
@@ -116,6 +123,7 @@ class GoldenQuery(BaseModel):
     gold_acts: list[str] = Field(default_factory=list)
     gold_mode: GoldMode = "any_of"
     answer_facts: list[str] = Field(default_factory=list)
+    must_contain: list[str] = Field(default_factory=list)
     expected: Verdict
     expected_flags: list[FlagType] = Field(default_factory=list)
     notes: str = ""

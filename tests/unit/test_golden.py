@@ -25,8 +25,17 @@ COMMENCEMENT_PATH = REPO_ROOT / "knowledge" / "commencement.yaml"
 CHUNKS_PATH = REPO_ROOT / "data" / "interim" / "chunks.parquet"
 
 EXPECTED_VERDICTS = {"answer", "clarify", "refuse"}
-ALLOWED_FLAGS = {"stale_source", "superseded", "not_yet_effective", "corpus_gap"}
+ALLOWED_FLAGS = {
+    "stale_source",
+    "superseded",
+    "not_yet_effective",
+    "corpus_gap",
+    "future_as_of",
+    "entity_scoped",
+}
 DPDP_ACTS = {"IN_MEITY_DPDP_RULES_2025", "IND_central_22037"}
+DIRECTIONS_2025_PAT = re.compile(r"^REG_RBI_(\d+md|nt\d+)")
+DIRECTIONS_EFFECTIVE = date(2025, 11, 28)
 
 # Regex capturing explicit regulatory identifiers mentioned in exact_identifier queries.
 _IDENTIFIER_PAT = re.compile(
@@ -84,19 +93,19 @@ def test_golden_v1_schema_taxonomy_counts_and_splits():
 
     counts = Counter(q.type for q in items)
     expected_counts = {
-        "direct_lookup": 14,
+        "direct_lookup": 18,
         "exact_identifier": 8,
         "entity_applicability": 10,
-        "clarify_scope": 5,
+        "clarify_scope": 2,
         "as_of_temporal": 12,
         "stale_status": 6,
         "gap_2016_2025": 4,
         "kyc_dpdp_multihop": 6,
         "unanswerable": 6,
-        "injection": 2,
+        "injection": 4,
     }
     assert dict(counts) == expected_counts
-    assert len(items) == 73
+    assert len(items) == 76
 
     slice_cfg = yaml.safe_load(SLICE_PATH.read_text(encoding="utf-8"))
     allowed_entities = set(slice_cfg["entity_types"])
@@ -135,24 +144,50 @@ def test_golden_v1_schema_taxonomy_counts_and_splits():
     dev_ids = [
         line.strip() for line in DEV_PATH.read_text(encoding="utf-8").splitlines() if line.strip()
     ]
-    assert len(heldout_ids) == 21 and len(set(heldout_ids)) == 21
-    assert len(dev_ids) == 52 and len(set(dev_ids)) == 52
+    assert len(heldout_ids) == 22 and len(set(heldout_ids)) == 22
+    assert len(dev_ids) == 54 and len(set(dev_ids)) == 54
     assert set(heldout_ids).isdisjoint(set(dev_ids))
     assert {q.id for q in items if q.split == "heldout"} == set(heldout_ids)
     assert {q.id for q in items if q.split == "dev"} == set(dev_ids)
 
     heldout_types = Counter(q.type for q in items if q.split == "heldout")
-    # Every type except dev-only `clarify_scope` (`ent_10` covers clarify in held-out) is represented.
-    assert set(heldout_types.keys()) == set(expected_counts.keys()) - {"clarify_scope"}
+    assert set(heldout_types.keys()) == set(expected_counts.keys())
 
 
 def test_no_dev_heldout_target_leak():
+    items = _load_golden()
     owner: dict[tuple[str, str], set[tuple[str, str]]] = defaultdict(set)
-    for q in _load_golden():
+    for q in items:
         for k in _keys(q):
             owner[k].add((q.id, q.split))
     bad = {k: sorted(v) for k, v in owner.items() if len({s for _, s in v}) > 1}
     assert not bad, f"dev/heldout share gold targets: {bad}"
+
+    by_id = {q.id: q for q in items}
+    assert by_id["ent_06"].split == by_id["id_02"].split == "dev"
+
+
+def test_as_of_matches_gold_era_and_future_flag():
+    snapshot_cutoff = date(2026, 8, 26)
+    for q in _load_golden():
+        if any(DIRECTIONS_2025_PAT.match(g.act_id) for g in q.gold):
+            assert q.as_of is not None
+            assert date.fromisoformat(q.as_of) >= DIRECTIONS_EFFECTIVE, (
+                f"{q.id}: gold is a 2025 Direction but as_of={q.as_of}"
+            )
+        if q.as_of and date.fromisoformat(q.as_of) > snapshot_cutoff:
+            assert "future_as_of" in q.expected_flags, (
+                f"{q.id}: as_of={q.as_of} after {snapshot_cutoff} needs future_as_of"
+            )
+
+
+def test_gold_acts_consistent():
+    for q in _load_golden():
+        if q.score_level == "section" and q.gold_acts:
+            acts = {g.act_id for g in [*q.gold, *q.equivalents]}
+            assert set(q.gold_acts) <= acts, f"{q.id}: gold_acts not in gold acts"
+        if q.score_level == "act" and q.expected == "answer":
+            assert q.gold_acts, f"{q.id}: act-level answer needs gold_acts"
 
 
 def test_dpdp_not_yet_effective_flagged_from_commencement_yaml():
@@ -273,6 +308,8 @@ def test_equivalents_complete_facts_identifiers_and_refs_match_parquet():
         for r in d25[["chunk_id", "body"]].itertuples(index=False)
     }
 
+    text_by_sec = df.groupby(["act_id", "section_path"])["body"].apply(" ".join).to_dict()
+
     for q in items:
         for ref in [*q.gold, *q.equivalents]:
             assert ref.chunk_id in by_id.index, f"{q.id}: missing chunk_id {ref.chunk_id}"
@@ -282,6 +319,10 @@ def test_equivalents_complete_facts_identifiers_and_refs_match_parquet():
             assert _body_sha1(str(row["body"])) == refs[ref.chunk_id]["body_sha1"], (
                 f"{q.id}: body hash drift for {ref.chunk_id} — re-run scripts/build_golden_refs.py"
             )
+
+        for needle in q.must_contain:
+            hay = " ".join(text_by_sec.get((g.act_id, g.section_path), "") for g in q.gold)
+            assert needle in hay, f"{q.id}: must_contain literal {needle!r} not in gold section text"
 
         for fact in q.answer_facts:
             assert any(
