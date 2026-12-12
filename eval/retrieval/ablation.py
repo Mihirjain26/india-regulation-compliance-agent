@@ -16,6 +16,7 @@ from qdrant_client import QdrantClient
 from eval.retrieval.metrics import paired_bootstrap_ci, score_query, summarize_run
 from regagent.config import Settings
 from regagent.ingest.embed import GeminiEmbedClient
+from regagent.retrieval.extract import extract_query_filters
 from regagent.retrieval.hybrid import search
 from regagent.retrieval.rerank import DEFAULT_RERANK_MODEL, rerank_hits
 from regagent.schemas import GoldenQuery
@@ -185,7 +186,7 @@ def format_markdown_report(payload: dict[str, Any]) -> str:
                 "",
                 f"## Paired Bootstrap vs `{payload['baseline_variant']}`",
                 "",
-                "| Variant | dRecall@5 (95% CI) | Sig? | dnDCG@10 (95% CI) | Sig? |",
+                "| Variant | ΔRecall@5 (`cand − base`, 95% CI) | Sig? | ΔnDCG@10 (`cand − base`, 95% CI) | Sig? |",
                 "|---|---:|:---:|---:|:---:|",
             ]
         )
@@ -206,7 +207,7 @@ def format_markdown_report(payload: dict[str, Any]) -> str:
                 "",
                 "## Paired Bootstrap vs `D_hybrid_gemini_filtered`",
                 "",
-                "| Variant | dRecall@5 (95% CI) | Sig? | dnDCG@10 (95% CI) | Sig? |",
+                "| Variant | ΔRecall@5 (`cand − base`, 95% CI) | Sig? | ΔnDCG@10 (`cand − base`, 95% CI) | Sig? |",
                 "|---|---:|:---:|---:|:---:|",
             ]
         )
@@ -335,7 +336,12 @@ def run_ablation(
 
         per_query: list[dict[str, Any]] = []
         for q in queries:
-            qfilter = build_eval_filter(q) if v.get("filtered") else None
+            if v.get("extracted_filters"):
+                qfilter = extract_query_filters(q.query).filters
+            elif v.get("filtered"):
+                qfilter = build_eval_filter(q)
+            else:
+                qfilter = None
             hits = search(
                 q.query,
                 mode=v["mode"],

@@ -103,3 +103,17 @@ variants:
     text_variant: ctx_body
     filtered: true
     rerank_top_k: 20
+
+  - name: B_bm25_ctx_extracted
+    label: "BM25 (ctx_body, rule-extracted filters)"
+    mode: bm25
+    text_variant: ctx_body
+    filtered: false
+    extracted_filters: true
+
+  - name: D_hybrid_gemini_extracted
+    label: "Hybrid RRF Gemini+BM25 (ctx_body, rule-extracted filters)"
+    mode: hybrid
+    text_variant: ctx_body
+    filtered: false
+    extracted_filters: true

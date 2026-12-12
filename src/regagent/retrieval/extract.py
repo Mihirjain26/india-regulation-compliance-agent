@@ -1,0 +1,244 @@
+"""Deterministic rule-based entity and as-of date extraction for query pre-filtering.
+
+No LLM calls; maps common Indian financial-sector aliases (derived from
+`configs/slice.yaml`) and explicit temporal qualifiers into structured Qdrant
+filter dictionaries while preserving `all_regulated_entities` for cross-cutting
+statutes such as DPDP.
+"""
+from __future__ import annotations
+
+import calendar
+import re
+from dataclasses import dataclass
+from datetime import date
+from typing import Any
+
+DEFAULT_AS_OF_DATE = "2026-08-26"
+DIRECTIONS_EFFECTIVE_DATE = "2025-11-28"
+
+# Ordered longest/most-specific patterns first so narrower bank categories
+# (e.g. "small finance bank", "urban co-operative bank") are matched before
+# broader phrases, and generic "bank" alone is intentionally excluded.
+_ENTITY_ALIAS_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "small_finance_banks",
+        (
+            r"\bsmall\s+finance\s+banks?\b",
+            r"\bsfbs?\b",
+        ),
+    ),
+    (
+        "payments_banks",
+        (
+            r"\bpayments?\s+banks?\b",
+            r"\bpbs\b",
+        ),
+    ),
+    (
+        "local_area_banks",
+        (
+            r"\blocal\s+area\s+banks?\b",
+            r"\blabs?\b",
+        ),
+    ),
+    (
+        "regional_rural_banks",
+        (
+            r"\bregional\s+rural\s+banks?\b",
+            r"\brrbs?\b",
+        ),
+    ),
+    (
+        "urban_cooperative_banks",
+        (
+            r"\burban\s+co-?operative\s+banks?\b",
+            r"\burban\s+co-?op(?:erative)?\s+banks?\b",
+            r"\bprimary\s+co-?operative\s+banks?\b",
+            r"\bucbs?\b",
+        ),
+    ),
+    (
+        "rural_cooperative_banks",
+        (
+            r"\brural\s+co-?operative\s+banks?\b",
+            r"\brural\s+co-?op(?:erative)?\s+banks?\b",
+            r"\bstate\s+co-?operative\s+banks?\b",
+            r"\b(?:district\s+)?central\s+co-?operative\s+banks?\b",
+            r"\bstcbs?\b",
+            r"\bdccbs?\b",
+            r"\brcbs?\b",
+        ),
+    ),
+    (
+        "all_india_financial_institutions",
+        (
+            r"\ball[- ]india\s+financial\s+institutions?\b",
+            r"\baifis?\b",
+        ),
+    ),
+    (
+        "asset_reconstruction_companies",
+        (
+            r"\basset\s+reconstruction\s+compan(?:y|ies)\b",
+            r"\barcs?\b",
+        ),
+    ),
+    (
+        "nbfcs",
+        (
+            r"\bnon[- ]banking\s+financial\s+compan(?:y|ies)\b",
+            r"\bnbfcs?\b",
+        ),
+    ),
+    (
+        "authorised_persons",
+        (
+            r"\bauthori[sz]ed\s+persons?\b",
+            r"\bfull[- ]fledged\s+money\s+changers?\b",
+            r"\bffmcs?\b",
+        ),
+    ),
+    (
+        "commercial_banks",
+        (
+            r"\bscheduled\s+commercial\s+banks?\b",
+            r"\bcommercial\s+banks?\b",
+            r"\bscbs?\b",
+            r"\bprivate\s+sector\s+banks?\b",
+            r"\bpublic\s+sector\s+banks?\b",
+        ),
+    ),
+)
+
+_COMPILED_ENTITY_RULES: tuple[tuple[str, tuple[re.Pattern[str], ...]], ...] = tuple(
+    (entity, tuple(re.compile(pat, re.IGNORECASE) for pat in pats))
+    for entity, pats in _ENTITY_ALIAS_RULES
+)
+
+_DPDP_MARKER_RE = re.compile(
+    r"\b(?:dpdp|digital\s+personal\s+data\s+protection|data\s+fiduciar(?:y|ies)|data\s+principals?)\b",
+    re.IGNORECASE,
+)
+
+_MONTHS = {
+    "january": 1, "jan": 1,
+    "february": 2, "feb": 2,
+    "march": 3, "mar": 3,
+    "april": 4, "apr": 4,
+    "may": 5,
+    "june": 6, "jun": 6,
+    "july": 7, "jul": 7,
+    "august": 8, "aug": 8,
+    "september": 9, "sep": 9, "sept": 9,
+    "october": 10, "oct": 10,
+    "november": 11, "nov": 11,
+    "december": 12, "dec": 12,
+}
+_MONTH_ALT = "|".join(sorted(_MONTHS, key=len, reverse=True))
+
+_TEMPORAL_ISO_RE = re.compile(
+    r"\b(?:as\s+of|as\s+on|on|in\s+force\s+(?:on|as\s+of)|effective(?:\s+on)?|during)\s+"
+    r"(?P<year>(?:19|20)\d{2})-(?P<month>0[1-9]|1[0-2])-(?P<day>0[1-9]|[12]\d|3[01])\b",
+    re.IGNORECASE,
+)
+_TEMPORAL_DMY_RE = re.compile(
+    rf"\b(?:as\s+of|as\s+on|on|in\s+force\s+(?:on|as\s+of)|effective(?:\s+on)?)\s+"
+    rf"(?P<day>\d{{1,2}})(?:st|nd|rd|th)?\s+(?P<month>{_MONTH_ALT}),?\s+(?P<year>(?:19|20)\d{{2}})\b",
+    re.IGNORECASE,
+)
+_TEMPORAL_MDY_RE = re.compile(
+    rf"\b(?:as\s+of|as\s+on|on|in\s+force\s+(?:on|as\s+of)|effective(?:\s+on)?)\s+"
+    rf"(?P<month>{_MONTH_ALT})\s+(?P<day>\d{{1,2}})(?:st|nd|rd|th)?,?\s+(?P<year>(?:19|20)\d{{2}})\b",
+    re.IGNORECASE,
+)
+_TEMPORAL_MY_RE = re.compile(
+    rf"\b(?:as\s+of|as\s+on|in|during|in\s+force\s+(?:in|during)|post[- ]?)\s*"
+    rf"(?P<month>{_MONTH_ALT}),?\s+(?P<year>(?:19|20)\d{{2}})\b",
+    re.IGNORECASE,
+)
+_TEMPORAL_YEAR_RE = re.compile(
+    r"\b(?:as\s+of|as\s+on|in\s+force\s+(?:in|during)|in\s+the\s+year|during)\s+"
+    r"(?P<year>(?:19|20)\d{2})\b(?!\s*[-–]\s*\d{2}\b)",
+    re.IGNORECASE,
+)
+
+
+@dataclass(frozen=True)
+class ExtractedQueryParams:
+    """Extracted query entities, `as_of` date, and ready-to-use Qdrant filters."""
+
+    entities: list[str]
+    as_of: str | None
+    mentions_dpdp: bool
+    filters: dict[str, Any] | None
+
+
+def extract_entities(query: str) -> list[str]:
+    """Return deduplicated canonical `entity_type` IDs matched in `query`."""
+    matched: list[str] = []
+    for entity_id, patterns in _COMPILED_ENTITY_RULES:
+        if any(pat.search(query) for pat in patterns):
+            matched.append(entity_id)
+    return matched
+
+
+def extract_as_of(query: str) -> str | None:
+    """Extract an explicit `YYYY-MM-DD` query point-in-time date, or `None` if implicit."""
+    for pat, fmt in (
+        (_TEMPORAL_ISO_RE, "iso"),
+        (_TEMPORAL_DMY_RE, "dmy"),
+        (_TEMPORAL_MDY_RE, "mdy"),
+    ):
+        m = pat.search(query)
+        if m:
+            y = int(m.group("year"))
+            mo = int(m.group("month")) if fmt == "iso" else _MONTHS[m.group("month").lower()]
+            d = int(m.group("day"))
+            try:
+                return date(y, mo, d).isoformat()
+            except ValueError:
+                continue
+
+    m_my = _TEMPORAL_MY_RE.search(query)
+    if m_my:
+        y = int(m_my.group("year"))
+        mo = _MONTHS[m_my.group("month").lower()]
+        last_day = calendar.monthrange(y, mo)[1]
+        return date(y, mo, last_day).isoformat()
+
+    m_y = _TEMPORAL_YEAR_RE.search(query)
+    if m_y:
+        y = int(m_y.group("year"))
+        # For bare historical years like "in 2013", pick mid-year July 1 (Master Circular issue day)
+        # only when clearly framed as point-in-time applicability rather than a 2025/2023 statute title.
+        if y < 2025:
+            return date(y, 7, 1).isoformat()
+    return None
+
+
+def extract_query_filters(
+    query: str,
+    *,
+    default_as_of: str = DEFAULT_AS_OF_DATE,
+) -> ExtractedQueryParams:
+    """Extract entity + temporal Qdrant filters solely from raw user `query` text."""
+    entities = extract_entities(query)
+    explicit_as_of = extract_as_of(query)
+    effective_as_of = explicit_as_of or default_as_of
+    mentions_dpdp = bool(_DPDP_MARKER_RE.search(query))
+
+    filters: dict[str, Any] = {}
+    if entities:
+        filters["entity_type"] = [*entities, "all_regulated_entities"]
+
+    if effective_as_of >= DIRECTIONS_EFFECTIVE_DATE:
+        filters["exclude_statuses"] = ["withdrawn"]
+    else:
+        filters["edition_date_lte"] = f"{effective_as_of}T23:59:59Z"
+
+    return ExtractedQueryParams(
+        entities=entities,
+        as_of=explicit_as_of,
+        mentions_dpdp=mentions_dpdp,
+        filters=filters or None,
+    )
