@@ -1,8 +1,8 @@
-# Failure Modes Log (Day 1 – Day 6)
+# Failure Modes Log (Corpus, Ingestion & Retrieval)
 
-Engineering log of data, ingestion, infrastructure, and retrieval/evaluation failures discovered from **Day 1** through **Day 6** (`2026-12-11`), along with measured evidence and implemented or planned mitigations.
+Engineering log of data, ingestion, infrastructure, and retrieval/evaluation failures discovered across Phases 1–3 (`2026-12-12`), along with measured evidence and implemented or planned mitigations.
 
-> **Scope note:** Corpus facts come from `vaquill/open-india-law` snapshot `v2026.08` (frozen `2026-08-26T19:17:34Z`), the extracted Gazette PDF for DPDP Rules 2025 (`G.S.R. 846(E)`), and live Qdrant (`regagent_kyc_v1_ctx_body` / `regagent_kyc_v1_body`) ablations on the locked 76-query golden benchmark (`54 dev`, `22 heldout`).
+> **Scope note:** Corpus facts come from `vaquill/open-india-law` snapshot `v2026.08` (frozen `2026-08-26T19:17:34Z`), the extracted Gazette PDF for DPDP Rules 2025 (`G.S.R. 846(E)`), and live Qdrant (`regagent_kyc_v1_ctx_body` / `regagent_kyc_v1_body`) ablations on the locked `76`-query golden benchmark (`54 dev`, `22 heldout`).
 
 ---
 
@@ -10,29 +10,30 @@ Engineering log of data, ingestion, infrastructure, and retrieval/evaluation fai
 
 | ID | Phase | Failure Mode | Severity | Status |
 |---|---|---|---|---|
-| [FM-01](#fm-01-stale-act_status--in_force-across-all-rbi-instruments) | Day 1 · Corpus | Upstream `act_status` is `in_force` for withdrawn circulars | Critical | Partially mitigated (`series.yaml`); temporal check Day 8 |
-| [FM-02](#fm-02-missing-20162025-kyc-master-direction-chain) | Day 1 · Corpus | 2016 KYC Master Direction & 2016–2025 amendments missing from snapshot | Critical | Documented gap (`slice.yaml`); refusal/flag Day 8 |
-| [FM-03](#fm-03-missing-cover-letters-omitted-chapter-i-and-corrupted-metadata) | Day 1–4 · Corpus | Omitted RBI cover letters, missing Chapter I applicability, noisy `year`/`chapter` | High | Mitigated (`slice.py`, `gold_acts`) |
-| [FM-04](#fm-04-duplicate-twins-and-3946-cross-entity-near-duplicate-directions) | Day 1–4 · Corpus | Duplicate URL twins & 39%–46% shared clause text across 10 entity Directions | High | Mitigated (`clean.py`, `equivalents`, `ctx_line`) |
-| [FM-05](#fm-05-missing-dpdp-rules-2025-and-bilingual-gazette-chrome) | Day 2 · Ingestion | DPDP Rules 2025 absent from snapshot; PDF has Hindi/English Gazette chrome | Medium | Fixed (`dpdp_rules.py`) |
-| [FM-06](#fm-06-parser-noise-runaway-ctx_line-and-oversized-chunks) | Day 2 · Ingestion | `==> picture omitted <==` noise, noisy `ctx_line`, 523 chunks >3,500 chars | Medium | Fixed (`clean.py`, `chunk.py`) |
-| [FM-07](#fm-07-free-tier-gemini-embedding-quota-exhaustion) | Day 3 · Infra | Gemini free-tier daily cap paused live embedding at 2,880 / 3,979 chunks | Medium | **Resolved** (3,979/3,979 cached; 3,574 deduped indexed) |
-| [FM-08](#fm-08-colab-package-resolver-conflicts-during-qwen3-embedding) | Day 3 · Infra | Colab pip resolver conflicts across `pandas`/`pyarrow`/`huggingface-hub` | Low | Isolated to offline notebook |
-| [FM-09](#fm-09-windows-sandbox-timeouts-against-docker-qdrant-and-git-locks) | Day 3–4 · Infra | Restricted sandbox blocks `localhost:6333` Qdrant TCP and `.git/index.lock` | Low | Operational workaround documented |
-| [FM-10](#fm-10-wrong-gold-target-granularity-on-entity_applicability-queries) | Day 4 · Eval | Chunk-level scoring against Repeal clauses fails when Chapter I is absent | High | Fixed (`gold_acts`, `score_level="act"`) |
-| [FM-11](#fm-11-incomplete-equivalents-and-split-v-cip-clause-false-negatives) | Day 4 · Eval | Hand-curated `equivalents` missed cross-entity clones & split V-CIP chunks | High | Fixed (SHA-1 + `rapidfuzz >= 95` test) |
-| [FM-12](#fm-12-circular-local-tests-and-ci-silent-skip-on-gitignored-data) | Day 4 · Eval | Local `chunks.parquet` checks skipped in CI; no factual text verification | Medium | Fixed (`golden_refs.json`, `answer_facts`) |
-| [FM-13](#fm-13-unfiltered-bm25-cross-entity-leakage-292-vs-filtered-ceiling-839) | Day 4 · Retrieval | Unfiltered BM25 leaked 29.2% across entities on initial 31 queries | High | Superseded by Day 6 (`FM-18`) |
-| [FM-14](#fm-14-405-intra-instrument-duplicate-parser-clones) | Day 5 · Ingestion | Vaquill emitted 405 duplicate clauses inside the same `act_id` under bogus sections | High | Fixed (`dedupe_within_instrument`, 3,574 chunks) |
-| [FM-15](#fm-15-dpdp-staggered-commencement-2027-05-13) | Day 5 · Temporal | Substantive DPDP Act/Rules obligations are not in force on `2026-08-26` | Critical | Mitigated (`commencement.yaml`, `not_yet_effective`) |
-| [FM-16](#fm-16-missing-in-text-circular-ids-and-false-2019-v-cip-premise) | Day 5 · Eval | Stripped cover-letter IDs gave 0% recall; V-CIP started Jan 2020 not 2019 | High | Fixed (`id_03`–`id_06`, `gap_01`, ID check) |
-| [FM-17](#fm-17-split-leakage-ambiguous-score_level-and-stale-as_of-dates) | Day 5–6 · Eval | Dev/heldout shared targets, `all_required` collapse, stale `id_04`–`id_06` `as_of` | High | Fixed (3 verdicts + flags, 52/21 leak-free splits) |
-| [FM-18](#fm-18-unfiltered-dense-cross-entity-leakage-400-and-multihop-filter-trap) | Day 6 · Retrieval | Unfiltered Dense leaked 40.0%; naive `entity_type` filter drops DPDP statutes | High | Fixed (`[entity, all_regulated_entities]`, 0% oracle leak) |
-| [FM-19](#fm-19-historical-edition-ties-repeal-crowding-and-multihop-section-crowding) | Day 6 · Retrieval | `tmp_04` = 0%, `stl_02`/`03` ranked behind topic rules, `kd_06` crowded DPDP out | Medium | Open — target for Day 7 reranking & Day 8 temporal |
+| [FM-01](#fm-01-stale-act_status--in_force-across-all-rbi-instruments) | Corpus | Upstream `act_status` is `in_force` for withdrawn circulars | Critical | Partially mitigated (`series.yaml`); temporal check next |
+| [FM-02](#fm-02-missing-20162025-kyc-master-direction-chain) | Corpus | 2016 KYC Master Direction & 2016–2025 amendments missing from snapshot | Critical | Documented gap (`slice.yaml`); refusal/flag next |
+| [FM-03](#fm-03-missing-cover-letters-omitted-chapter-i-and-corrupted-metadata) | Corpus | Omitted RBI cover letters, missing Chapter I applicability, noisy `year`/`chapter` | High | Mitigated (`slice.py`, `gold_acts`) |
+| [FM-04](#fm-04-duplicate-twins-and-3946-cross-entity-near-duplicate-directions) | Corpus | Duplicate URL twins & 39%–46% shared clause text across 10 entity Directions | High | Mitigated (`clean.py`, `equivalents`, `ctx_line`) |
+| [FM-05](#fm-05-missing-dpdp-rules-2025-and-bilingual-gazette-chrome) | Ingestion | DPDP Rules 2025 absent from snapshot; PDF has Hindi/English Gazette chrome | Medium | Fixed (`dpdp_rules.py`) |
+| [FM-06](#fm-06-parser-noise-runaway-ctx_line-and-oversized-chunks) | Ingestion | `==> picture omitted <==` noise, noisy `ctx_line`, 523 chunks >3,500 chars | Medium | Fixed (`clean.py`, `chunk.py`) |
+| [FM-07](#fm-07-free-tier-gemini-embedding-quota-exhaustion) | Infra | Gemini free-tier daily cap paused live embedding at 2,880 / 3,979 chunks | Medium | **Resolved** (3,979/3,979 cached; 3,574 deduped indexed) |
+| [FM-08](#fm-08-colab-package-resolver-conflicts-during-qwen3-embedding) | Infra | Colab pip resolver conflicts across `pandas`/`pyarrow`/`huggingface-hub` | Low | Isolated to offline notebook |
+| [FM-09](#fm-09-windows-sandbox-timeouts-against-docker-qdrant-and-git-locks) | Infra | Restricted sandbox blocks `localhost:6333` Qdrant TCP and `.git/index.lock` | Low | Operational workaround documented |
+| [FM-10](#fm-10-wrong-gold-target-granularity-on-entity_applicability-queries) | Eval | Chunk-level scoring against Repeal clauses fails when Chapter I is absent | High | Fixed (`gold_acts`, `score_level="act"`) |
+| [FM-11](#fm-11-incomplete-equivalents-and-split-v-cip-clause-false-negatives) | Eval | Hand-curated `equivalents` missed cross-entity clones & split V-CIP chunks | High | Fixed (SHA-1 + `rapidfuzz >= 95` test) |
+| [FM-12](#fm-12-circular-local-tests-and-ci-silent-skip-on-gitignored-data) | Eval | Local `chunks.parquet` checks skipped in CI; no factual text verification | Medium | Fixed (`golden_refs.json`, `answer_facts`) |
+| [FM-13](#fm-13-unfiltered-bm25-cross-entity-leakage-292-vs-filtered-ceiling-839) | Retrieval | Unfiltered BM25 leaked 29.2% across entities on initial 31 queries | High | Superseded by full dev ablation (`FM-18`) |
+| [FM-14](#fm-14-405-intra-instrument-duplicate-parser-clones) | Ingestion | Vaquill emitted 405 duplicate clauses inside the same `act_id` under bogus sections | High | Fixed (`dedupe_within_instrument`, 3,574 chunks) |
+| [FM-15](#fm-15-dpdp-staggered-commencement-2027-05-13) | Temporal | Substantive DPDP Act/Rules obligations are not in force on `2026-08-26` | Critical | Mitigated (`commencement.yaml`, `not_yet_effective`) |
+| [FM-16](#fm-16-missing-in-text-circular-ids-and-false-2019-v-cip-premise) | Eval | Stripped cover-letter IDs gave 0% recall; V-CIP started Jan 2020 not 2019 | High | Fixed (`id_03`–`id_06`, `gap_01`, ID check) |
+| [FM-17](#fm-17-split-leakage-ambiguous-score_level-and-stale-as_of-dates) | Eval | Dev/heldout shared targets, `all_required` collapse, stale `id_04`–`id_06` `as_of` | High | Fixed (3 verdicts + flags, 54/22 leak-free splits) |
+| [FM-18](#fm-18-unfiltered-dense-cross-entity-leakage-400-and-multihop-filter-trap) | Retrieval | Unfiltered Dense leaked 40.0%; naive `entity_type` filter drops DPDP statutes | High | Fixed (`[entity, all_regulated_entities]`, 0% oracle leak) |
+| [FM-19](#fm-19-historical-edition-ties-repeal-crowding-and-multihop-section-crowding) | Retrieval | `tmp_04` = 0%, `stl_02`/`03` ranked behind topic rules, `kd_06` crowded DPDP out | Medium | Open — temporal engine & multi-hop routing |
+| [FM-20](#fm-20-off-the-shelf-ms-marco-minilm-reranker-regression--111-r5) | Reranking | `ms-marco-MiniLM-L-12-v2` top-20 rerank dropped Hybrid R@5 from 92.2% to 81.1% | High | **Resolved** — rejected reranker via `ablation_dev.md` |
 
 ---
 
-## 1. Upstream Corpus & Temporal Metadata Failures (Day 1)
+## 1. Upstream Corpus & Temporal Metadata Failures
 
 ### FM-01: Stale `act_status = "in_force"` across all RBI instruments
 - **Observed:** Every one of the 2,640 raw RBI instruments (104,122 chunks) in `in_rbi_regulations.parquet` carries `act_status: in_force`. Checking RBI's official "Circulars Withdrawn" list (`NotificationUserWithdrawnCircular.aspx`) confirmed that **all 21** pre-2016 KYC Master Circulars (2008–2015) are officially withdrawn. Individual chunks even contradict the dataset label inline (e.g., a remittances Master Circular chunk states it stands withdrawn on July 1, 2013 while still tagged `in_force`).
@@ -40,14 +41,14 @@ Engineering log of data, ingestion, infrastructure, and retrieval/evaluation fai
 - **Mitigation:**
   - Ignored upstream `act_status` in all applicability logic.
   - Built an explicit supersession and withdrawal graph in `knowledge/series.yaml` covering all **51 KYC instruments** and **48 edges** (`11/17` consecutive Master Circular edges page-verified from RBI URLs; `6/17` NBFC edges marked `series_convention` with `verified: false`).
-  - **Next:** Enforce deterministic `as_of` status checks and conflict flagging in `temporal/graph.py` and `temporal/check.py` (Day 8).
+  - **Next:** Enforce deterministic `as_of` status checks and conflict flagging in `temporal/graph.py` and `temporal/check.py` (Phase 4).
 
 ### FM-02: Missing 2016–2025 KYC Master Direction chain
 - **Observed:** RBI's 2016 KYC Master Direction (`DBR.AML.BC.No.81/14.01.001/2015-16`, updated through November 6, 2024) and its 2016–2025 amendments are listed on RBI's withdrawn page but are **missing from `vaquill/open-india-law`**. Only two small interim circulars appear between 2015 and the 2025 base Directions.
 - **Impact:** Any query asking what KYC rule applied between `2016-02-25` and `2025-11-27` cannot be answered reliably from the 2015 Master Circulars; silent fallback produces temporally wrong compliance advice.
 - **Mitigation:**
   - Explicitly recorded the `[2016-02-25, 2025-11-27]` gap in `configs/slice.yaml` and `knowledge/series.yaml`.
-  - **Next:** Add deterministic gap flagging/refusal in Day 8 temporal logic and cover with 4 dedicated gap queries in Day 5.
+  - **Next:** Add deterministic gap flagging/refusal in the Phase 4 temporal module and cover with 4 dedicated gap queries in `golden_v1.jsonl`.
 
 ### FM-03: Missing cover letters, omitted Chapter I, and corrupted metadata
 - **Observed:**
@@ -75,7 +76,7 @@ Engineering log of data, ingestion, infrastructure, and retrieval/evaluation fai
 
 ---
 
-## 2. Ingestion & PDF Extraction Failures (Day 2)
+## 2. Ingestion & PDF Extraction Failures
 
 ### FM-05: Missing DPDP Rules 2025 and bilingual Gazette chrome
 - **Observed:** `in_central_legislation.parquet` contains central Acts only (yielding `IND_central_22037`, DPDP Act 2023, 74 chunks). **DPDP Rules 2025** were absent from the snapshot. Extracting the official MeitY PDF (`data/raw/dpdp_rules_2025.pdf`, `G.S.R. 846(E)`, dated `2025-11-13`) exposed interleaved Hindi/English Gazette headers and Directorate of Printing footers on every page.
@@ -92,7 +93,7 @@ Engineering log of data, ingestion, infrastructure, and retrieval/evaluation fai
 
 ---
 
-## 3. Embeddings, Tooling & Environment Failures (Days 3–4)
+## 3. Embeddings, Tooling & Environment Failures
 
 ### FM-07: Free-tier Gemini embedding quota exhaustion
 - **Observed:** Free-tier `gemini-embedding-001` daily request limits halted full-corpus embedding after **2,880 / 3,979** chunks were saved to `data/interim/emb_gemini-embedding-001_3072.parquet` (1,099 chunks remaining).
@@ -114,10 +115,10 @@ Engineering log of data, ingestion, infrastructure, and retrieval/evaluation fai
 
 ---
 
-## 4. Evaluation & Retrieval Failure Modes (Day 4)
+## 4. Initial Golden Audit & Baseline Retrieval Failure Modes
 
 ### FM-10: Wrong gold target granularity on `entity_applicability` queries
-- **Observed:** Initial Day 4 golden labels for `ent_01`–`ent_09` pointed to `"Repeal and saving"` chunks because Chapter I Applicability was missing from all 10 base 2025 Directions ([FM-03](#fm-03-missing-cover-letters-omitted-chapter-i-and-corrupted-metadata)). Scoring chunk-level equality meant any retriever returning another valid section of the target Direction scored a false miss.
+- **Observed:** Initial golden labels for `ent_01`–`ent_09` pointed to `"Repeal and saving"` chunks because Chapter I Applicability was missing from all 10 base 2025 Directions ([FM-03](#fm-03-missing-cover-letters-omitted-chapter-i-and-corrupted-metadata)). Scoring chunk-level equality meant any retriever returning another valid section of the target Direction scored a false miss.
 - **Impact:** Corrupted ~1/3 of the initial golden set before ablation even ran.
 - **Mitigation:** Extended `GoldenQuery` in `src/regagent/schemas.py` with `gold_acts: list[str]` and `gold_mode: Literal["any_of", "all_required"]`, scoring `entity_applicability` at the `act_id` level.
 
@@ -146,9 +147,9 @@ Engineering log of data, ingestion, infrastructure, and retrieval/evaluation fai
 - **Concrete failure behavior observed:**
   1. **Unfiltered cross-entity & stale leakage:** On 7 of 24 entity-specific queries, top-1 BM25 returned the wrong entity's regulation — e.g., `dl_01` (`commercial_banks`) matched a withdrawn 2014 RRB Master Circular (`REG_RBI_92my30062014fs`), `dl_09` (`urban_cooperative_banks`) matched an NBFC circular (`REG_RBI_108ky...`), and `dl_08`, `dl_11`, `id_03` leaked across entity lines. Two additional queries (`dl_02`, `dl_14`) and two identifier queries (`id_05`, `id_06`) were pulled into stale 2010–2013 circulars.
   2. **Filtered BM25 ceiling & remaining lexical misses:** Applying `entity_type` + `exclude_statuses=["withdrawn"]` eliminates top-1 entity leakage (`0/24`) and pushes Rank-1 to **83.9%** (above the ~80% diagnostic threshold where BM25 alone can mask dense/hybrid gains, driven heavily by `entity_applicability` scoring `9/9 = 100%` at `act_id` level once each entity filter narrows Qdrant to a single current Direction). Even with filters, lexical search still missed **5/31 at Rank-1** (`dl_06`, `dl_07`, `dl_10`, `id_05`, `id_06`), with `dl_07`, `id_05`, and `id_06` failing to appear anywhere in top-10.
-- **Next:** Keep unfiltered vs filtered metrics + cross-entity leakage rate in Day 6–7 ablation reports (`eval/retrieval/metrics.py`), verify whether remaining `direct_lookup` queries need harder lay paraphrases before locking `golden_v1.jsonl` on Day 5, and rely on Day 5's harder categories (`as_of_date`, `stale_in_force`, `2016_2025_gap`, `kyc_dpdp_multihop`, `unanswerable`, `injection`) to stress semantic + temporal retrieval.
+- **Next:** Keep unfiltered vs filtered metrics + cross-entity leakage rate in full ablation reports (`eval/retrieval/metrics.py`), verify harder lay paraphrases before locking `golden_v1.jsonl`, and cover temporal, stale/in-force, 2016–2025 gap, KYC×DPDP multi-hop, unanswerable, and injection failure cases.
 
-## 5. Golden Audit & Day 6 Retrieval Failure Modes (Days 5–6)
+## 5. Golden Audit & Hybrid Retrieval Ablation Failure Modes
 
 ### FM-14: 405 intra-instrument duplicate parser clones
 - **Observed:** Vaquill's upstream parser emitted **405** duplicate chunks inside the *same* `act_id` across 29 instruments (either `_d1`/`_d2` copies or mis-parsed low section numbers such as `Section 1`/`5`/`6`/`8`/`9` duplicating canonical text under `Section 71`/`25`/`26`/`48`/`49`/`37`).
@@ -171,20 +172,27 @@ Engineering log of data, ingestion, infrastructure, and retrieval/evaluation fai
 - **Mitigation:** Split `Verdict` (`answer | clarify | refuse`) from orthogonal `FlagType` (`stale_source | superseded | not_yet_effective | corpus_gap | future_as_of | entity_scoped`), added explicit `score_level` (`act` vs `section`), expanded the suite to **76 queries** (`54 dev` / `22 heldout`, all 10 types represented in `heldout`), moved `id_02` to `dev` alongside `ent_06` (`all_required` on `nt163`), relabeled `clr_01`–`clr_04` as `entity_scoped` answers with numeric-divergence `clarify` cases (`clr_05`, `clr_06`), added `must_contain` checks (`id_01`–`id_08`) and 4 injection queries, and enforced zero `(dev, heldout)` target leaks in `tests/unit/test_golden.py`.
 
 ### FM-18: Unfiltered Dense cross-entity leakage (40.0%) and multi-hop filter trap
-- **Observed:** On Day 6 (`eval/results/ablation_day6.md`, reworked `dev` `n=45`), **unfiltered Gemini Dense (`A_dense_gemini`) leaked `14/35` (`40.0%`)** across entity types at rank #1 — worse than unfiltered BM25 (`9/35 = 25.7%`) — because 39.23% of 2025 clauses share identical wording across entity types. Conversely, a naive `entity_type = q.entity` filter would exclude DPDP Act/Rules (`["all_regulated_entities"]`) on `kyc_dpdp_multihop` (`kd_01`–`kd_06`) queries.
-- **Mitigation:** Filtered retrieval with `entity_type = [q.entity, "all_regulated_entities"]` plus `edition_date_lte` / `exclude_statuses=["withdrawn"]`, eliminating cross-entity leakage under oracle filters (`0/35`) while lifting Gemini Dense and Hybrid RRF to **92.2% Recall@5 / 96.7% Recall@10** (`nDCG@10 = 0.862` / `0.853`). Real-world extracted-entity leakage will be measured once the Week 2 router exists.
+- **Observed:** During the full dev ablation (`eval/results/ablation_dev.md`, `dev` `n=45`), **unfiltered Gemini Dense (`A_dense_gemini`) leaked `14/35` (`40.0%`)** across entity types at rank #1 — worse than unfiltered BM25 (`9/35 = 25.7%`) — because 39.23% of 2025 clauses share identical wording across entity types. Conversely, a naive `entity_type = q.entity` filter would exclude DPDP Act/Rules (`["all_regulated_entities"]`) on `kyc_dpdp_multihop` (`kd_01`–`kd_06`) queries.
+- **Mitigation:** Filtered retrieval with `entity_type = [q.entity, "all_regulated_entities"]` plus `edition_date_lte` / `exclude_statuses=["withdrawn"]`, eliminating cross-entity leakage under oracle filters (`0/35`) while lifting Gemini Dense and Hybrid RRF to **92.2% Recall@5 / 96.7% Recall@10** (`nDCG@10 = 0.862` / `0.853`). Real-world extracted-entity leakage will be measured once the query router exists.
 
 ### FM-19: Historical edition ties, Repeal crowding, and multi-hop section crowding
-- **Observed:** Inside `eval/results/ablation_day6.json`, even filtered Gemini Dense (`92.2%` Recall@5) and Hybrid RRF (`92.2%` Recall@5) fail on three systematic patterns:
-  1. **Historical edition tie (`tmp_04` = 0.0 across all 8 variants):** `edition_date <= 2015-08-01` leaves all 8 DBOD editions (`2008`–`2015`) eligible; because cover letters were stripped, `2013` (`REG_RBI_94cf...`) outranked `2015` (`REG_RBI_42am...`).
+- **Observed:** Inside `eval/results/ablation_dev.json`, even filtered Gemini Dense (`92.2%` Recall@5) and Hybrid RRF (`92.2%` Recall@5) fail on three systematic patterns:
+  1. **Historical edition tie (`tmp_04` = 0.0 across all 8 non-reranked variants):** `edition_date <= 2015-08-01` leaves all 8 DBOD editions (`2008`–`2015`) eligible; because cover letters were stripped, `2013` (`REG_RBI_94cf...`) outranked `2015` (`REG_RBI_42am...`).
   2. **Topic clauses crowding out `Repeal and saving` (`stl_02`/`stl_03`):** Queries mentioning a repealed topic rank the substantive 2025 topic rule (`Section 40`/`42`) above the generic `Repeal` clause (`Section 73`/`79`).
   3. **Single-hop section crowding (`kd_06` = 0.5 Recall@10):** Five sub-chunks of `REG_RBI_169md Section 41` flooded the top-10 list, pushing DPDP `Section 12` out of top-10.
-- **Next:** Address (1)–(3) via Day 7 contextual prefixes + top-20 cross-encoder reranking, Day 8 deterministic `series.yaml` edition resolution, and Week 2 LangGraph multi-hop sub-query routing.
+- **Next:** Address (1)–(3) via deterministic `series.yaml` edition resolution and LangGraph multi-hop sub-query routing (after MiniLM reranking failed in [FM-20](#fm-20-off-the-shelf-ms-marco-minilm-reranker-regression--111-r5)).
+
+### FM-20: Off-the-shelf MS-MARCO MiniLM reranker regression (-11.1% R@5)
+- **Observed:** Evaluating FlashRank's quantized `ms-marco-MiniLM-L-12-v2` cross-encoder over top-20 Qdrant candidates (`eval/results/ablation_dev.md`, `dev` `n=45`) significantly degraded retrieval across all tested retrievers:
+  - `G_hybrid_gemini_rerank` fell **92.2% -> 81.1% R@5** (`-11.1%`, paired 95% CI `[-20.0%, -3.3%]`, statistically significant), **96.7% -> 88.9% R@10**, `0.824 -> 0.776` MRR, and **0.853 -> 0.793 nDCG@10**.
+  - Same drop hit Dense (`G_dense_gemini_rerank`: `92.2% -> 80.0%` R@5, `0.862 -> 0.781` nDCG@10), Qwen3 Hybrid (`G_hybrid_qwen3_rerank`: `85.6% -> 80.0%` R@5, `94.4% -> 84.4%` R@10), and BM25 (`G_bm25_ctx_rerank`: `85.6% -> 78.9%` R@5, though BM25 MRR rose `0.704 -> 0.751` with `exact_identifier` `83.3% -> 100.0%` via `id_03` `0.0 -> 1.0`).
+  - Per-query inspection (`eval/results/ablation_dev.json`) showed three root causes: (a) on `kyc_dpdp_multihop` (`87.5% -> 37.5%` Gemini; `62.5% -> 25.0%` Qwen3), MS-MARCO MiniLM optimized single-passage keyword density, so wordy RBI bank clauses (`REG_RBI_169md`) displaced all DPDP statutory hits out of top-10 (`kd_01` R@10 `1.0 -> 0.0`, `kd_02`/`kd_04` `1.0 -> 0.5`); (b) on `stale_status` (`50.0% -> 25.0%`), longer topic sections outscored short `"stand repealed"` clauses (`stl_01` `1.0 -> 0.0`); and (c) `512`-token truncation clipped long regulatory sections after the prepended title/header.
+  - Meanwhile, in the `14`-variant Qwen3 (`1024d`) vs. Gemini (`3072d`) bake-off, `D_hybrid_qwen3_filtered` (`85.6% R@5 / 94.4% R@10 / 0.810 nDCG@10`) significantly beat `B_bm25_ctx_filtered` (`+0.070` nDCG@10, CI `[+0.019, +0.137]`, with BM25 lifting Qwen3 `exact_identifier` `83.3% -> 100.0%`), while `D_hybrid_gemini_filtered` retained a significant **+6.7% R@5** (`[+1.1%, +14.4%]`) and **+0.043 nDCG@10** (`[+0.007, +0.085]`) lead over Qwen3 Hybrid.
+- **Mitigation:** Kept `src/regagent/retrieval/rerank.py` disabled in the default retrieval path, skipped Variant E (LLM prefixes) with `96.7%` R@10 already achieved, and locked **`D_hybrid_gemini_filtered` + `B_bm25_ctx_filtered` quota fallback** (`96.7%` R@10 puts `~43.5/45` answers in top-10; remaining multi-hop/repeal/tie gaps move to `temporal/` and LangGraph sub-query routing).
 
 ---
 
-## Open Failure-Mitigation Backlog (Days 7–18)
+## Open Failure-Mitigation Backlog
 
-- Evaluate Day 7 contextual prefixes (Batch API) + top-20 cross-encoder reranker on [FM-19](#fm-19-historical-edition-ties-repeal-crowding-and-multihop-section-crowding).
-- Implement deterministic temporal & commencement engine (Day 8) for [FM-01](#fm-01-stale-act_status--in_force-across-all-rbi-instruments), [FM-02](#fm-02-missing-20162025-kyc-master-direction-chain), and [FM-15](#fm-15-dpdp-staggered-commencement-2027-05-13).
-- Implement Presidio India PII guard (Day 9), token-derived MCP RBAC filters (Day 10), and deterministic substring citation verification + multi-hop routing (Day 11).
+- Implement deterministic temporal & commencement engine (`src/regagent/temporal/`) for [FM-01](#fm-01-stale-act_status--in_force-across-all-rbi-instruments), [FM-02](#fm-02-missing-20162025-kyc-master-direction-chain), [FM-15](#fm-15-dpdp-staggered-commencement-2027-05-13), and `tmp_04` in [FM-19](#fm-19-historical-edition-ties-repeal-crowding-and-multihop-section-crowding).
+- Implement Presidio India PII guard, token-derived MCP RBAC filters, and deterministic substring citation verification + multi-hop routing.

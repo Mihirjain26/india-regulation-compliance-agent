@@ -1,7 +1,7 @@
 # RBI Withdrawn Status Evidence: Pre-2016 KYC Master Circulars (21 Instruments)
 
 All **21** pre-2016 RBI KYC Master Circulars in `vaquill/open-india-law` (`v2026.08`) carry upstream `act_status: in_force`.
-During Day 1 corpus auditing, each circular below was checked against RBI's official **Circulars Withdrawn** registry (`https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx`) and its individual RBI `source_url` page; all 21 are listed as withdrawn on RBI's portal (whose Date column records the circular's own issue date) and are repealed by the November 28, 2025 KYC Master Directions (`knowledge/series.yaml`).
+During initial corpus auditing, each circular below was checked against RBI's official **Circulars Withdrawn** registry (`https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx`) and its individual RBI `source_url` page; all 21 are listed as withdrawn on RBI's portal (whose Date column records the circular's own issue date) and are repealed by the November 28, 2025 KYC Master Directions (`knowledge/series.yaml`).
 
 > **Verification split:** `banks_dbod` (`7` consecutive edges), `ucb_ubd` (`4` consecutive edges), and the two `2015` consolidation edges (`9848 <- 9074, 8982`) have `page_verified` RBI cover-letter citations (`11/17` consecutive MC edges). The `6` `nbfc_dnbs` consecutive edges use generic RBI cover-letter wording and remain marked `verified: false` (`series_convention`).
 
