@@ -1,9 +1,9 @@
 {
-  "timestamp_utc": "2026-12-11T06:56:42.783053+00:00",
-  "git_sha": "97d8d421ba18d05ab0555da14d3477b5663d497a",
+  "timestamp_utc": "2026-12-12T06:18:58.592193+00:00",
+  "git_sha": "37b23247ee2f3222814f07fdcd1efe2082a0f396",
   "snapshot_version": "v2026.08",
   "split": "dev",
-  "n_queries": 39,
+  "n_queries": 45,
   "seed": 42,
   "n_bootstrap": 2000,
   "baseline_variant": "B_bm25_ctx_filtered",
@@ -94,56 +94,56 @@
         "filtered": false
       },
       "summary": {
-        "n_queries": 39,
+        "n_queries": 45,
         "overall": {
           "rank1": {
-            "mean": 0.358974358974359,
-            "ci_low": 0.20512820512820512,
-            "ci_high": 0.5128205128205128
+            "mean": 0.4,
+            "ci_low": 0.26666666666666666,
+            "ci_high": 0.5555555555555556
           },
           "recall_5": {
-            "mean": 0.5256410256410257,
-            "ci_low": 0.3717948717948718,
-            "ci_high": 0.6666666666666666
+            "mean": 0.5888888888888889,
+            "ci_low": 0.4444444444444444,
+            "ci_high": 0.7222222222222222
           },
           "recall_10": {
-            "mean": 0.6025641025641025,
-            "ci_low": 0.44871794871794873,
-            "ci_high": 0.7435897435897436
+            "mean": 0.6555555555555556,
+            "ci_low": 0.5222222222222223,
+            "ci_high": 0.7777777777777778
           },
           "mrr": {
-            "mean": 0.4387769637769638,
-            "ci_low": 0.29917582417582417,
-            "ci_high": 0.5693325193325193
+            "mean": 0.4826543209876543,
+            "ci_low": 0.35617283950617284,
+            "ci_high": 0.6104320987654321
           },
           "ndcg_10": {
-            "mean": 0.46913066412364574,
-            "ci_low": 0.3311483767770869,
-            "ci_high": 0.5964868748844481
+            "mean": 0.5166588069482281,
+            "ci_low": 0.3945597758530892,
+            "ci_high": 0.639099483637741
           }
         },
         "entity_leak": {
           "leaks": 9,
-          "total": 34,
-          "rate": 0.2647058823529412
+          "total": 35,
+          "rate": 0.2571428571428571
         },
         "by_type": {
           "direct_lookup": {
-            "n": 10,
-            "rank1": 0.2,
-            "recall_5": 0.5,
-            "recall_10": 0.6,
-            "mrr": 0.30428571428571427,
-            "ndcg_10": 0.3737968701373874,
+            "n": 14,
+            "rank1": 0.35714285714285715,
+            "recall_5": 0.6428571428571429,
+            "recall_10": 0.7142857142857143,
+            "mrr": 0.4511904761904762,
+            "ndcg_10": 0.5136799366587111,
             "entity_leak_rate": 0.5714285714285714
           },
           "exact_identifier": {
-            "n": 5,
-            "rank1": 0.6,
-            "recall_5": 0.8,
-            "recall_10": 0.8,
-            "mrr": 0.65,
-            "ndcg_10": 0.6861353116146786,
+            "n": 6,
+            "rank1": 0.6666666666666666,
+            "recall_5": 0.8333333333333334,
+            "recall_10": 0.8333333333333334,
+            "mrr": 0.7083333333333334,
+            "ndcg_10": 0.7384460930122322,
             "entity_leak_rate": 0.0
           },
           "entity_applicability": {
@@ -160,8 +160,8 @@
             "rank1": 0.1111111111111111,
             "recall_5": 0.2222222222222222,
             "recall_10": 0.4444444444444444,
-            "mrr": 0.16512345679012347,
-            "ndcg_10": 0.2274634922803448,
+            "mrr": 0.1743827160493827,
+            "ndcg_10": 0.23516609693885668,
             "entity_leak_rate": 0.375
           },
           "stale_status": {
@@ -172,6 +172,15 @@
             "mrr": 0.25,
             "ndcg_10": 0.25,
             "entity_leak_rate": 0.0
+          },
+          "gap_2016_2025": {
+            "n": 1,
+            "rank1": 0.0,
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "mrr": 0.25,
+            "ndcg_10": 0.43067655807339306,
+            "entity_leak_rate": null
           },
           "kyc_dpdp_multihop": {
             "n": 4,
@@ -224,8 +233,8 @@
           "mrr": 1.0,
           "ndcg_10": 1.0,
           "entity_leak": null,
-          "top1_act": "REG_RBI_377mdc2c0b12bf5fa4716b1186cbafbaee6dc",
-          "top1_section": "Section 25"
+          "top1_act": "REG_RBI_169md",
+          "top1_section": "Section 27"
         },
         {
           "id": "dl_05",
@@ -252,7 +261,7 @@
           "mrr": 0.2,
           "ndcg_10": 0.38685280723454163,
           "entity_leak": null,
-          "top1_act": "REG_RBI_266mdb4bd80de4b394a50808e81acc3a2358e",
+          "top1_act": "REG_RBI_316mdc827ac45bd1248dfb272637379d4128c",
           "top1_section": "Section 4"
         },
         {
@@ -266,8 +275,8 @@
           "mrr": 0.0,
           "ndcg_10": 0.0,
           "entity_leak": null,
-          "top1_act": "REG_RBI_361md1e2f8ea063454ad5afa1d02a1ba5aca7",
-          "top1_section": "Section 9"
+          "top1_act": "REG_RBI_169md",
+          "top1_section": "Section 73"
         },
         {
           "id": "dl_09",
@@ -289,10 +298,10 @@
           "score_level": "section",
           "gold_mode": "any_of",
           "rank1": 0.0,
-          "recall_5": 1.0,
+          "recall_5": 0.0,
           "recall_10": 1.0,
-          "mrr": 0.2,
-          "ndcg_10": 0.38685280723454163,
+          "mrr": 0.16666666666666666,
+          "ndcg_10": 0.3562071871080222,
           "entity_leak": true,
           "top1_act": "REG_RBI_316mdc827ac45bd1248dfb272637379d4128c",
           "top1_section": "Section 26"
@@ -317,12 +326,12 @@
           "score_level": "section",
           "gold_mode": "any_of",
           "rank1": 0.0,
-          "recall_5": 0.0,
+          "recall_5": 1.0,
           "recall_10": 1.0,
-          "mrr": 0.14285714285714285,
-          "ndcg_10": 0.3333333333333333,
+          "mrr": 0.2,
+          "ndcg_10": 0.38685280723454163,
           "entity_leak": true,
-          "top1_act": "REG_RBI_316mdc827ac45bd1248dfb272637379d4128c",
+          "top1_act": "REG_RBI_291mde108e59ac43d4c13b2d06598b296c877",
           "top1_section": "Section 70"
         },
         {
@@ -337,6 +346,20 @@
           "ndcg_10": 1.0,
           "entity_leak": false,
           "top1_act": "REG_RBI_nt157bd14cba3310840b382fed88371e675ca",
+          "top1_section": "Preamble"
+        },
+        {
+          "id": "id_02",
+          "type": "exact_identifier",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 1.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_10": 1.0,
+          "entity_leak": false,
+          "top1_act": "REG_RBI_nt163838c872ef1554d30a341f7773a621e15",
           "top1_section": "Preamble"
         },
         {
@@ -455,7 +478,7 @@
           "id": "ent_06",
           "type": "entity_applicability",
           "score_level": "act",
-          "gold_mode": "any_of",
+          "gold_mode": "all_required",
           "rank1": 1.0,
           "recall_5": 1.0,
           "recall_10": 1.0,
@@ -616,7 +639,7 @@
           "mrr": 0.0,
           "ndcg_10": 0.0,
           "entity_leak": false,
-          "top1_act": "REG_RBI_73ikyc010709f",
+          "top1_act": "REG_RBI_72cy300611f",
           "top1_section": "Section 2"
         },
         {
@@ -660,6 +683,20 @@
           "entity_leak": false,
           "top1_act": "REG_RBI_316mdc827ac45bd1248dfb272637379d4128c",
           "top1_section": "Section 79"
+        },
+        {
+          "id": "gap_04",
+          "type": "gap_2016_2025",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 0.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 0.25,
+          "ndcg_10": 0.43067655807339306,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_34mcky020712",
+          "top1_section": "Section 3"
         },
         {
           "id": "kd_01",
@@ -718,8 +755,36 @@
           "top1_section": "Section 41"
         },
         {
-          "id": "tmp_11",
-          "type": "as_of_temporal",
+          "id": "clr_01",
+          "type": "direct_lookup",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 1.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_10": 1.0,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_243md",
+          "top1_section": "Section 72"
+        },
+        {
+          "id": "clr_02",
+          "type": "direct_lookup",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 1.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_10": 1.0,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_266mdb4bd80de4b394a50808e81acc3a2358e",
+          "top1_section": "Section 77"
+        },
+        {
+          "id": "clr_03",
+          "type": "direct_lookup",
           "score_level": "section",
           "gold_mode": "any_of",
           "rank1": 0.0,
@@ -727,6 +792,34 @@
           "recall_10": 1.0,
           "mrr": 0.25,
           "ndcg_10": 0.43067655807339306,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_169md",
+          "top1_section": "Section 22"
+        },
+        {
+          "id": "clr_04",
+          "type": "direct_lookup",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 1.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_10": 1.0,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_200md",
+          "top1_section": "Section 76"
+        },
+        {
+          "id": "tmp_11",
+          "type": "as_of_temporal",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 0.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 0.3333333333333333,
+          "ndcg_10": 0.5,
           "entity_leak": null,
           "top1_act": "IND_central_22037",
           "top1_section": "Chapter I | Section 2"
@@ -744,56 +837,56 @@
         "filtered": false
       },
       "summary": {
-        "n_queries": 39,
+        "n_queries": 45,
         "overall": {
           "rank1": {
-            "mean": 0.358974358974359,
-            "ci_low": 0.20512820512820512,
-            "ci_high": 0.5128205128205128
+            "mean": 0.37777777777777777,
+            "ci_low": 0.24444444444444444,
+            "ci_high": 0.5111111111111111
           },
           "recall_5": {
-            "mean": 0.5512820512820513,
-            "ci_low": 0.3974358974358974,
-            "ci_high": 0.6923076923076923
+            "mean": 0.6111111111111112,
+            "ci_low": 0.4666666666666667,
+            "ci_high": 0.7444444444444445
           },
           "recall_10": {
-            "mean": 0.6025641025641025,
-            "ci_low": 0.44871794871794873,
-            "ci_high": 0.7435897435897436
+            "mean": 0.6555555555555556,
+            "ci_low": 0.5222222222222223,
+            "ci_high": 0.7777777777777778
           },
           "mrr": {
-            "mean": 0.4513532763532764,
-            "ci_low": 0.3056980056980057,
-            "ci_high": 0.5891737891737892
+            "mean": 0.4882098765432099,
+            "ci_low": 0.36148148148148146,
+            "ci_high": 0.6132098765432099
           },
           "ndcg_10": {
-            "mean": 0.4715346576272545,
-            "ci_low": 0.3367969321140923,
-            "ci_high": 0.5981072012127147
+            "mean": 0.5150491299043022,
+            "ci_low": 0.39685329531608043,
+            "ci_high": 0.6301668433516145
           }
         },
         "entity_leak": {
           "leaks": 9,
-          "total": 34,
-          "rate": 0.2647058823529412
+          "total": 35,
+          "rate": 0.2571428571428571
         },
         "by_type": {
           "direct_lookup": {
-            "n": 10,
-            "rank1": 0.2,
-            "recall_5": 0.6,
-            "recall_10": 0.6,
-            "mrr": 0.3283333333333333,
-            "ndcg_10": 0.3948459118879392,
+            "n": 14,
+            "rank1": 0.2857142857142857,
+            "recall_5": 0.7142857142857143,
+            "recall_10": 0.7142857142857143,
+            "mrr": 0.44523809523809527,
+            "ndcg_10": 0.5118924910845325,
             "entity_leak_rate": 0.5714285714285714
           },
           "exact_identifier": {
-            "n": 5,
-            "rank1": 0.6,
-            "recall_5": 0.8,
-            "recall_10": 0.8,
-            "mrr": 0.65,
-            "ndcg_10": 0.6861353116146786,
+            "n": 6,
+            "rank1": 0.6666666666666666,
+            "recall_5": 0.8333333333333334,
+            "recall_10": 0.8333333333333334,
+            "mrr": 0.7083333333333334,
+            "ndcg_10": 0.7384460930122322,
             "entity_leak_rate": 0.0
           },
           "entity_applicability": {
@@ -810,8 +903,8 @@
             "rank1": 0.0,
             "recall_5": 0.2222222222222222,
             "recall_10": 0.4444444444444444,
-            "mrr": 0.08179012345679013,
-            "ndcg_10": 0.16420533206627735,
+            "mrr": 0.09104938271604938,
+            "ndcg_10": 0.1719079367247892,
             "entity_leak_rate": 0.5
           },
           "stale_status": {
@@ -822,6 +915,15 @@
             "mrr": 0.25,
             "ndcg_10": 0.25,
             "entity_leak_rate": 0.0
+          },
+          "gap_2016_2025": {
+            "n": 1,
+            "rank1": 0.0,
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "mrr": 0.3333333333333333,
+            "ndcg_10": 0.5,
+            "entity_leak_rate": null
           },
           "kyc_dpdp_multihop": {
             "n": 4,
@@ -860,7 +962,7 @@
           "mrr": 0.0,
           "ndcg_10": 0.0,
           "entity_leak": false,
-          "top1_act": "REG_RBI_72cy300611f",
+          "top1_act": "REG_RBI_45ml010712fl",
           "top1_section": "Section 2"
         },
         {
@@ -969,11 +1071,11 @@
           "rank1": 0.0,
           "recall_5": 1.0,
           "recall_10": 1.0,
-          "mrr": 0.25,
-          "ndcg_10": 0.43067655807339306,
+          "mrr": 0.5,
+          "ndcg_10": 0.6309297535714575,
           "entity_leak": true,
-          "top1_act": "REG_RBI_200md",
-          "top1_section": "Section 72"
+          "top1_act": "REG_RBI_316mdc827ac45bd1248dfb272637379d4128c",
+          "top1_section": "Section 70"
         },
         {
           "id": "id_01",
@@ -987,6 +1089,20 @@
           "ndcg_10": 1.0,
           "entity_leak": false,
           "top1_act": "REG_RBI_nt157bd14cba3310840b382fed88371e675ca",
+          "top1_section": "Preamble"
+        },
+        {
+          "id": "id_02",
+          "type": "exact_identifier",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 1.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_10": 1.0,
+          "entity_leak": false,
+          "top1_act": "REG_RBI_nt163838c872ef1554d30a341f7773a621e15",
           "top1_section": "Preamble"
         },
         {
@@ -1105,7 +1221,7 @@
           "id": "ent_06",
           "type": "entity_applicability",
           "score_level": "act",
-          "gold_mode": "any_of",
+          "gold_mode": "all_required",
           "rank1": 1.0,
           "recall_5": 1.0,
           "recall_10": 1.0,
@@ -1266,8 +1382,8 @@
           "mrr": 0.0,
           "ndcg_10": 0.0,
           "entity_leak": false,
-          "top1_act": "REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e",
-          "top1_section": "Section 3"
+          "top1_act": "REG_RBI_72cy300611f",
+          "top1_section": "Section 2"
         },
         {
           "id": "stl_02",
@@ -1310,6 +1426,20 @@
           "entity_leak": false,
           "top1_act": "REG_RBI_316mdc827ac45bd1248dfb272637379d4128c",
           "top1_section": "Section 79"
+        },
+        {
+          "id": "gap_04",
+          "type": "gap_2016_2025",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 0.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 0.3333333333333333,
+          "ndcg_10": 0.5,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_25ky010711f",
+          "top1_section": "Section 3"
         },
         {
           "id": "kd_01",
@@ -1368,6 +1498,62 @@
           "top1_section": "Section 43"
         },
         {
+          "id": "clr_01",
+          "type": "direct_lookup",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 0.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 0.2,
+          "ndcg_10": 0.38685280723454163,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_108kyf7989c864e6f41f1be1b5326c9ba5212",
+          "top1_section": "Section 5"
+        },
+        {
+          "id": "clr_02",
+          "type": "direct_lookup",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 1.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_10": 1.0,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_266mdb4bd80de4b394a50808e81acc3a2358e",
+          "top1_section": "Section 77"
+        },
+        {
+          "id": "clr_03",
+          "type": "direct_lookup",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 0.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_10": 0.6309297535714575,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_169md",
+          "top1_section": "Section 22"
+        },
+        {
+          "id": "clr_04",
+          "type": "direct_lookup",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 1.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_10": 1.0,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_291mde108e59ac43d4c13b2d06598b296c877",
+          "top1_section": "Section 74"
+        },
+        {
           "id": "tmp_11",
           "type": "as_of_temporal",
           "score_level": "section",
@@ -1375,11 +1561,11 @@
           "rank1": 0.0,
           "recall_5": 1.0,
           "recall_10": 1.0,
-          "mrr": 0.25,
-          "ndcg_10": 0.43067655807339306,
+          "mrr": 0.3333333333333333,
+          "ndcg_10": 0.5,
           "entity_leak": null,
-          "top1_act": "IN_MEITY_DPDP_RULES_2025",
-          "top1_section": "Rule 12"
+          "top1_act": "IND_central_22037",
+          "top1_section": "Chapter I | Section 2"
         }
       ]
     },
@@ -1394,56 +1580,56 @@
         "filtered": true
       },
       "summary": {
-        "n_queries": 39,
+        "n_queries": 45,
         "overall": {
           "rank1": {
-            "mean": 0.5384615384615384,
-            "ci_low": 0.38461538461538464,
-            "ci_high": 0.6923076923076923
+            "mean": 0.5555555555555556,
+            "ci_low": 0.4111111111111111,
+            "ci_high": 0.6888888888888889
           },
           "recall_5": {
             "mean": 0.8333333333333334,
-            "ci_low": 0.717948717948718,
-            "ci_high": 0.9358974358974359
+            "ci_low": 0.7222222222222222,
+            "ci_high": 0.9333333333333333
           },
           "recall_10": {
-            "mean": 0.8846153846153846,
-            "ci_low": 0.782051282051282,
-            "ci_high": 0.9615384615384616
+            "mean": 0.9,
+            "ci_low": 0.8111111111111111,
+            "ci_high": 0.9666666666666667
           },
           "mrr": {
-            "mean": 0.6807997557997558,
-            "ci_low": 0.5515262515262516,
-            "ci_high": 0.8012820512820513
+            "mean": 0.6955820105820106,
+            "ci_low": 0.5848148148148148,
+            "ci_high": 0.7920634920634921
           },
           "ndcg_10": {
-            "mean": 0.7163858258342902,
-            "ci_low": 0.6053990102093884,
-            "ci_high": 0.8213790883284634
+            "mean": 0.7332335020031867,
+            "ci_low": 0.6395440374731438,
+            "ci_high": 0.8200295933702557
           }
         },
         "entity_leak": {
           "leaks": 0,
-          "total": 34,
+          "total": 35,
           "rate": 0.0
         },
         "by_type": {
           "direct_lookup": {
-            "n": 10,
-            "rank1": 0.5,
-            "recall_5": 0.8,
-            "recall_10": 0.9,
-            "mrr": 0.6075,
-            "ndcg_10": 0.6763923995665121,
+            "n": 14,
+            "rank1": 0.5714285714285714,
+            "recall_5": 0.8571428571428571,
+            "recall_10": 0.9285714285714286,
+            "mrr": 0.6839285714285713,
+            "ndcg_10": 0.7424895535168984,
             "entity_leak_rate": 0.0
           },
           "exact_identifier": {
-            "n": 5,
-            "rank1": 0.6,
-            "recall_5": 0.8,
-            "recall_10": 0.8,
-            "mrr": 0.65,
-            "ndcg_10": 0.6861353116146786,
+            "n": 6,
+            "rank1": 0.6666666666666666,
+            "recall_5": 0.8333333333333334,
+            "recall_10": 0.8333333333333334,
+            "mrr": 0.7083333333333334,
+            "ndcg_10": 0.7384460930122322,
             "entity_leak_rate": 0.0
           },
           "entity_applicability": {
@@ -1460,18 +1646,27 @@
             "rank1": 0.4444444444444444,
             "recall_5": 0.8888888888888888,
             "recall_10": 1.0,
-            "mrr": 0.6547619047619048,
-            "ndcg_10": 0.7396443502356777,
+            "mrr": 0.6640211640211641,
+            "ndcg_10": 0.7473469548941896,
             "entity_leak_rate": 0.0
           },
           "stale_status": {
             "n": 4,
             "rank1": 0.25,
-            "recall_5": 0.75,
+            "recall_5": 0.5,
             "recall_10": 0.75,
-            "mrr": 0.375,
-            "ndcg_10": 0.46533827903669656,
+            "mrr": 0.3541666666666667,
+            "ndcg_10": 0.4467209362953538,
             "entity_leak_rate": 0.0
+          },
+          "gap_2016_2025": {
+            "n": 1,
+            "rank1": 0.0,
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "mrr": 0.25,
+            "ndcg_10": 0.43067655807339306,
+            "entity_leak_rate": null
           },
           "kyc_dpdp_multihop": {
             "n": 4,
@@ -1524,8 +1719,8 @@
           "mrr": 1.0,
           "ndcg_10": 1.0,
           "entity_leak": null,
-          "top1_act": "REG_RBI_169md",
-          "top1_section": "Section 27"
+          "top1_act": "REG_RBI_377mdc2c0b12bf5fa4716b1186cbafbaee6dc",
+          "top1_section": "Section 25"
         },
         {
           "id": "dl_05",
@@ -1552,7 +1747,7 @@
           "mrr": 0.2,
           "ndcg_10": 0.38685280723454163,
           "entity_leak": null,
-          "top1_act": "REG_RBI_266mdb4bd80de4b394a50808e81acc3a2358e",
+          "top1_act": "REG_RBI_316mdc827ac45bd1248dfb272637379d4128c",
           "top1_section": "Section 4"
         },
         {
@@ -1566,8 +1761,8 @@
           "mrr": 0.0,
           "ndcg_10": 0.0,
           "entity_leak": null,
-          "top1_act": "REG_RBI_361md1e2f8ea063454ad5afa1d02a1ba5aca7",
-          "top1_section": "Section 9"
+          "top1_act": "REG_RBI_169md",
+          "top1_section": "Section 73"
         },
         {
           "id": "dl_09",
@@ -1637,6 +1832,20 @@
           "ndcg_10": 1.0,
           "entity_leak": false,
           "top1_act": "REG_RBI_nt157bd14cba3310840b382fed88371e675ca",
+          "top1_section": "Preamble"
+        },
+        {
+          "id": "id_02",
+          "type": "exact_identifier",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 1.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_10": 1.0,
+          "entity_leak": false,
+          "top1_act": "REG_RBI_nt163838c872ef1554d30a341f7773a621e15",
           "top1_section": "Preamble"
         },
         {
@@ -1755,7 +1964,7 @@
           "id": "ent_06",
           "type": "entity_applicability",
           "score_level": "act",
-          "gold_mode": "any_of",
+          "gold_mode": "all_required",
           "rank1": 1.0,
           "recall_5": 1.0,
           "recall_10": 1.0,
@@ -1911,10 +2120,10 @@
           "score_level": "section",
           "gold_mode": "any_of",
           "rank1": 0.0,
-          "recall_5": 1.0,
+          "recall_5": 0.0,
           "recall_10": 1.0,
-          "mrr": 0.25,
-          "ndcg_10": 0.43067655807339306,
+          "mrr": 0.16666666666666666,
+          "ndcg_10": 0.3562071871080222,
           "entity_leak": false,
           "top1_act": "REG_RBI_169md",
           "top1_section": "Section 64"
@@ -1960,6 +2169,20 @@
           "entity_leak": false,
           "top1_act": "REG_RBI_316mdc827ac45bd1248dfb272637379d4128c",
           "top1_section": "Section 79"
+        },
+        {
+          "id": "gap_04",
+          "type": "gap_2016_2025",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 0.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 0.25,
+          "ndcg_10": 0.43067655807339306,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_34mcky020712",
+          "top1_section": "Section 3"
         },
         {
           "id": "kd_01",
@@ -2018,6 +2241,62 @@
           "top1_section": "Section 41"
         },
         {
+          "id": "clr_01",
+          "type": "direct_lookup",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 1.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_10": 1.0,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_291mde108e59ac43d4c13b2d06598b296c877",
+          "top1_section": "Section 72"
+        },
+        {
+          "id": "clr_02",
+          "type": "direct_lookup",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 1.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_10": 1.0,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_266mdb4bd80de4b394a50808e81acc3a2358e",
+          "top1_section": "Section 77"
+        },
+        {
+          "id": "clr_03",
+          "type": "direct_lookup",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 0.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_10": 0.6309297535714575,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_169md",
+          "top1_section": "Section 22"
+        },
+        {
+          "id": "clr_04",
+          "type": "direct_lookup",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 1.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_10": 1.0,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_200md",
+          "top1_section": "Section 76"
+        },
+        {
           "id": "tmp_11",
           "type": "as_of_temporal",
           "score_level": "section",
@@ -2025,8 +2304,8 @@
           "rank1": 0.0,
           "recall_5": 1.0,
           "recall_10": 1.0,
-          "mrr": 0.25,
-          "ndcg_10": 0.43067655807339306,
+          "mrr": 0.3333333333333333,
+          "ndcg_10": 0.5,
           "entity_leak": null,
           "top1_act": "IND_central_22037",
           "top1_section": "Chapter I | Section 2"
@@ -2044,56 +2323,56 @@
         "filtered": true
       },
       "summary": {
-        "n_queries": 39,
+        "n_queries": 45,
         "overall": {
           "rank1": {
-            "mean": 0.5512820512820513,
-            "ci_low": 0.3974358974358974,
-            "ci_high": 0.6923076923076923
+            "mean": 0.5666666666666667,
+            "ci_low": 0.4222222222222222,
+            "ci_high": 0.7
           },
           "recall_5": {
-            "mean": 0.8076923076923077,
-            "ci_low": 0.6794871794871795,
-            "ci_high": 0.9102564102564102
+            "mean": 0.8555555555555555,
+            "ci_low": 0.7555555555555555,
+            "ci_high": 0.9444444444444444
           },
           "recall_10": {
-            "mean": 0.8974358974358975,
-            "ci_low": 0.7948717948717948,
-            "ci_high": 0.9743589743589743
+            "mean": 0.9111111111111111,
+            "ci_low": 0.8222222222222222,
+            "ci_high": 0.9777777777777777
           },
           "mrr": {
-            "mean": 0.6851139601139601,
-            "ci_low": 0.5503561253561253,
-            "ci_high": 0.8106837606837607
+            "mean": 0.7037654320987654,
+            "ci_low": 0.591358024691358,
+            "ci_high": 0.8022222222222223
           },
           "ndcg_10": {
-            "mean": 0.7195142222258268,
-            "ci_low": 0.6060338777536124,
-            "ci_high": 0.8238718514863365
+            "mean": 0.7398211884984851,
+            "ci_low": 0.6432536944931314,
+            "ci_high": 0.8225202913379666
           }
         },
         "entity_leak": {
           "leaks": 0,
-          "total": 34,
+          "total": 35,
           "rate": 0.0
         },
         "by_type": {
           "direct_lookup": {
-            "n": 10,
-            "rank1": 0.5,
-            "recall_5": 0.8,
-            "recall_10": 0.9,
-            "mrr": 0.6075,
-            "ndcg_10": 0.6763923995665121,
+            "n": 14,
+            "rank1": 0.5714285714285714,
+            "recall_5": 0.8571428571428571,
+            "recall_10": 0.9285714285714286,
+            "mrr": 0.6839285714285713,
+            "ndcg_10": 0.7424895535168984,
             "entity_leak_rate": 0.0
           },
           "exact_identifier": {
-            "n": 5,
-            "rank1": 0.6,
-            "recall_5": 0.8,
+            "n": 6,
+            "rank1": 0.6666666666666666,
+            "recall_5": 0.8333333333333334,
             "recall_10": 1.0,
-            "mrr": 0.6722222222222223,
-            "ndcg_10": 0.7463413107474748,
+            "mrr": 0.7268518518518517,
+            "ndcg_10": 0.788617758956229,
             "entity_leak_rate": 0.0
           },
           "entity_applicability": {
@@ -2110,18 +2389,27 @@
             "rank1": 0.4444444444444444,
             "recall_5": 0.8888888888888888,
             "recall_10": 0.8888888888888888,
-            "mrr": 0.6203703703703703,
-            "ndcg_10": 0.688059562801812,
+            "mrr": 0.6296296296296297,
+            "ndcg_10": 0.6957621674603239,
             "entity_leak_rate": 0.0
           },
           "stale_status": {
             "n": 4,
             "rank1": 0.25,
-            "recall_5": 0.5,
+            "recall_5": 0.75,
             "recall_10": 0.75,
-            "mrr": 0.3416666666666667,
-            "ndcg_10": 0.43576499858564094,
+            "mrr": 0.35,
+            "ndcg_10": 0.4434264036172708,
             "entity_leak_rate": 0.0
+          },
+          "gap_2016_2025": {
+            "n": 1,
+            "rank1": 0.0,
+            "recall_5": 1.0,
+            "recall_10": 1.0,
+            "mrr": 0.3333333333333333,
+            "ndcg_10": 0.5,
+            "entity_leak_rate": null
           },
           "kyc_dpdp_multihop": {
             "n": 4,
@@ -2290,6 +2578,20 @@
           "top1_section": "Preamble"
         },
         {
+          "id": "id_02",
+          "type": "exact_identifier",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 1.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_10": 1.0,
+          "entity_leak": false,
+          "top1_act": "REG_RBI_nt163838c872ef1554d30a341f7773a621e15",
+          "top1_section": "Preamble"
+        },
+        {
           "id": "id_03",
           "type": "exact_identifier",
           "score_level": "section",
@@ -2405,7 +2707,7 @@
           "id": "ent_06",
           "type": "entity_applicability",
           "score_level": "act",
-          "gold_mode": "any_of",
+          "gold_mode": "all_required",
           "rank1": 1.0,
           "recall_5": 1.0,
           "recall_10": 1.0,
@@ -2561,10 +2863,10 @@
           "score_level": "section",
           "gold_mode": "any_of",
           "rank1": 0.0,
-          "recall_5": 0.0,
+          "recall_5": 1.0,
           "recall_10": 1.0,
-          "mrr": 0.16666666666666666,
-          "ndcg_10": 0.3562071871080222,
+          "mrr": 0.2,
+          "ndcg_10": 0.38685280723454163,
           "entity_leak": false,
           "top1_act": "REG_RBI_169md",
           "top1_section": "Section 64"
@@ -2610,6 +2912,20 @@
           "entity_leak": false,
           "top1_act": "REG_RBI_316mdc827ac45bd1248dfb272637379d4128c",
           "top1_section": "Section 79"
+        },
+        {
+          "id": "gap_04",
+          "type": "gap_2016_2025",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 0.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 0.3333333333333333,
+          "ndcg_10": 0.5,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_34mcky020712",
+          "top1_section": "Section 3"
         },
         {
           "id": "kd_01",
@@ -2668,6 +2984,62 @@
           "top1_section": "Section 41"
         },
         {
+          "id": "clr_01",
+          "type": "direct_lookup",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 1.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_10": 1.0,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_335mdb36143cac69041858f40094b961ad8d1",
+          "top1_section": "Section 68"
+        },
+        {
+          "id": "clr_02",
+          "type": "direct_lookup",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 1.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_10": 1.0,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_266mdb4bd80de4b394a50808e81acc3a2358e",
+          "top1_section": "Section 77"
+        },
+        {
+          "id": "clr_03",
+          "type": "direct_lookup",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 0.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_10": 0.6309297535714575,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_169md",
+          "top1_section": "Section 22"
+        },
+        {
+          "id": "clr_04",
+          "type": "direct_lookup",
+          "score_level": "section",
+          "gold_mode": "any_of",
+          "rank1": 1.0,
+          "recall_5": 1.0,
+          "recall_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_10": 1.0,
+          "entity_leak": null,
+          "top1_act": "REG_RBI_291mde108e59ac43d4c13b2d06598b296c877",
+          "top1_section": "Section 74"
+        },
+        {
           "id": "tmp_11",
           "type": "as_of_temporal",
           "score_level": "section",
@@ -2675,11 +3047,11 @@
           "rank1": 0.0,
           "recall_5": 1.0,
           "recall_10": 1.0,
-          "mrr": 0.25,
-          "ndcg_10": 0.43067655807339306,
+          "mrr": 0.3333333333333333,
+          "ndcg_10": 0.5,
           "entity_leak": null,
-          "top1_act": "IN_MEITY_DPDP_RULES_2025",
-          "top1_section": "Rule 12"
+          "top1_act": "IND_central_22037",
+          "top1_section": "Chapter I | Section 2"
         }
       ]
     }
@@ -2688,45 +3060,45 @@
     {
       "variant": "B_bm25_body",
       "recall_5": {
-        "diff": -0.28205128205128205,
-        "ci_low": -0.4230769230769231,
-        "ci_high": -0.15384615384615385,
+        "diff": -0.26666666666666666,
+        "ci_low": -0.4,
+        "ci_high": -0.14444444444444443,
         "significant": true
       },
       "ndcg_10": {
-        "diff": -0.25038355810218116,
-        "ci_low": -0.35216455032000454,
-        "ci_high": -0.15751839861238018,
+        "diff": -0.22316238155025706,
+        "ci_low": -0.3201477051418648,
+        "ci_high": -0.1363806733950207,
         "significant": true
       }
     },
     {
       "variant": "B_bm25_ctx",
       "recall_5": {
-        "diff": -0.2564102564102564,
-        "ci_low": -0.3974358974358974,
-        "ci_high": -0.1282051282051282,
+        "diff": -0.24444444444444444,
+        "ci_low": -0.37777777777777777,
+        "ci_high": -0.13333333333333333,
         "significant": true
       },
       "ndcg_10": {
-        "diff": -0.24797956459857232,
-        "ci_low": -0.3482768361994345,
-        "ci_high": -0.15371141102360086,
+        "diff": -0.224772058594183,
+        "ci_low": -0.3192184939631851,
+        "ci_high": -0.13943707571701583,
         "significant": true
       }
     },
     {
       "variant": "B_bm25_body_filtered",
       "recall_5": {
-        "diff": 0.02564102564102564,
-        "ci_low": 0.0,
-        "ci_high": 0.07692307692307693,
+        "diff": -0.022222222222222223,
+        "ci_low": -0.06666666666666667,
+        "ci_high": 0.0,
         "significant": false
       },
       "ndcg_10": {
-        "diff": -0.003128396391536732,
-        "ci_low": -0.03193959655067713,
-        "ci_high": 0.02576034005943039,
+        "diff": -0.006587686495298441,
+        "ci_low": -0.029772334706825918,
+        "ci_high": 0.018017212243343468,
         "significant": false
       }
     }
