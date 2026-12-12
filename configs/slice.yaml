@@ -1,4 +1,4 @@
-# Canonical corpus slice configuration for regagent (Week 1 D1 -> D2)
+# Canonical corpus slice configuration for regagent (Phase 1 -> Phase 2)
 slice_name: rbi_kyc_plus_dpdp
 snapshot:
   dataset: vaquill/open-india-law

@@ -17,6 +17,7 @@ from eval.retrieval.metrics import paired_bootstrap_ci, score_query, summarize_r
 from regagent.config import Settings
 from regagent.ingest.embed import GeminiEmbedClient
 from regagent.retrieval.hybrid import search
+from regagent.retrieval.rerank import DEFAULT_RERANK_MODEL, rerank_hits
 from regagent.schemas import GoldenQuery
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -65,6 +66,41 @@ def build_eval_filter(q: GoldenQuery) -> dict[str, Any] | None:
     return filters or None
 
 
+def _load_cached_query_vectors(cache_path: Path) -> dict[str, list[float]]:
+    """Load `{query_hash: embedding}` from a parquet cache (`query_hash` or `query` col)."""
+    cached: dict[str, list[float]] = {}
+    if not cache_path.exists():
+        return cached
+    df = pd.read_parquet(cache_path)
+    has_hash = "query_hash" in df.columns
+    for row in df.to_dict(orient="records"):
+        qhash = (
+            str(row["query_hash"])
+            if has_hash
+            else hashlib.sha256(str(row["query"]).encode("utf-8")).hexdigest()
+        )
+        cached[qhash] = [float(x) for x in row["embedding"]]
+    return cached
+
+
+def load_cached_queries_strict(queries: list[GoldenQuery], cache_path: Path) -> dict[str, list[float]]:
+    """Return `{query_text: vector}` from a precomputed cache or raise if incomplete."""
+    cached = _load_cached_query_vectors(cache_path)
+    vectors: dict[str, list[float]] = {}
+    missing = []
+    for q in queries:
+        qhash = hashlib.sha256(q.query.encode("utf-8")).hexdigest()
+        if qhash in cached:
+            vectors[q.query] = cached[qhash]
+        else:
+            missing.append(q.id)
+    if missing:
+        raise RuntimeError(
+            f"{len(missing)} query vectors missing from {cache_path} ({missing[:5]}...)."
+        )
+    return vectors
+
+
 def load_or_embed_gemini_queries(
     queries: list[GoldenQuery],
     cache_path: Path,
@@ -73,11 +109,7 @@ def load_or_embed_gemini_queries(
     allow_api: bool,
 ) -> dict[str, list[float]]:
     """Return `{query_text: vector}` using local parquet cache and optional Gemini API calls."""
-    cached: dict[str, list[float]] = {}
-    if cache_path.exists():
-        df = pd.read_parquet(cache_path)
-        for row in df.itertuples(index=False):
-            cached[str(row.query_hash)] = [float(x) for x in row.embedding]
+    cached = _load_cached_query_vectors(cache_path)
 
     vectors: dict[str, list[float]] = {}
     missing: list[tuple[str, str]] = []
@@ -168,6 +200,27 @@ def format_markdown_report(payload: dict[str, Any]) -> str:
                 f"| {'yes' if dnd['significant'] else 'no'} |"
             )
 
+    if payload.get("paired_vs_hybrid"):
+        lines.extend(
+            [
+                "",
+                "## Paired Bootstrap vs `D_hybrid_gemini_filtered`",
+                "",
+                "| Variant | dRecall@5 (95% CI) | Sig? | dnDCG@10 (95% CI) | Sig? |",
+                "|---|---:|:---:|---:|:---:|",
+            ]
+        )
+        for comp in payload["paired_vs_hybrid"]:
+            dr5 = comp["recall_5"]
+            dnd = comp["ndcg_10"]
+            lines.append(
+                f"| `{comp['variant']}` "
+                f"| {dr5['diff']:+.1%} ({dr5['ci_low']:+.1%} to {dr5['ci_high']:+.1%}) "
+                f"| {'yes' if dr5['significant'] else 'no'} "
+                f"| {dnd['diff']:+.3f} ({dnd['ci_low']:+.3f} to {dnd['ci_high']:+.3f}) "
+                f"| {'yes' if dnd['significant'] else 'no'} |"
+            )
+
     lines.extend(["", "## Per-Type Recall@5 Breakdown", ""])
     all_types = sorted(
         {t for v in payload["variants"] for t in v["summary"]["by_type"]}
@@ -183,12 +236,52 @@ def format_markdown_report(payload: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _compute_paired_table(
+    baseline_name: str,
+    rows_by_name: dict[str, list[dict[str, Any]]],
+    variant_outputs: list[dict[str, Any]],
+    *,
+    n_boot: int,
+    seed: int,
+) -> list[dict[str, Any]]:
+    if baseline_name not in rows_by_name:
+        return []
+    base_rows = rows_by_name[baseline_name]
+    base_r5 = [float(r["recall_5"]) for r in base_rows]
+    base_nd = [float(r["ndcg_10"]) for r in base_rows]
+    out: list[dict[str, Any]] = []
+    for v in variant_outputs:
+        if v["name"] == baseline_name:
+            continue
+        cand_rows = v["per_query"]
+        out.append(
+            {
+                "variant": v["name"],
+                "recall_5": paired_bootstrap_ci(
+                    [float(r["recall_5"]) for r in cand_rows],
+                    base_r5,
+                    n_boot=n_boot,
+                    seed=seed,
+                ),
+                "ndcg_10": paired_bootstrap_ci(
+                    [float(r["ndcg_10"]) for r in cand_rows],
+                    base_nd,
+                    n_boot=n_boot,
+                    seed=seed,
+                ),
+            }
+        )
+    return out
+
+
 def run_ablation(
     config_path: Path = DEFAULT_CONFIG,
     *,
     offline_only: bool = False,
     allow_gemini_api: bool = False,
     variant_names: list[str] | None = None,
+    tag: str = "dev",
+    skip_missing_qwen3: bool = True,
 ) -> dict[str, Any]:
     cfg_raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     settings = Settings()
@@ -201,6 +294,16 @@ def run_ablation(
         selected = [v for v in selected if v["name"] in wanted]
     if offline_only:
         selected = [v for v in selected if v["mode"] == "bm25"]
+
+    qwen3_cache_path = REPO_ROOT / cfg_raw["query_cache"]["qwen3"]
+    qwen3_qvecs: dict[str, list[float]] = {}
+    wants_qwen3 = any(v["mode"] in ("dense_qwen3", "hybrid_qwen3") for v in selected)
+    if wants_qwen3:
+        if not qwen3_cache_path.exists() and skip_missing_qwen3:
+            print(f"[warn] Qwen3 query cache not found at {qwen3_cache_path}; skipping _qwen3 variants.")
+            selected = [v for v in selected if v["mode"] not in ("dense_qwen3", "hybrid_qwen3")]
+        else:
+            qwen3_qvecs = load_cached_queries_strict(queries, qwen3_cache_path)
 
     needs_gemini = any(v["mode"] in ("dense", "hybrid") for v in selected)
     gemini_qvecs: dict[str, list[float]] = {}
@@ -220,7 +323,16 @@ def run_ablation(
     n_boot = int(cfg_raw["n_bootstrap"])
 
     for v in selected:
-        qvecs = gemini_qvecs if v["mode"] in ("dense", "hybrid") else None
+        if v["mode"] in ("dense", "hybrid"):
+            qvecs = gemini_qvecs
+        elif v["mode"] in ("dense_qwen3", "hybrid_qwen3"):
+            qvecs = qwen3_qvecs
+        else:
+            qvecs = None
+
+        rerank_top_k = v.get("rerank_top_k")
+        fetch_k = max(k, int(rerank_top_k)) if rerank_top_k else k
+
         per_query: list[dict[str, Any]] = []
         for q in queries:
             qfilter = build_eval_filter(q) if v.get("filtered") else None
@@ -228,13 +340,20 @@ def run_ablation(
                 q.query,
                 mode=v["mode"],
                 filters=qfilter,
-                k=k,
-                prefetch_limit=prefetch_limit,
+                k=fetch_k,
+                prefetch_limit=max(prefetch_limit, fetch_k),
                 variant=v["text_variant"],
                 client=qdrant,
                 precomputed_query_vectors=qvecs,
                 settings=settings,
             )
+            if rerank_top_k:
+                hits = rerank_hits(
+                    q.query,
+                    hits,
+                    top_k=k,
+                    model_name=str(v.get("rerank_model", DEFAULT_RERANK_MODEL)),
+                )
             per_query.append(score_query(q, hits))
 
         summary = summarize_run(per_query, n_boot=n_boot, seed=seed)
@@ -249,33 +368,21 @@ def run_ablation(
         )
         rows_by_name[v["name"]] = per_query
 
-    baseline_name = cfg_raw.get("baseline_variant")
-    paired_comparisons: list[dict[str, Any]] = []
-    if baseline_name in rows_by_name:
-        base_rows = rows_by_name[baseline_name]
-        base_r5 = [float(r["recall_5"]) for r in base_rows]
-        base_nd = [float(r["ndcg_10"]) for r in base_rows]
-        for v in variant_outputs:
-            if v["name"] == baseline_name:
-                continue
-            cand_rows = v["per_query"]
-            paired_comparisons.append(
-                {
-                    "variant": v["name"],
-                    "recall_5": paired_bootstrap_ci(
-                        [float(r["recall_5"]) for r in cand_rows],
-                        base_r5,
-                        n_boot=n_boot,
-                        seed=seed,
-                    ),
-                    "ndcg_10": paired_bootstrap_ci(
-                        [float(r["ndcg_10"]) for r in cand_rows],
-                        base_nd,
-                        n_boot=n_boot,
-                        seed=seed,
-                    ),
-                }
-            )
+    baseline_name = str(cfg_raw.get("baseline_variant") or "")
+    paired_comparisons = _compute_paired_table(
+        baseline_name,
+        rows_by_name,
+        variant_outputs,
+        n_boot=n_boot,
+        seed=seed,
+    )
+    paired_vs_hybrid = _compute_paired_table(
+        "D_hybrid_gemini_filtered",
+        rows_by_name,
+        variant_outputs,
+        n_boot=n_boot,
+        seed=seed,
+    )
 
     payload = {
         "timestamp_utc": datetime.now(UTC).isoformat(),
@@ -289,10 +396,11 @@ def run_ablation(
         "config": cfg_raw,
         "variants": variant_outputs,
         "paired_comparisons": paired_comparisons,
+        "paired_vs_hybrid": paired_vs_hybrid,
     }
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    suffix = "_bm25_offline" if offline_only else "_day6"
+    suffix = "_bm25_offline" if offline_only else f"_{tag}"
     json_path = RESULTS_DIR / f"ablation{suffix}.json"
     md_path = RESULTS_DIR / f"ablation{suffix}.md"
     json_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
@@ -302,7 +410,7 @@ def run_ablation(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Day 6 retrieval ablations on dev set.")
+    parser = argparse.ArgumentParser(description="Run retrieval ablations on dev set.")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--offline-only", action="store_true", help="Run only BM25 variants (zero API calls)")
     parser.add_argument(
@@ -311,6 +419,12 @@ def main() -> None:
         help="Allow calling Gemini Embeddings API for uncached dev query vectors",
     )
     parser.add_argument("--variants", nargs="*", default=None, help="Optional subset of variant names")
+    parser.add_argument("--tag", default="dev", help="Output filename suffix (e.g. dev)")
+    parser.add_argument(
+        "--require-qwen3",
+        action="store_true",
+        help="Fail instead of skipping if Qwen3 query cache is missing",
+    )
     args = parser.parse_args()
 
     out = run_ablation(
@@ -318,6 +432,8 @@ def main() -> None:
         offline_only=args.offline_only,
         allow_gemini_api=args.allow_gemini_api,
         variant_names=args.variants,
+        tag=args.tag,
+        skip_missing_qwen3=not args.require_qwen3,
     )
     print(out["markdown"])
     print(f"Saved: {out['json_path']} and {out['md_path']}")

@@ -1,4 +1,4 @@
-# Retrieval evaluation & ablation configuration (Day 6-7)
+# Retrieval evaluation & ablation configuration (Phase 2 benchmark)
 snapshot_version: v2026.08
 golden_path: eval/golden/golden_v1.jsonl
 split: dev
@@ -63,3 +63,43 @@ variants:
     mode: hybrid
     text_variant: ctx_body
     filtered: true
+
+  - name: G_bm25_ctx_rerank
+    label: "BM25 + MiniLM Rerank Top-20 (ctx_body, entity+date filtered)"
+    mode: bm25
+    text_variant: ctx_body
+    filtered: true
+    rerank_top_k: 20
+
+  - name: G_dense_gemini_rerank
+    label: "Dense Gemini + MiniLM Rerank Top-20 (ctx_body, entity+date filtered)"
+    mode: dense
+    text_variant: ctx_body
+    filtered: true
+    rerank_top_k: 20
+
+  - name: G_hybrid_gemini_rerank
+    label: "Hybrid RRF Gemini+BM25 + MiniLM Rerank Top-20 (ctx_body, entity+date filtered)"
+    mode: hybrid
+    text_variant: ctx_body
+    filtered: true
+    rerank_top_k: 20
+
+  - name: A_dense_qwen3_filtered
+    label: "Dense Qwen3 1024d (ctx_body, entity+date filtered)"
+    mode: dense_qwen3
+    text_variant: ctx_body
+    filtered: true
+
+  - name: D_hybrid_qwen3_filtered
+    label: "Hybrid RRF Qwen3+BM25 (ctx_body, entity+date filtered)"
+    mode: hybrid_qwen3
+    text_variant: ctx_body
+    filtered: true
+
+  - name: G_hybrid_qwen3_rerank
+    label: "Hybrid RRF Qwen3+BM25 + MiniLM Rerank Top-20 (ctx_body, entity+date filtered)"
+    mode: hybrid_qwen3
+    text_variant: ctx_body
+    filtered: true
+    rerank_top_k: 20
