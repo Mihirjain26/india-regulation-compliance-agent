@@ -1,13 +1,14 @@
 # DPDP-Aware RBI KYC & Data Privacy Regulatory Retrieval Harness
 
 > **Core question:** *"Which RBI KYC instruction applies to my entity type, and which edition was in force on date D?"*  
-> **Current status:** Phases 1–3 complete (corpus & graphs built, Qdrant indexed, 76-query benchmark and 16-variant retrieval ablation locked); Phase 4 (deterministic temporal engine) next.
+> **Current status:** Phases 1–3 complete + Phase 4 Temporal Engine built (`src/regagent/temporal/`); Presidio India PII guard next.
 
 *(Python 3.12 · Qdrant v1.17.1 · `uv` · Informational research system only — **not legal advice**)*
 
 **Results at a glance (dev set, 45 queries; held-out untouched)**
 - Unfiltered retrieval returns the wrong entity's rule at rank 1 for 25.7% (BM25) to 40.0% (dense) of entity-specific queries.
 - A deterministic rule-based extractor (`src/regagent/retrieval/extract.py`) cuts entity leakage to 8.6% (3/35) and brings Gemini hybrid to 87.8% Recall@5 (94.4% at 10); with oracle entity and date filters, Gemini hybrid reaches 92.2% Recall@5 (upper bound using gold labels).
+- Wiring the Phase 4 graph-derived `eligible_act_ids` pre-filter (`--temporal-filter --include-consolidated`) into Qdrant retrieval lifts `D_hybrid_gemini_filtered` from 92.2% to **96.7% Recall@5** (98.9% at 10, 0.891 nDCG@10; oracle entity/date) by resolving `tmp_04` (0.0 → 1.0) and `stl_03` (0.0 → 1.0) ([temporal ablation report](eval/results/ablation_dev_temporal.md)).
 - A small off-the-shelf reranker (`ms-marco-MiniLM-L-12-v2`) lowered Recall@5 for all four tested retrievers (−11.1 percentage points for Gemini hybrid) and is disabled.
 
 ---
@@ -15,8 +16,8 @@
 ## Snapshot Status & Retrieval Ablation
 
 What exists today on `main`:
-- **Built & tested (Phases 1–3):** Raw corpus forensics (`NOTES.md`), DPDP Rules 2025 PDF ingestion (`src/regagent/ingest/dpdp_rules.py`), intra-instrument deduplication and deterministic chunking (3,574 canonical chunks), Qdrant collections (`dense` Gemini 3072d + `dense_qwen3` 1024d + `bm25`), 48-edge KYC supersession graph (`knowledge/series.yaml`), DPDP commencement schedule (`knowledge/commencement.yaml`), locked 76-query golden set (54 dev, 22 held-out), deterministic query filter extractor (`src/regagent/retrieval/extract.py`), FlashRank reranker ablation (`src/regagent/retrieval/rerank.py`), and retrieval evaluation metrics (`eval/retrieval/metrics.py`).
-- **Next (Phase 4):** Deterministic temporal/commencement engine (`temporal/graph.py`, `temporal/check.py`) and Presidio India PII guard.
+- **Built & tested (Phases 1–3 + Temporal Engine):** Raw corpus forensics (`NOTES.md`), DPDP Rules 2025 PDF ingestion (`src/regagent/ingest/dpdp_rules.py`), intra-instrument deduplication and deterministic chunking (3,574 canonical chunks), Qdrant collections (`dense` Gemini 3072d + `dense_qwen3` 1024d + `bm25`), 48-edge KYC supersession graph (`knowledge/series.yaml`, backed by `knowledge/withdrawn_evidence.md` and `knowledge/evidence/9848.md`), DPDP staggered commencement schedule (`knowledge/commencement.yaml`), locked 76-query golden set (54 dev, 22 held-out), deterministic query filter extractor (`src/regagent/retrieval/extract.py`), FlashRank reranker ablation (`src/regagent/retrieval/rerank.py`), deterministic temporal & commencement engine wired into Qdrant retrieval (`src/regagent/temporal/graph.py`, `src/regagent/temporal/check.py`, `eligible_act_ids()` pre-filter + safety net in `hybrid.py`), and retrieval evaluation metrics (`eval/retrieval/metrics.py`). **155 unit tests** and **1 live Qdrant integration test** pass (`test_golden_flags` matches `63/63` golden queries under injected clock `2026-12-12`).
+- **Next (Phase 4 completion):** Presidio India PII normalization and redaction guard (`src/regagent/guardrails/`).
 - **Planned (Phases 5–6):** FastMCP RBAC server, LangGraph multi-hop agent + verifier, FastAPI/Postgres, CI, and final held-out run.
 
 ### Evaluation Definitions & Filter Regimes
@@ -44,7 +45,7 @@ What exists today on `main`:
 | `G_bm25_ctx_rerank` *(MiniLM top-20, disabled)* | 78.9% (67.8%–88.9%) | 83.3% | 0.751 | 0.761 (0.648–0.860) | 0/35 *(oracle filter)* |
 | `G_dense_gemini_rerank` *(MiniLM top-20, disabled)* | 80.0% (68.9%–91.1%) | 86.7% | 0.766 | 0.781 (0.674–0.876) | 0/35 *(oracle filter)* |
 | `G_hybrid_gemini_rerank` *(MiniLM top-20, disabled)* | 81.1% (70.0%–91.1%) | 88.9% | 0.776 | 0.793 (0.693–0.882) | 0/35 *(oracle filter)* |
-| `G_hybrid_qwen3_rerank` *(MiniLM top-20, disabled)* | 80.0% (68.9%–91.1%) | 85.6% | 0.757 | 0.770 (0.659–0.867) | 0/35 *(oracle filter)* |
+| `G_hybrid_qwen3_rerank` *(MiniLM top-20, disabled)* | 80.0% (68.9%–91.1%) | 84.4% | 0.757 | 0.770 (0.659–0.867) | 0/35 *(oracle filter)* |
 | `B_bm25_ctx_extracted` *(rule-extracted filters)* | 83.3% (72.2%–93.3%) | 87.8% | 0.682 | 0.716 (0.618–0.810) | 3/35 (8.6%) |
 | `D_hybrid_gemini_extracted` *(rule-extracted filters)* | 87.8% (77.8%–95.6%) | 94.4% | 0.783 | 0.818 (0.733–0.897) | 3/35 (8.6%) |
 
@@ -62,14 +63,29 @@ What exists today on `main`:
 | `stale_status` | 4 | **75.0%** | **75.0%** | 50.0% | 50.0% | 25.0% | 25.0% |
 | `gap_2016_2025` *(partial answer)* | 1 | **100.0%** | **100.0%** | **100.0%** | **100.0%** | **100.0%** | **100.0%** |
 
+### Temporal-Graph Pre-Filter Ablation (Separate Post-Lock Run, `dev`, `n = 45`)
+
+*Uses graph-derived `eligible_act_ids(..., include_consolidated=True)` (matching `exclude_superseded_chunks()`) alongside oracle `entity` and `as_of`; locked Phase 3 baseline tables above are preserved unchanged.*
+
+| Variant (`--temporal-filter --include-consolidated`) | Baseline R@5 → Temporal R@5 (95% CI) | R@10 | MRR | nDCG@10 (95% CI) | `as_of_temporal` (n=9) | `stale_status` (n=4) |
+|---|---|---:|---:|---:|---:|---:|
+| `B_bm25_ctx_filtered` | 85.6% → **90.0%** (81.1%–96.7%) | 93.3% | 0.770 | 0.795 (0.706–0.875) | **100.0%** | 75.0% |
+| `A_dense_gemini_filtered` | 92.2% → **97.8%** (94.4%–100.0%) | **98.9%** | **0.893** | **0.904** (0.847–0.954) | **100.0%** | **100.0%** |
+| `D_hybrid_gemini_filtered` *(locked primary)* | 92.2% → **96.7%** (91.1%–100.0%) | **98.9%** | 0.867 | 0.891 (0.834–0.943) | **100.0%** | 75.0% |
+| `A_dense_qwen3_filtered` | 86.7% → **88.9%** (80.0%–96.7%) | 91.1% | 0.844 | 0.845 (0.761–0.923) | **100.0%** | 50.0% |
+| `D_hybrid_qwen3_filtered` | 86.7% → **90.0%** (81.1%–96.7%) | 96.7% | 0.846 | 0.866 (0.790–0.931) | **100.0%** | 50.0% |
+
+*Key measured takeaway:* Pre-filtering `act_id` directly inside Qdrant resolves `tmp_04` (0.0 → 1.0, narrowing `commercial_banks` on `2015-08-01` from `686` historical RBI chunks across `11` acts to `114` chunks in `9848`), lifts `stl_03` (0.0 → 1.0), boosts `D_hybrid_gemini_filtered` MRR from `0.813` to `0.867`, and leaves only two dev misses (`stl_02` at rank 6–10; `kd_06` at 0.5 multi-hop). Notably, an intermediate strict run with `include_consolidated=False` dropped `id_03` (`1.0 → 0.0`, `exact_identifier` `100.0% → 83.3%`, yielding `94.4%` R@5) because pre-2016 consolidated interim circulars (`REG_RBI_up50060314ra`) were excluded; `hybrid.search()` defaults to `include_consolidated=True` so pre-filtering agrees with `exclude_superseded_chunks()`.
+
 **Honest reading of retrieval benchmarks (seed = 42, 2,000 paired bootstrap iterations):**
 1. **Why unfiltered dense leaked more than BM25 (40.0% vs. 25.7%), and what filters fix:** On the final deduplicated 3,574-chunk table, **26.42% (521/1,972)** of chunks across the 10 base 2025 Directions share an exact `body` across entity types and **34.79% (686/1,972)** share a whitespace-normalized `body` (an earlier 39.23% figure in pre-cleanup drafts included 405 intra-instrument parser clones dropped later in FM-14). Inspecting the 14 rank-1 leaks of `A_dense_gemini` showed 0/14 leaked rank-1 Directions held an exact/normalized verbatim twin of the gold chunk, 3/14 gold chunks (`dl_09`, `dl_11`, `id_06`) had a normalized twin in another 2025 Direction, and 4/14 (`dl_11`, `tmp_05`, `kd_02`, `kd_06`) matched a 93.0%–99.7% near-identical entity-substituted parallel section, while others hit parallel topic rules or amendment Preambles. Together, shared and near-parallel cross-entity clauses likely explain why unfiltered dense retrieval leaks across entities. Adding `ctx_line` alone (`B_bm25_ctx` 61.1% vs. `B_bm25_body` 58.9%) does not prevent leakage (9/35 = 25.7% either way). Under realistic rule-extracted filters (`src/regagent/retrieval/extract.py`), leakage falls to **8.6% (3/35)** and Gemini hybrid reaches **87.8% Recall@5** (within 4.4 percentage points of the 92.2% oracle upper bound, and +0.078 `ΔnDCG@10` [extracted Gemini hybrid − oracle BM25], 95% CI +0.003 to +0.158).
 2. **Dense vs. Hybrid Gemini (`92.2%` tie — operational choice, not statistical separation):** `A_dense_gemini_filtered` and `D_hybrid_gemini_filtered` tie at **92.2% Recall@5** and **96.7% Recall@10** (`ΔRecall@5` [Hybrid − Dense] = 0.0 percentage points; `ΔnDCG@10` [Dense − Hybrid] = +0.017, 95% CI −0.023 to +0.058). Hybrid's lead on `kyc_dpdp_multihop` (87.5% vs. 62.5%) reflects 2 gold chunks across 4 queries, and Dense's lead on `stale_status` (75.0% vs. 50.0%) reflects 1 query. **Locking `D_hybrid_gemini_filtered` over Dense alone is therefore not statistically supported**; Hybrid is kept operationally for exact-identifier robustness and seamless degradation to the `B_bm25_ctx_filtered` free-tier quota fallback without hurting aggregate recall. Both gain +0.122 / +0.105 `ΔnDCG@10` (candidate − `B_bm25_ctx_filtered`) over filtered BM25 alone.
-3. **Gemini (3072d) vs. open-weights Qwen3 (1024d):** Filtered Qwen3 Dense scores 86.7% R@5 / 88.9% R@10, and Qwen3 Hybrid (`D_hybrid_qwen3_filtered`) reaches **86.7% R@5 / 94.4% R@10 / 0.807 nDCG@10** (`ΔnDCG@10` [Qwen3 Hybrid − BM25] = +0.067, 95% CI +0.021 to +0.122). `D_hybrid_gemini_filtered` leads Qwen3 Hybrid by +5.6 percentage points Recall@5 (95% CI −0.0 to +13.3 percentage points) and +0.038 `ΔnDCG@10` (Gemini − Qwen3, 95% CI +0.005 to +0.076). *Caveat:* the nDCG@10 CI excludes zero, but multiple pairwise comparisons across 16 variants are not corrected and retriever selection used this same dev split; the locked 22-query held-out split will decide generalization.
-4. **Why MiniLM reranking was disabled ([FM-20](docs/failure_modes.md#fm-20-off-the-shelf-ms-marco-minilm-reranker-regression-111-point-r5-drop)) and Variant E status:** FlashRank's `ms-marco-MiniLM-L-12-v2` over top-20 lowered Recall@5 for all four tested retrievers (Gemini Hybrid −11.1 percentage points, 95% CI −20.0 to −3.3 percentage points; Dense −12.2 percentage points; Qwen3 Hybrid −6.7 percentage points; BM25 −6.7 percentage points, though BM25 MRR rose 0.704 to 0.751). It appeared to favor single-passage keyword density over short "stand repealed" clauses and secondary statutory hops (`kyc_dpdp_multihop` dropped 87.5% to 37.5% on 4 queries), alongside 512-token clipping. *Scope:* only one small English MS MARCO cross-encoder was tested; larger or domain-tuned rerankers may behave differently. Variant E (LLM contextual prefixes) was not evaluated because expected headroom above 96.7% Recall@10 appeared small relative to Batch API cost and remains untested.
-5. **What still misses top-5:** Under oracle filters, `tmp_04` sits at 0% (all 8 historical 2008–2015 editions remain eligible), repeal clauses in `stl_02`/`stl_03` rank below topic rules, and `kd_06` crowds DPDP `Section 12` out of top-10; under rule extraction, 3 queries (`tmp_04`, `tmp_05`, `kd_06`) using bare `"bank"` / `"retail bank"` phrases leak across entity types (8.6% leak). These structural gaps move to Phase 4 temporal logic and Phase 5 query routing.
+3. **Gemini (3072d) vs. open-weights Qwen3 (1024d):** Filtered Qwen3 Dense scores 86.7% R@5 / 88.9% R@10, and Qwen3 Hybrid (`D_hybrid_qwen3_filtered`) reaches **86.7% R@5 / 94.4% R@10 / 0.807 nDCG@10** (`ΔnDCG@10` [Qwen3 Hybrid − BM25] = +0.067, 95% CI +0.021 to +0.122). `D_hybrid_gemini_filtered` leads Qwen3 Hybrid by 5.5 percentage points on rounded Recall@5 (5.6 points unrounded, 95% CI −0.0 to +13.3 percentage points) and +0.038 `ΔnDCG@10` (Gemini − Qwen3, 95% CI +0.005 to +0.076). *Caveat:* the nDCG@10 CI excludes zero, but multiple pairwise comparisons across 16 variants are not corrected and retriever selection used this same dev split; the locked 22-query held-out split will decide generalization.
+4. **Why MiniLM reranking was disabled ([FM-20](docs/failure_modes.md#fm-20-off-the-shelf-ms-marco-minilm-reranker-regression-111-point-r5-drop)) and Variant E status:** FlashRank's `ms-marco-MiniLM-L-12-v2` over top-20 lowered Recall@5 for all four tested retrievers (Gemini Hybrid −11.1 percentage points, 95% CI −20.0 to −3.3 percentage points; Dense −12.2 percentage points; Qwen3 Hybrid −6.7 percentage points; BM25 −6.7 percentage points, though BM25 MRR rose 0.704 to 0.751). Across `D_hybrid_gemini_filtered` vs. `G_hybrid_gemini_rerank`, 0 queries improved at R@5 while 6 regressed (plus 1 R@10 loss), with three likely patterns observed in top-20 rankings: same-topic RBI sub-chunks likely crowded out secondary DPDP hops (`kyc_dpdp_multihop` fell 87.5% to 37.5% on 4 queries; `kd_01`/`kd_02`/`kd_04` R@10 fell 1.0 to 0.5), short repeal notices (`stl_01`/`stl_02`) fell out of top-10 (R@10 1.0 to 0.0), and neighbor KYC clauses appeared to outscore exact target sections (`dl_09`, `tmp_10`). While 5.2% (185/3,574) of corpus chunks exceed 512 MiniLM tokens, all 7 regressed gold chunks were 105–395 tokens (`0/7` truncated). *Scope:* only one small English MS MARCO cross-encoder was tested; larger or domain-tuned rerankers may behave differently. Variant E (LLM contextual prefixes) was not evaluated because expected headroom above 96.7% Recall@10 appeared small relative to Batch API cost and remains untested.
+5. **What Phase 4 temporal pre-filtering fixed vs. what still remains for Phase 5:** In locked Phase 3 retrieval (`ablation_dev.json`), `tmp_04` sat at 0% (all 8 historical 2008–2015 editions stayed eligible), repeal clauses in `stl_02`/`stl_03` ranked below topic rules, and `kd_06` crowded DPDP `Section 12` out of top-10; under rule extraction, 3 queries (`tmp_04`, `tmp_05`, `kd_06`) using bare `"bank"` / `"retail bank"` phrases leaked across entity types (8.6% leak). Wiring `TemporalGraph.eligible_act_ids()` as an `act_id` Qdrant `MatchAny` pre-filter plus `exclude_superseded_chunks()` safety net into `hybrid.search()` fixes `tmp_04` (`0.0 → 1.0`) and `stl_03` (`0.0 → 1.0`) live in Qdrant (`tests/integration/test_tmp04_qdrant.py` passes; `D_hybrid_gemini_filtered` reaches **96.7% Recall@5 / 98.9% Recall@10** in [ablation_dev_temporal.md](eval/results/ablation_dev_temporal.md)), leaving `stl_02` (ranked 6–10), `kd_06` (multi-hop crowding), and bare-`"bank"` disambiguation for Phase 5 LangGraph routing.
 
-- Full 16-variant ablation report: [eval/results/ablation_dev.md](eval/results/ablation_dev.md) (`eval/results/*.json` store IDs, section paths, and scores only — never corpus text)
+- Full 16-variant locked Phase 3 report: [eval/results/ablation_dev.md](eval/results/ablation_dev.md) (`eval/results/*.json` store IDs, section paths, and scores only — never corpus text)
+- Temporal-graph pre-filter report (`dev`, `n = 45`): [eval/results/ablation_dev_temporal.md](eval/results/ablation_dev_temporal.md)
 - Failure log: [docs/failure_modes.md](docs/failure_modes.md) (`FM-01` through `FM-20`)
 - Withdrawn circular evidence table: [knowledge/withdrawn_evidence.md](knowledge/withdrawn_evidence.md) (21 Master Circulars checked against RBI's Withdrawn page)
 - Dataset audit notes: [NOTES.md](NOTES.md)
@@ -85,7 +101,7 @@ flowchart TD
     PII --> RT["Router & Entity Disambiguator (Planned)"]
     RT --> MCP["FastMCP Server + Server-Side RBAC (Planned)"]
     MCP --> QD["Qdrant v1.17.1 Store: Gemini + Qwen3 + BM25 (Built)"]
-    QD -->|"Locked: Filtered Hybrid RRF + BM25 Fallback"| TC["Temporal Engine: series.yaml + commencement.yaml (Next)"]
+    QD -->|"Locked: Filtered Hybrid RRF + BM25 Fallback"| TC["Temporal Engine: graph.py + check.py (Built)"]
     TC -->|"In-Force / Superseded / Gap / Not Yet Effective"| GEN["Structured Generator + Quote Verifier (Planned)"]
     GEN --> OUT["Verdict: answer | clarify | refuse + Flags"]
 ```
@@ -127,7 +143,7 @@ The canonical slice is 3,574 chunks (3.50M body chars / 3.97M with `ctx_line`, r
 - **Dev-only tuning & untouched held-out set:** All 16 variants were compared and locked on the 54-query dev split (`n = 45` retrieval-eligible); the 22-query held-out set remains untouched for end-to-end validation.
 - **Small sample size & uncorrected pairwise CIs:** Per-type bins have n = 1 to 14 queries (one query shifts overall Recall@5 by ~2.2 percentage points), and bootstrap CIs across 16 variants are unadjusted for multiple comparisons.
 - **Single small reranker tested:** Only FlashRank `ms-marco-MiniLM-L-12-v2` was benchmarked; larger or legal-domain cross-encoders could behave differently.
-- **Agent & guardrails still to build:** The temporal verification engine, Presidio PII redaction, MCP RBAC tool server, and LangGraph multi-hop router are not yet wired into an end-to-end response loop.
+- **Agent & guardrails still to build:** The Presidio PII redaction guard, FastMCP RBAC tool server, and LangGraph multi-hop router (wiring `src/regagent/temporal/` into end-to-end generation) remain to be built.
 
 ---
 
@@ -150,6 +166,9 @@ python -m eval.retrieval.ablation --offline-only --tag bm25_offline
 # 3b. Full 16-variant reproduction (requires Gemini + Colab Qwen3 caches/vectors)
 python -m regagent.ingest.index --qwen3-cache data/interim/emb_qwen3-embedding-0.6b_1024.parquet
 python -m eval.retrieval.ablation --require-qwen3 --tag dev
+
+# 3c. Separate Phase 4 temporal-graph pre-filter check (preserves locked ablation_dev.*)
+python -m eval.retrieval.ablation --temporal-filter --include-consolidated --variants B_bm25_ctx_filtered A_dense_gemini_filtered D_hybrid_gemini_filtered A_dense_qwen3_filtered D_hybrid_qwen3_filtered --tag dev_temporal
 
 # 4. Key-free unit tests & lint (runs in CI without data/)
 pytest
@@ -179,7 +198,8 @@ eval/
 knowledge/
   series.yaml                 # 51-instrument, 48-edge KYC temporal & withdrawal graph
   withdrawn_evidence.md       # Per-instrument table backing all 21 withdrawn Master Circulars
-  commencement.yaml           # DPDP Act 2023 & Rules 2025 staggered commencement schedule
+  evidence/9848.md            # Primary source evidence note for DBR 2015 circular 9848 scope & cover letter
+  commencement.yaml           # DPDP Act 2023 & Rules 2025 staggered commencement schedule (incl. approximate flag)
 notebooks/
   01_inspect_rbi.ipynb        # Corpus forensics (dataset health, dedupe, cover letters)
   02_editions_and_series.ipynb# Master Circular series & RBI page verification
@@ -202,7 +222,10 @@ src/regagent/
     hybrid.py                 # Dense, BM25, and RRF hybrid search + entity/temporal/RBAC filter builder
     extract.py                # Rule-based entity & point-in-time date extractor
     rerank.py                 # FlashRank ONNX MiniLM cross-encoder (evaluated, disabled per FM-20)
-tests/unit/                   # Unit tests (cleaning, DPDP PDF, series graph, chunking, retrieval, extract, metrics, golden)
+  temporal/
+    graph.py                  # TemporalGraph over series.yaml & commencement.yaml (editions, status_verified, eligible_act_ids)
+    check.py                  # Deterministic gap, stale-source, DPDP, beyond_snapshot vs future_as_of & exclusion
+tests/unit/                   # 155 key-free unit tests + tests/integration/ (1 live Qdrant test; skips if Qdrant offline)
 ```
 
 ---
@@ -211,9 +234,9 @@ tests/unit/                   # Unit tests (cleaning, DPDP PDF, series graph, ch
 
 | Phase | Scope | Status |
 |---|---|---|
-| **1 · Corpus & Graph** | Raw RBI forensics (`NOTES.md`), RBI withdrawn audit (`knowledge/withdrawn_evidence.md`), `series.yaml` (51 acts, 48 edges), `commencement.yaml` | Done |
+| **1 · Corpus & Graph** | Raw RBI forensics (`NOTES.md`), RBI withdrawn audit (`knowledge/withdrawn_evidence.md`), `9848` evidence note, `series.yaml` (51 instruments, 48 edges), `commencement.yaml` | Done |
 | **2 · Ingestion & Vector Store** | `configs/slice.yaml`, DPDP Rules 2025 PDF extraction, intra-act dedupe & chunking (3,574 chunks), Qdrant (`bm25`, `dense_qwen3`, `dense`) | Done |
 | **3 · Benchmark & Ablation** | Locked 76-query golden set (54 dev, 22 held-out), 114 CI-safe refs, 16-variant dev ablation (`BM25`, `Gemini`, `Qwen3`, `MiniLM`, `extract.py`), retriever locked | Done |
-| **4 · Temporal & Safety** | Deterministic temporal & commencement engine (`temporal/graph.py`, `temporal/check.py`), Presidio India PII guard (60-case suite) | Next |
+| **4 · Temporal & Safety** | Deterministic temporal & commencement engine (`temporal/graph.py`, `temporal/check.py` — **Done**); Presidio India PII guard (`60`-case suite — **Next**) | In Progress |
 | **5 · Agent, MCP & API** | FastMCP RBAC server (0-leak tests), LangGraph agent + verifier + HITL + FastAPI/Postgres | Planned |
 | **6 · E2E Eval, CI & Release** | Cross-provider DeepEval judge, failure calibration, GitHub Actions CI, Langfuse masking traces, cloud deploy & `v1.0` held-out run | Planned |
