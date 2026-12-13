@@ -253,3 +253,91 @@ def test_index_chunks_loads_hash_matched_qwen3_cache(tmp_path):
     assert rep["qwen3_vectors"] == 1
     upserted_point = mock_qdrant.upsert.call_args.kwargs["points"][0]
     assert "dense_qwen3" in upserted_point.vector
+
+
+def test_search_wires_temporal_act_id_filter_and_safety_net():
+    from regagent.temporal import TemporalGraph
+
+    tg = TemporalGraph.from_yaml()
+    mock_client = MagicMock()
+    mock_client.query_points.return_value = SimpleNamespace(
+        points=[
+            models.ScoredPoint(
+                id="00000000-0000-0000-0000-000000000001",
+                version=1,
+                score=0.95,
+                payload={
+                    "chunk_id": "old-2013",
+                    "act_id": "REG_RBI_94cf010713fl",
+                    "section_path": "Section 2",
+                    "body": "Old 2013 rule",
+                },
+            ),
+            models.ScoredPoint(
+                id="00000000-0000-0000-0000-000000000002",
+                version=1,
+                score=0.90,
+                payload={
+                    "chunk_id": "mc-2015",
+                    "act_id": "REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e",
+                    "section_path": "Section 2",
+                    "body": "2015 5-year rule",
+                },
+            ),
+        ]
+    )
+
+    hits = search(
+        "Under July 2015 Master Circular retention",
+        mode="hybrid",
+        k=5,
+        client=mock_client,
+        precomputed_query_vectors={"Under July 2015 Master Circular retention": [0.1] * 3072},
+        temporal_graph=tg,
+        as_of="2015-08-01",
+        entity="commercial_banks",
+    )
+    # Safety net drops superseded 2013 hit while pre-filter passed 9848 + DPDP to Qdrant.
+    assert [h["chunk_id"] for h in hits] == ["mc-2015"]
+    prefetch_filter = mock_client.query_points.call_args.kwargs["prefetch"][0].filter
+    act_cond = next(c for c in prefetch_filter.must if c.key == "act_id")
+    assert isinstance(act_cond.match, models.MatchAny)
+    assert "REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e" in act_cond.match.any
+    assert "REG_RBI_94cf010713fl" not in act_cond.match.any
+
+
+def test_search_temporal_pre_filter_includes_consolidated_by_default():
+    from regagent.temporal import TemporalGraph
+
+    tg = TemporalGraph.from_yaml()
+    mock_client = MagicMock()
+    mock_client.query_points.return_value = SimpleNamespace(points=[])
+
+    search(
+        "UBD.BPD (PCB) Cir. No.15 Aadhaar e-KYC",
+        mode="hybrid",
+        k=5,
+        client=mock_client,
+        precomputed_query_vectors={"UBD.BPD (PCB) Cir. No.15 Aadhaar e-KYC": [0.1] * 3072},
+        temporal_graph=tg,
+        as_of="2015-04-01",
+        entity="urban_cooperative_banks",
+    )
+    prefetch_filter = mock_client.query_points.call_args.kwargs["prefetch"][0].filter
+    act_cond = next(c for c in prefetch_filter.must if c.key == "act_id")
+    assert "REG_RBI_up50060314ra" in act_cond.match.any
+
+    search(
+        "UBD.BPD (PCB) Cir. No.15 Aadhaar e-KYC",
+        mode="hybrid",
+        k=5,
+        client=mock_client,
+        precomputed_query_vectors={"UBD.BPD (PCB) Cir. No.15 Aadhaar e-KYC": [0.1] * 3072},
+        temporal_graph=tg,
+        as_of="2015-04-01",
+        entity="urban_cooperative_banks",
+        include_consolidated=False,
+    )
+    strict_filter = mock_client.query_points.call_args.kwargs["prefetch"][0].filter
+    strict_cond = next(c for c in strict_filter.must if c.key == "act_id")
+    assert "REG_RBI_up50060314ra" not in strict_cond.match.any

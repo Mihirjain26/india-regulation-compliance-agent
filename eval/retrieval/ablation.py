@@ -20,6 +20,7 @@ from regagent.retrieval.extract import extract_query_filters
 from regagent.retrieval.hybrid import search
 from regagent.retrieval.rerank import DEFAULT_RERANK_MODEL, rerank_hits
 from regagent.schemas import GoldenQuery
+from regagent.temporal import TemporalGraph
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "retrieval.yaml"
@@ -283,6 +284,8 @@ def run_ablation(
     variant_names: list[str] | None = None,
     tag: str = "dev",
     skip_missing_qwen3: bool = True,
+    temporal_graph: TemporalGraph | None = None,
+    include_consolidated: bool = False,
 ) -> dict[str, Any]:
     cfg_raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     settings = Settings()
@@ -352,6 +355,10 @@ def run_ablation(
                 client=qdrant,
                 precomputed_query_vectors=qvecs,
                 settings=settings,
+                temporal_graph=temporal_graph if (temporal_graph and v.get("filtered")) else None,
+                as_of=q.as_of,
+                entity=q.entity,
+                include_consolidated=include_consolidated,
             )
             if rerank_top_k:
                 hits = rerank_hits(
@@ -431,8 +438,19 @@ def main() -> None:
         action="store_true",
         help="Fail instead of skipping if Qwen3 query cache is missing",
     )
+    parser.add_argument(
+        "--temporal-filter",
+        action="store_true",
+        help="Apply graph-derived act_id eligibility filter alongside oracle entity/as_of",
+    )
+    parser.add_argument(
+        "--include-consolidated",
+        action="store_true",
+        help="Include pre-2016 consolidated interim circulars alongside in-force acts",
+    )
     args = parser.parse_args()
 
+    tg = TemporalGraph.from_yaml() if args.temporal_filter else None
     out = run_ablation(
         config_path=args.config,
         offline_only=args.offline_only,
@@ -440,6 +458,8 @@ def main() -> None:
         variant_names=args.variants,
         tag=args.tag,
         skip_missing_qwen3=not args.require_qwen3,
+        temporal_graph=tg,
+        include_consolidated=args.include_consolidated,
     )
     print(out["markdown"])
     print(f"Saved: {out['json_path']} and {out['md_path']}")

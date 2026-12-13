@@ -39,3 +39,6 @@ dev = [
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+markers = [
+    "integration: tests requiring live Docker Qdrant and indexed collections",
+]

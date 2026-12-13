@@ -1,6 +1,7 @@
 """Hybrid dense + sparse BM25 (RRF) search and payload filter builder over Qdrant."""
 from __future__ import annotations
 
+from datetime import date
 from typing import Any, Literal
 
 from qdrant_client import QdrantClient, models
@@ -8,6 +9,8 @@ from qdrant_client import QdrantClient, models
 from regagent.config import Settings
 from regagent.ingest.embed import EmbedClient, embed_query
 from regagent.retrieval.store import collection_name_for
+from regagent.temporal.check import exclude_superseded_chunks
+from regagent.temporal.graph import TemporalGraph
 
 SearchMode = Literal["dense", "bm25", "hybrid", "dense_qwen3", "hybrid_qwen3"]
 
@@ -80,6 +83,35 @@ def _format_hits(points: list[models.ScoredPoint]) -> list[dict[str, Any]]:
     return results
 
 
+def apply_temporal_pre_filter(
+    filters: dict[str, Any] | None = None,
+    *,
+    entity: str | None = None,
+    as_of: date | str | None = None,
+    graph: TemporalGraph | None = None,
+    include_dpdp: bool = True,
+    include_interim: bool = True,
+    include_consolidated: bool = True,
+) -> dict[str, Any]:
+    """Attach graph-derived `act_id` eligibility before running Qdrant search."""
+    tg = graph or TemporalGraph.from_yaml()
+    eligible = tg.eligible_act_ids(
+        entity=entity,
+        as_of=as_of,
+        include_dpdp=include_dpdp,
+        include_interim=include_interim,
+        include_consolidated=include_consolidated,
+    )
+    out = dict(filters or {})
+    existing = out.get("act_id")
+    if existing:
+        existing_set = {existing} if isinstance(existing, str) else set(existing)
+        out["act_id"] = [aid for aid in eligible if aid in existing_set]
+    else:
+        out["act_id"] = eligible
+    return out
+
+
 def search(
     query: str,
     mode: SearchMode = "hybrid",
@@ -93,6 +125,10 @@ def search(
     embed_client: EmbedClient | None = None,
     precomputed_query_vectors: dict[str, list[float]] | None = None,
     settings: Settings | None = None,
+    temporal_graph: TemporalGraph | None = None,
+    as_of: date | str | None = None,
+    entity: str | None = None,
+    include_consolidated: bool = True,
 ) -> list[dict[str, Any]]:
     """Run dense, BM25, or hybrid (prefetch + RRF) search against Qdrant."""
     cfg = settings or Settings()
@@ -101,7 +137,20 @@ def search(
         cfg.qdrant_collection,
         variant or cfg.embedding_text_variant,
     )
-    qfilter = build_filter(filters)
+    effective_filters = (
+        apply_temporal_pre_filter(
+            filters,
+            entity=entity,
+            as_of=as_of,
+            graph=temporal_graph,
+            include_consolidated=include_consolidated,
+        )
+        if temporal_graph is not None
+        else filters
+    )
+    if effective_filters is not None and effective_filters.get("act_id") == []:
+        return []
+    qfilter = build_filter(effective_filters)
 
     if mode == "bm25":
         resp = qdrant.query_points(
@@ -112,48 +161,48 @@ def search(
             limit=k,
             with_payload=True,
         )
-        return _format_hits(resp.points)
-
-    query_vec = embed_query(
-        query,
-        client=embed_client,
-        settings=cfg,
-        precomputed=precomputed_query_vectors,
-    )
-
-    if mode in ("dense", "dense_qwen3"):
-        resp = qdrant.query_points(
-            collection_name=target_collection,
-            query=query_vec,
-            using=mode,
-            query_filter=qfilter,
-            limit=k,
-            with_payload=True,
+    elif mode in ("dense", "dense_qwen3", "hybrid", "hybrid_qwen3"):
+        query_vec = embed_query(
+            query,
+            client=embed_client,
+            settings=cfg,
+            precomputed=precomputed_query_vectors,
         )
-        return _format_hits(resp.points)
+        if mode in ("dense", "dense_qwen3"):
+            resp = qdrant.query_points(
+                collection_name=target_collection,
+                query=query_vec,
+                using=mode,
+                query_filter=qfilter,
+                limit=k,
+                with_payload=True,
+            )
+        else:
+            dense_slot = "dense" if mode == "hybrid" else "dense_qwen3"
+            resp = qdrant.query_points(
+                collection_name=target_collection,
+                prefetch=[
+                    models.Prefetch(
+                        query=query_vec,
+                        using=dense_slot,
+                        filter=qfilter,
+                        limit=prefetch_limit,
+                    ),
+                    models.Prefetch(
+                        query=models.Document(text=query, model="Qdrant/bm25"),
+                        using="bm25",
+                        filter=qfilter,
+                        limit=prefetch_limit,
+                    ),
+                ],
+                query=models.FusionQuery(fusion=models.Fusion.RRF),
+                limit=k,
+                with_payload=True,
+            )
+    else:
+        raise ValueError(f"Unsupported search mode: {mode!r}")
 
-    if mode in ("hybrid", "hybrid_qwen3"):
-        dense_slot = "dense" if mode == "hybrid" else "dense_qwen3"
-        resp = qdrant.query_points(
-            collection_name=target_collection,
-            prefetch=[
-                models.Prefetch(
-                    query=query_vec,
-                    using=dense_slot,
-                    filter=qfilter,
-                    limit=prefetch_limit,
-                ),
-                models.Prefetch(
-                    query=models.Document(text=query, model="Qdrant/bm25"),
-                    using="bm25",
-                    filter=qfilter,
-                    limit=prefetch_limit,
-                ),
-            ],
-            query=models.FusionQuery(fusion=models.Fusion.RRF),
-            limit=k,
-            with_payload=True,
-        )
-        return _format_hits(resp.points)
-
-    raise ValueError(f"Unsupported search mode: {mode!r}")
+    hits = _format_hits(resp.points)
+    if temporal_graph is not None:
+        hits, _, _ = exclude_superseded_chunks(hits, as_of=as_of, graph=temporal_graph)
+    return hits[:k]
