@@ -81,7 +81,7 @@ series:
     - act_id: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
       rbi_id: 9848
       page_date: '2015-07-01'
-      rbi_ref: DBR.AML.BC.No.15/14.01.001/2015-16
+      rbi_ref: RBI/2015-16/42 DBR.AML.BC.No.15/14.01.001/2015-16
       id_date: null
       year_field: 2015
       chunks: 131
@@ -93,7 +93,7 @@ series:
     - from: REG_RBI_85454
       to: REG_RBI_73ikyc010709f
       relation: superseded_by
-      basis: page_verified
+      basis: cover_letter
       verified: true
       evidence: RBI page cover letter for 5134 cites DBOD.AML.BC.No.12/14.01.001/2008-09
         dated July 01, 2008 (consolidating instructions till June 30, 2008).
@@ -102,7 +102,7 @@ series:
     - from: REG_RBI_73ikyc010709f
       to: REG_RBI_mckyca010710f
       relation: superseded_by
-      basis: page_verified
+      basis: cover_letter
       verified: true
       evidence: RBI page cover letter for 5783 cites DBOD.AML.BC.No.2/14.01.001/2009-10
         dated July 01, 2009 (consolidating instructions till June 30, 2009).
@@ -111,7 +111,7 @@ series:
     - from: REG_RBI_mckyca010710f
       to: REG_RBI_72cy300611f
       relation: superseded_by
-      basis: page_verified
+      basis: cover_letter
       verified: true
       evidence: RBI page cover letter for 6520 cites DBOD.AML.BC.No.2/14.01.001/2010-11
         dated July 01, 2010 (consolidating instructions till June 30, 2010).
@@ -120,7 +120,7 @@ series:
     - from: REG_RBI_72cy300611f
       to: REG_RBI_45ml010712fl
       relation: superseded_by
-      basis: page_verified
+      basis: cover_letter
       verified: true
       evidence: RBI page cover letter for 7361 cites DBOD.AML.BC.No.2/14.01.001/2011-12
         dated July 01, 2011 (consolidating instructions till June 30, 2011).
@@ -129,7 +129,7 @@ series:
     - from: REG_RBI_45ml010712fl
       to: REG_RBI_94cf010713fl
       relation: superseded_by
-      basis: page_verified
+      basis: cover_letter
       verified: true
       evidence: RBI page cover letter for 8179 cites DBOD.AML.BC.No.11/14.01.001/2012-13
         dated July 02, 2012 (consolidating instructions till June 30, 2012).
@@ -138,7 +138,7 @@ series:
     - from: REG_RBI_94cf010713fl
       to: REG_RBI_70mk010714fl
       relation: superseded_by
-      basis: page_verified
+      basis: cover_letter
       verified: true
       evidence: RBI page cover letter for 9031 cites DBOD.AML.BC.No.24/14.01.001/13-14
         dated July 01, 2013 (consolidating instructions till June 30, 2013).
@@ -147,7 +147,7 @@ series:
     - from: REG_RBI_70mk010714fl
       to: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
       relation: superseded_by
-      basis: page_verified
+      basis: cover_letter
       verified: true
       evidence: RBI page cover letter for 9848 cites DBOD.AML.BC.No.22/14.01.001/14-15
         dated July 01, 2014 (consolidating instructions till June 30, 2014).
@@ -368,7 +368,7 @@ series:
     - from: REG_RBI_98uky010710f
       to: REG_RBI_79kc010711fl
       relation: superseded_by
-      basis: page_verified
+      basis: cover_letter
       verified: true
       evidence: RBI page cover letter for 6545 cites UBD.BPD.(PCB).MC.No.16/12.05.001/2010-11
         dated July 1, 2010.
@@ -377,7 +377,7 @@ series:
     - from: REG_RBI_79kc010711fl
       to: REG_RBI_55ml010712fl
       relation: superseded_by
-      basis: page_verified
+      basis: cover_letter
       verified: true
       evidence: RBI page cover letter for 7367 cites UBD.BPD.(PCB).MC No. 16/12.05.001/2011-12
         dated July 1, 2011.
@@ -386,7 +386,7 @@ series:
     - from: REG_RBI_55ml010712fl
       to: REG_RBI_31ubm010713f
       relation: superseded_by
-      basis: page_verified
+      basis: cover_letter
       verified: true
       evidence: RBI page cover letter for 8127 cites UBD.BPD.(PCB).MC No. 16/12.05.001/2012-13
         dated July 2, 2012 (consolidates instructions up to June 30, 2013).
@@ -395,7 +395,7 @@ series:
     - from: REG_RBI_31ubm010713f
       to: REG_RBI_27ubdm240614
       relation: superseded_by
-      basis: page_verified
+      basis: cover_letter
       verified: true
       evidence: RBI page cover letter for 8982 cites UBD.BPD.(PCB).MC.No.16/12.05.001/2013-14
         dated July 1, 2013.
@@ -576,6 +576,7 @@ interim_circulars:
   - act_id: REG_RBI_not144ed8cd10e7a134b159c395d06b02d8db0
     rbi_id: 12213
     page_date: '2021-12-30'
+    valid_until: '2022-03-31'
     rbi_ref: DOR.AML.REC.74/14.01.001/2021-22
     dept: DOR
     series: gap_2016_2025
@@ -816,16 +817,16 @@ interim_edges:
   - from: REG_RBI_apdir87nt250315
     to: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
     relation: aligned_with_dbr
-    basis: page_verified
+    basis: cover_letter
     verified: true
     evidence: A.P. (DIR Series) Circular No. 87 states FED will stop issuing separate KYC instructions and DBR instructions apply mutatis mutandis to Authorised Persons.
     source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=9614&Mode=0
   - from: REG_RBI_not144ed8cd10e7a134b159c395d06b02d8db0
     to: REG_RBI_169md
     relation: succeeded_by_consolidation
-    basis: series_convention
+    basis: repeal_clause
     verified: false
-    evidence: null
+    evidence: Commercial Banks KYC Directions 2025 Section 80 Repeal and saving repeals prior KYC circulars without naming DOR.AML.REC.74.
     source_url: null
     status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
 
@@ -833,108 +834,118 @@ consolidation_edges:
   - from: REG_RBI_27ubdm240614
     to: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
     relation: superseded_by
-    basis: page_verified
-    verified: true
-    evidence: DBR 2015 Master Circular 9848 cover letter is addressed to All Primary (Urban) Co-operative Banks as well as Scheduled Commercial Banks, absorbing the UCB series.
+    basis: applicability_scope
+    verified: false
+    evidence: 9848 cover letter names DBOD 9031 only; addressees and Application paragraph include Primary (Urban) Co-operative Banks and Annex III lists UCB circulars (see knowledge/evidence/9848.md).
     source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=9848&Mode=0
   - from: REG_RBI_92my30062014fs
     to: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
     relation: superseded_by
-    basis: page_verified
-    verified: true
-    evidence: DBR 2015 Master Circular 9848 cover letter is addressed to Regional Rural Banks and State/Central Co-operative Banks, absorbing the RPCD series.
+    basis: applicability_scope
+    verified: false
+    evidence: 9848 cover letter names DBOD 9031 only; addressees and Application paragraph include RRBs and State/Central Co-operative Banks and Annex III lists RPCD circulars (see knowledge/evidence/9848.md).
     source_url: https://rbi.org.in/Scripts/BS_ViewMasterCirculars.aspx?Id=9848&Mode=0
   - from: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
     to: REG_RBI_169md
     relation: succeeded_by_consolidation
-    basis: series_convention
+    basis: repeal_clause
     verified: false
-    evidence: null
+    evidence: Commercial Banks KYC Directions 2025 Section 80 Repeal and saving covers commercial banks' prior KYC instructions without naming DBR.AML.BC.No.15.
     source_url: null
+    status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
     gap_note: Corpus lacks 2016 KYC Master Direction (DBR.AML.BC.No.81/14.01.001/2015-16) and 2016-2025 amendments.
   - from: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
     to: REG_RBI_200md
     relation: succeeded_by_consolidation
-    basis: series_convention
+    basis: repeal_clause
     verified: false
-    evidence: null
+    evidence: Small Finance Banks KYC Directions 2025 Section 80 Repeal and saving covers SFB KYC instructions without naming DBR.AML.BC.No.15.
     source_url: null
+    status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
     gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
   - from: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
     to: REG_RBI_218md
     relation: succeeded_by_consolidation
-    basis: series_convention
+    basis: repeal_clause
     verified: false
-    evidence: null
+    evidence: Payments Banks KYC Directions 2025 Repeal and saving clause covers Payments Banks KYC instructions without naming DBR.AML.BC.No.15.
     source_url: null
+    status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
     gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
   - from: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
     to: REG_RBI_243md
     relation: succeeded_by_consolidation
-    basis: series_convention
+    basis: repeal_clause
     verified: false
-    evidence: null
+    evidence: Local Area Banks KYC Directions 2025 Repeal and saving clause covers LAB KYC instructions without naming DBR.AML.BC.No.15.
     source_url: null
+    status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
     gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
   - from: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
     to: REG_RBI_266mdb4bd80de4b394a50808e81acc3a2358e
     relation: succeeded_by_consolidation
-    basis: series_convention
+    basis: repeal_clause
     verified: false
-    evidence: null
+    evidence: RRBs KYC Directions 2025 Section 79 Repeal and saving covers RRB KYC instructions without naming DBR.AML.BC.No.15.
     source_url: null
+    status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
     gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
   - from: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
     to: REG_RBI_291mde108e59ac43d4c13b2d06598b296c877
     relation: succeeded_by_consolidation
-    basis: series_convention
+    basis: repeal_clause
     verified: false
-    evidence: null
+    evidence: UCBs KYC Directions 2025 Section 79 Repeal and saving covers UCB KYC instructions without naming DBR.AML.BC.No.15.
     source_url: null
+    status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
     gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
   - from: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
     to: REG_RBI_316mdc827ac45bd1248dfb272637379d4128c
     relation: succeeded_by_consolidation
-    basis: series_convention
+    basis: repeal_clause
     verified: false
-    evidence: null
+    evidence: Rural Co-operative Banks KYC Directions 2025 Section 79 Repeal and saving covers RCB KYC instructions without naming DBR.AML.BC.No.15.
     source_url: null
+    status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
     gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
   - from: REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e
     to: REG_RBI_335mdb36143cac69041858f40094b961ad8d1
     relation: succeeded_by_consolidation
-    basis: series_convention
+    basis: repeal_clause
     verified: false
-    evidence: null
+    evidence: AIFIs KYC Directions 2025 Repeal and saving clause covers AIFI KYC instructions without naming DBR.AML.BC.No.15.
     source_url: null
+    status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
     gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
   - from: REG_RBI_108kyf7989c864e6f41f1be1b5326c9ba5212
     to: REG_RBI_361md1e2f8ea063454ad5afa1d02a1ba5aca7
     relation: succeeded_by_consolidation
-    basis: series_convention
+    basis: repeal_clause
     verified: false
-    evidence: null
+    evidence: NBFC KYC Directions 2025 Section 73 Repeal and saving covers NBFC KYC instructions without naming DNBR (PD) CC No. 051.
     source_url: null
+    status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
     gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
   - from: REG_RBI_108kyf7989c864e6f41f1be1b5326c9ba5212
     to: REG_RBI_377mdc2c0b12bf5fa4716b1186cbafbaee6dc
     relation: succeeded_by_consolidation
-    basis: series_convention
+    basis: repeal_clause
     verified: false
-    evidence: null
+    evidence: ARCs KYC Directions 2025 Repeal and saving clause covers ARC KYC instructions without naming DNBR (PD) CC No. 051.
     source_url: null
+    status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
     gap_note: Corpus lacks 2016 KYC Master Direction and 2016-2025 amendments.
   - from: REG_RBI_335mdb36143cac69041858f40094b961ad8d1
     to: REG_RBI_nt157bd14cba3310840b382fed88371e675ca
     relation: amended_by
-    basis: page_verified
+    basis: cover_letter
     verified: true
     evidence: AIFI Amendment Directions (RBI/2025-26/157, Dec 29, 2025) explicitly amend the AIFI KYC Directions dated November 28, 2025.
     source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13233&Mode=0
   - from: REG_RBI_316mdc827ac45bd1248dfb272637379d4128c
     to: REG_RBI_nt163838c872ef1554d30a341f7773a621e15
     relation: amended_by
-    basis: page_verified
+    basis: cover_letter
     verified: true
     evidence: Rural Co-operative Banks Amendment Directions (RBI/2025-26/163, Dec 29, 2025) explicitly amend the Rural Co-operative Banks KYC Directions dated November 28, 2025.
     source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=13239&Mode=0

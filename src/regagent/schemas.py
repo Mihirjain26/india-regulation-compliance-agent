@@ -28,6 +28,7 @@ FlagType = Literal[
     "not_yet_effective",
     "corpus_gap",
     "future_as_of",
+    "beyond_snapshot",
     "entity_scoped",
 ]
 

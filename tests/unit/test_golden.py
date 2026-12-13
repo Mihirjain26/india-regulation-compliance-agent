@@ -31,6 +31,7 @@ ALLOWED_FLAGS = {
     "not_yet_effective",
     "corpus_gap",
     "future_as_of",
+    "beyond_snapshot",
     "entity_scoped",
 }
 DPDP_ACTS = {"IN_MEITY_DPDP_RULES_2025", "IND_central_22037"}

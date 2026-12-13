@@ -57,10 +57,13 @@ flags:
   - superseded
   - not_yet_effective
   - corpus_gap
+  - future_as_of
+  - beyond_snapshot
+  - entity_scoped
 
 known_gaps:
   - id: rbi_kyc_2016_2025
-    period: ["2016-01-01", "2025-11-27"]
+    period: ["2016-02-25", "2025-11-27"]
     description: >
       Corpus lacks the 2016 KYC Master Direction (DBR.AML.BC.No.81/14.01.001/2015-16)
       and its 2016-2025 amendments (only 2 small circulars from Dec 2016 and Dec 2021 exist).

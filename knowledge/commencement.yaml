@@ -40,6 +40,7 @@ commencement:
           - "Section 27(1)(d)"
       - id: eighteen_months
         effective_date: "2027-05-13"
+        approximate: true
         description: "Core Data Fiduciary duties, notice/consent, children, Data Principal rights, penalties"
         sections:
           - "Section 3"
@@ -95,6 +96,7 @@ commencement:
           - "Schedule 1"
       - id: eighteen_months
         effective_date: "2027-05-13"
+        approximate: true
         description: "Notice, security safeguards, breach intimation, retention/erasure, DPO contact, children, rights, penalties"
         rules:
           - "Rule 3"
