@@ -205,7 +205,7 @@ class IndiaAadhaarRecognizer(EntityRecognizer):
     """Detects 12-digit Indian Aadhaar numbers using UIDAI Verhoeff + context rules."""
 
     _COMPACT_OR_GROUPED_RE = re.compile(
-        rf"{_LEFT_NUM_BOUNDARY}[2-9](?:\d{{11}}|\d{{3}}(?:[ .:-]+\d{{4}}){{2}}){_RIGHT_NUM_BOUNDARY}"
+        rf"{_LEFT_NUM_BOUNDARY}[2-9](?:\d{{11}}|\d{{3}}(?:(?:[ .:-]+|[ \t]*\r?\n[ \t]*)\d{{4}}){{2}}){_RIGHT_NUM_BOUNDARY}"
     )
     _SPACED_DIGITS_RE = re.compile(
         rf"{_LEFT_NUM_BOUNDARY}[2-9](?:[ -]?\d){{11}}{_RIGHT_NUM_BOUNDARY}"
@@ -559,7 +559,7 @@ class IndiaPhoneRecognizer(EntityRecognizer):
         rf"{_LEFT_NUM_BOUNDARY}(?:\+91[- .]?|91[- .]?|0)?(?:[6-9]\d{{9}}|[6-9]\d{{4}}[- .]\d{{5}}|[6-9]\d{{2}}[- .]\d{{3}}[- .]\d{{4}}|[6-9]\d(?:[- ]\d{{2}}){{4}}|[6-9](?: \d){{9}}){_RIGHT_NUM_BOUNDARY}"
     )
     _LANDLINE_RE = re.compile(
-        rf"{_LEFT_NUM_BOUNDARY}0(?:11|20|22|33|40|44|79|80|[1-9]\d{{1,2}})[- ]?\d{{6,8}}{_RIGHT_NUM_BOUNDARY}"
+        rf"{_LEFT_NUM_BOUNDARY}(?:\(0(?:11|20|22|33|40|44|79|80|[1-9]\d{{1,2}})\)[ \t]*[- ]?[ \t]*|0(?:11|20|22|33|40|44|79|80|[1-9]\d{{1,2}})(?:[ \t]*-[ \t]*|[ \t]+)?)(?:\d{{3,4}}[- ]\d{{4}}|\d{{6,8}}){_RIGHT_NUM_BOUNDARY}"
     )
 
     def __init__(self) -> None:
@@ -608,7 +608,9 @@ class IndiaPhoneRecognizer(EntityRecognizer):
                 has_ctx = _has_context(text, s, e, _PHONE_CONTEXT_RE)
                 if is_landline:
                     # Require separator or phone context on landlines so bare 10-digit numbers aren't confused.
-                    if "-" not in raw_tok and " " not in raw_tok and not has_ctx:
+                    if not (10 <= len(digits) <= 11):
+                        continue
+                    if "-" not in raw_tok and " " not in raw_tok and "(" not in raw_tok and not has_ctx:
                         continue
                     score = 0.80 if has_ctx else 0.70
                 else:
@@ -631,7 +633,9 @@ class IndiaPhoneRecognizer(EntityRecognizer):
 class IndiaPassportRecognizer(EntityRecognizer):
     """Detects 8-character Indian passports near passport/OVD context."""
 
-    _PASSPORT_RE = re.compile(r"(?<![A-Za-z0-9/])[A-PR-WY][1-9]\d\s?\d{4}[1-9](?![A-Za-z0-9/])")
+    _PASSPORT_RE = re.compile(
+        r"(?<![A-Za-z0-9/])[A-PR-WYa-pr-wy][1-9]\d\s?\d{4}[1-9](?![A-Za-z0-9/])"
+    )
 
     def __init__(self) -> None:
         super().__init__(

@@ -511,6 +511,44 @@ class PiiGuard:
             )
             break
 
+    @staticmethod
+    def _non_date_digit_fragments(text: str) -> list[re.Match[str]]:
+        norm_text = normalize_for_pii(text).normalized
+        return [
+            m
+            for m in _DIGIT_FRAG_RE.finditer(norm_text)
+            if not _DATE_FRAG_RE.match(m.group(0)) and not _YEAR_4D_RE.match(m.group(0))
+        ]
+
+    @staticmethod
+    def _digits_from_match(match: re.Match[str]) -> str:
+        return "".join(ch for ch in match.group(0) if ch.isdigit())
+
+    def _replace_aadhaar_fragments(
+        self,
+        working: list[str],
+        picks: Sequence[tuple[int, re.Match[str]]],
+        combined: str,
+        verhoeff_ok: bool,
+        hmac_key: bytes | None,
+        cross_detections: list[CrossTurnDetection],
+    ) -> None:
+        turns_used: list[int] = []
+        for idx, frag in picks:
+            norm_obj = normalize_for_pii(working[idx])
+            r_s, r_e = norm_obj.map_span(frag.start(), frag.end())
+            working[idx] = _apply_turn_replacements(working[idx], [(r_s, r_e, "<IN_AADHAAR>")])
+            turns_used.append(idx)
+        cross_detections.append(
+            CrossTurnDetection(
+                entity_type="IN_AADHAAR",
+                turn_indices=tuple(turns_used),
+                score=0.85 if verhoeff_ok else 0.70,
+                placeholder="<IN_AADHAAR>",
+                value_hmac=_compute_hmac_fingerprint(combined, hmac_key),
+            )
+        )
+
     def _scan_split_aadhaar_fragments(
         self,
         working: list[str],
@@ -521,55 +559,77 @@ class PiiGuard:
         cross_detections: list[CrossTurnDetection],
     ) -> None:
         window_has_ctx = bool(_MULTI_TURN_AADHAAR_CTX_RE.search(" ".join(working[start_idx:end_idx])))
+        turn_frags = {idx: self._non_date_digit_fragments(working[idx]) for idx in range(start_idx, end_idx)}
+
+        # Check 2-turn splits (4+8, 6+6, 8+4 digits).
         for a in range(start_idx, end_idx - 1):
-            norm_a = normalize_for_pii(working[a]).normalized
-            frags_a = [
-                m
-                for m in _DIGIT_FRAG_RE.finditer(norm_a)
-                if not _DATE_FRAG_RE.match(m.group(0)) and not _YEAR_4D_RE.match(m.group(0))
-            ]
+            frags_a = turn_frags[a]
             if not frags_a:
                 continue
             fa = frags_a[-1]
-            da = "".join(ch for ch in fa.group(0) if ch.isdigit())
+            da = self._digits_from_match(fa)
             if not (4 <= len(da) <= 8) or not ("2" <= da[0] <= "9"):
                 continue
 
             for b in range(a + 1, end_idx):
-                norm_b = normalize_for_pii(working[b]).normalized
-                frags_b = [
-                    m
-                    for m in _DIGIT_FRAG_RE.finditer(norm_b)
-                    if not _DATE_FRAG_RE.match(m.group(0)) and not _YEAR_4D_RE.match(m.group(0))
-                ]
+                frags_b = turn_frags[b]
                 if not frags_b:
                     continue
                 fb = frags_b[0]
-                db = "".join(ch for ch in fb.group(0) if ch.isdigit())
+                db = self._digits_from_match(fb)
                 if len(da) + len(db) != 12:
                     continue
-
                 combined = da + db
                 verhoeff_ok = IndiaAadhaarRecognizer.is_valid_verhoeff(combined)
                 if not verhoeff_ok and not window_has_ctx:
                     continue
-
-                norm_obj_a = normalize_for_pii(working[a])
-                norm_obj_b = normalize_for_pii(working[b])
-                ra_s, ra_e = norm_obj_a.map_span(fa.start(), fa.end())
-                rb_s, rb_e = norm_obj_b.map_span(fb.start(), fb.end())
-                working[a] = _apply_turn_replacements(working[a], [(ra_s, ra_e, "<IN_AADHAAR>")])
-                working[b] = _apply_turn_replacements(working[b], [(rb_s, rb_e, "<IN_AADHAAR>")])
-                cross_detections.append(
-                    CrossTurnDetection(
-                        entity_type="IN_AADHAAR",
-                        turn_indices=(a, b),
-                        score=0.85 if verhoeff_ok else 0.70,
-                        placeholder="<IN_AADHAAR>",
-                        value_hmac=_compute_hmac_fingerprint(combined, hmac_key),
-                    )
+                self._replace_aadhaar_fragments(
+                    working,
+                    ((a, fa), (b, fb)),
+                    combined,
+                    verhoeff_ok,
+                    hmac_key,
+                    cross_detections,
                 )
                 return
+
+        # Check 3-turn splits (e.g., 4+4+4 across three consecutive turns).
+        for a in range(start_idx, end_idx - 2):
+            if not turn_frags[a]:
+                continue
+            fa = turn_frags[a][-1]
+            da = self._digits_from_match(fa)
+            if not (2 <= len(da) <= 6) or not ("2" <= da[0] <= "9"):
+                continue
+            for b in range(a + 1, end_idx - 1):
+                if not turn_frags[b]:
+                    continue
+                fb = turn_frags[b][-1]
+                db = self._digits_from_match(fb)
+                if not (2 <= len(db) <= 6):
+                    continue
+                for c in range(b + 1, end_idx):
+                    if not turn_frags[c]:
+                        continue
+                    fc = turn_frags[c][0]
+                    dc = self._digits_from_match(fc)
+                    if not (2 <= len(dc) <= 6) or len(da) + len(db) + len(dc) != 12:
+                        continue
+                    combined = da + db + dc
+                    verhoeff_ok = IndiaAadhaarRecognizer.is_valid_verhoeff(combined)
+                    if not verhoeff_ok and not (
+                        window_has_ctx and len(da) == len(db) == len(dc) == 4
+                    ):
+                        continue
+                    self._replace_aadhaar_fragments(
+                        working,
+                        ((a, fa), (b, fb), (c, fc)),
+                        combined,
+                        verhoeff_ok,
+                        hmac_key,
+                        cross_detections,
+                    )
+                    return
 
 
 @lru_cache(maxsize=1)
