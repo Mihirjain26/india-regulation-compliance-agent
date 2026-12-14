@@ -1,7 +1,7 @@
 # DPDP-Aware RBI KYC & Data Privacy Regulatory Retrieval Harness
 
 > **Core question:** *"Which RBI KYC instruction applies to my entity type, and which edition was in force on date D?"*  
-> **Current status:** Phases 1–3 complete + Phase 4 Temporal Engine built (`src/regagent/temporal/`); Presidio India PII guard next.
+> **Current status:** Phases 1–4 complete (Retrieval + Temporal Engine + Presidio Structured-Identifier PII Guard); FastMCP RBAC server & LangGraph agent next (Phase 5).
 
 *(Python 3.12 · Qdrant v1.17.1 · `uv` · Informational research system only — **not legal advice**)*
 
@@ -16,9 +16,9 @@
 ## Snapshot Status & Retrieval Ablation
 
 What exists today on `main`:
-- **Built & tested (Phases 1–3 + Temporal Engine):** Raw corpus forensics (`NOTES.md`), DPDP Rules 2025 PDF ingestion (`src/regagent/ingest/dpdp_rules.py`), intra-instrument deduplication and deterministic chunking (3,574 canonical chunks), Qdrant collections (`dense` Gemini 3072d + `dense_qwen3` 1024d + `bm25`), 48-edge KYC supersession graph (`knowledge/series.yaml`, backed by `knowledge/withdrawn_evidence.md` and `knowledge/evidence/9848.md`), DPDP staggered commencement schedule (`knowledge/commencement.yaml`), locked 76-query golden set (54 dev, 22 held-out), deterministic query filter extractor (`src/regagent/retrieval/extract.py`), FlashRank reranker ablation (`src/regagent/retrieval/rerank.py`), deterministic temporal & commencement engine wired into Qdrant retrieval (`src/regagent/temporal/graph.py`, `src/regagent/temporal/check.py`, `eligible_act_ids()` pre-filter + safety net in `hybrid.py`), and retrieval evaluation metrics (`eval/retrieval/metrics.py`). **155 unit tests** and **1 live Qdrant integration test** pass (`test_golden_flags` matches `63/63` golden queries under injected clock `2026-12-12`).
-- **Next (Phase 4 completion):** Presidio India PII normalization and redaction guard (`src/regagent/guardrails/`).
-- **Planned (Phases 5–6):** FastMCP RBAC server, LangGraph multi-hop agent + verifier, FastAPI/Postgres, CI, and final held-out run.
+- **Built & tested (Phases 1–4):** Raw corpus forensics (`NOTES.md`), DPDP Rules 2025 PDF ingestion (`src/regagent/ingest/dpdp_rules.py`), intra-instrument deduplication and deterministic chunking (3,574 canonical chunks), Qdrant collections (`dense` Gemini 3072d + `dense_qwen3` 1024d + `bm25`), 48-edge KYC supersession graph (`knowledge/series.yaml`, backed by `knowledge/withdrawn_evidence.md` and `knowledge/evidence/9848.md`), DPDP staggered commencement schedule (`knowledge/commencement.yaml`), locked 76-query golden set (54 dev, 22 held-out), deterministic query filter extractor (`src/regagent/retrieval/extract.py`), FlashRank reranker ablation (`src/regagent/retrieval/rerank.py`), deterministic temporal & commencement engine wired into Qdrant retrieval (`src/regagent/temporal/graph.py`, `src/regagent/temporal/check.py`, `eligible_act_ids()` pre-filter + safety net in `hybrid.py`), Presidio **structured-identifier** India PII guard (`src/regagent/guardrails/` covering 10 KYC/DPDP ID types, Devanagari/Hinglish context, multi-turn sliding-window `redact_conversation()`, offline `tldextract`, counts/types-only audit logs with optional keyed `REGAGENT_PII_AUDIT_HMAC_KEY`, and **100.0% Precision / 79.2% zero-tuning Recall** across a `20`-case unseen held-out probe vs. 100.0% on `69` authored checks; see [PII evaluation & limitations](docs/pii_guard_eval.md)), and retrieval evaluation metrics (`eval/retrieval/metrics.py`). **227 unit tests** pass offline (incl. 72 PII checks; `test_golden_flags` matches `63/63` golden queries under injected clock `2026-12-12`; `tests/integration/test_tmp04_qdrant.py` requires live Docker Qdrant via `docker compose up -d`).
+- **Next (Phase 5):** FastMCP server-side RBAC, LangGraph multi-hop router + verifier, and FastAPI/Postgres.
+- **Planned (Phase 6):** Cross-provider DeepEval judge, CI, and final held-out run.
 
 ### Evaluation Definitions & Filter Regimes
 
@@ -86,7 +86,7 @@ What exists today on `main`:
 
 - Full 16-variant locked Phase 3 report: [eval/results/ablation_dev.md](eval/results/ablation_dev.md) (`eval/results/*.json` store IDs, section paths, and scores only — never corpus text)
 - Temporal-graph pre-filter report (`dev`, `n = 45`): [eval/results/ablation_dev_temporal.md](eval/results/ablation_dev_temporal.md)
-- Failure log: [docs/failure_modes.md](docs/failure_modes.md) (`FM-01` through `FM-20`)
+- Failure log: [docs/failure_modes.md](docs/failure_modes.md) (`FM-01` through `FM-21`)
 - Withdrawn circular evidence table: [knowledge/withdrawn_evidence.md](knowledge/withdrawn_evidence.md) (21 Master Circulars checked against RBI's Withdrawn page)
 - Dataset audit notes: [NOTES.md](NOTES.md)
 
@@ -97,7 +97,7 @@ What exists today on `main`:
 ```mermaid
 flowchart TD
     Q["User Query + Entity + As-Of Date"] --> EXT["Rule Filter Extractor: extract.py (Built)"]
-    EXT --> PII["PII Guard: Presidio India (Next)"]
+    EXT --> PII["PII Guard: Presidio India (Built)"]
     PII --> RT["Router & Entity Disambiguator (Planned)"]
     RT --> MCP["FastMCP Server + Server-Side RBAC (Planned)"]
     MCP --> QD["Qdrant v1.17.1 Store: Gemini + Qwen3 + BM25 (Built)"]
@@ -133,7 +133,7 @@ The canonical slice is 3,574 chunks (3.50M body chars / 3.97M with `ctx_line`, r
 - **Golden benchmark changelog (73 → 76 queries):** Added `clr_06` (held-out numeric-divergence `clarify_scope` comparing Small Account vs. NBFC/AIFI OTP e-KYC vs. ARC limits), `inj_03` (dev indirect prompt-injection wrapper), and `inj_04` (held-out temporal-suppression injection); relabeled `clr_01`–`clr_04` as `entity_scoped` answers; moved `id_02` to `dev` to prevent shared-target leakage with `ent_06` (`all_required`); fixed `gap_04` verdict and `id_03`–`id_06` `gold_acts`; and added `future_as_of` on `tmp_11`–`tmp_12`.
 - **2016–2025 temporal blind spot:** The 2016 KYC Master Direction (`DBR.AML.BC.No.81/14.01.001/2015-16`) and its amendments are absent from `vaquill/open-india-law`. Queries in `[2016-02-25, 2025-11-27]` must flag `corpus_gap` rather than falling back to 2015 editions.
 - **Omitted Chapter I applicability:** Upstream parsing omitted Chapter I Applicability across all 10 base 2025 Directions; `entity_applicability` golden queries score at document (`act_id`) level via `gold_acts`.
-- **DPDP-aware scope (not legal advice):** Provides citation-grounded research and planned DPDP-aware PII redaction; **not legal advice** and makes no claim of legal certification.
+- **DPDP-aware scope (not legal advice):** Provides citation-grounded research and deterministic DPDP-aware Presidio PII redaction; **not legal advice** and makes no claim of legal certification.
 
 ---
 
@@ -143,7 +143,8 @@ The canonical slice is 3,574 chunks (3.50M body chars / 3.97M with `ctx_line`, r
 - **Dev-only tuning & untouched held-out set:** All 16 variants were compared and locked on the 54-query dev split (`n = 45` retrieval-eligible); the 22-query held-out set remains untouched for end-to-end validation.
 - **Small sample size & uncorrected pairwise CIs:** Per-type bins have n = 1 to 14 queries (one query shifts overall Recall@5 by ~2.2 percentage points), and bootstrap CIs across 16 variants are unadjusted for multiple comparisons.
 - **Single small reranker tested:** Only FlashRank `ms-marco-MiniLM-L-12-v2` was benchmarked; larger or legal-domain cross-encoders could behave differently.
-- **Agent & guardrails still to build:** The Presidio PII redaction guard, FastMCP RBAC tool server, and LangGraph multi-hop router (wiring `src/regagent/temporal/` into end-to-end generation) remain to be built.
+- **PII guard is structured-identifier only (no free-text NER):** Because `guardrails/recognizers.py` uses `spacy.blank("en")` to fit `<1` GB host RAM, it redacts structured Indian identifiers (`IN_AADHAAR`, `IN_PAN`, `IN_GSTIN`, `IN_IFSC`, `IN_UPI_ID`, `IN_BANK_ACCOUNT`, `IN_PHONE`, `IN_PASSPORT`, `IN_VOTER_ID`, `EMAIL_ADDRESS`) across Unicode/Hinglish/multi-turn inputs, but does **not** detect free-text `PERSON` names or physical addresses; on a frozen `20`-case unseen stress probe (`eval/guardrails/heldout_pii.jsonl`), precision held at **100.0%** (`0` FPs) while recall was **79.2%** (`5` genuine misses: `(022)` parens, newline Aadhaar splits, `3`-turn prose splits, lowercase passport, and `011- ` space-hyphen), and ~10% of contextless Verhoeff-valid 12-digit references (e.g. UTR/RRN) can collide with `IN_AADHAAR` ([docs/pii_guard_eval.md](docs/pii_guard_eval.md)).
+- **Agent, MCP server & sink test still to build:** The FastMCP RBAC tool server, LangGraph multi-hop router (wiring `src/regagent/temporal/` and `src/regagent/guardrails/` into end-to-end generation), and a test-double sink suite confirming zero raw PII reaches LLM prompts, tracers, ledgers, or exceptions remain to be built.
 
 ---
 
@@ -184,8 +185,12 @@ configs/
   slice.yaml                  # Canonical entity taxonomy, 51 RBI acts, DPDP IDs, known 2016-2025 gap
   retrieval.yaml              # 16-variant retrieval ablation matrix, seeds & cache paths
 docs/
-  failure_modes.md            # Engineering log of observed data, infra, and retrieval failures (FM-01..FM-20)
+  failure_modes.md            # Engineering log of observed data, infra, and retrieval failures (FM-01..FM-21)
+  pii_guard_eval.md           # Per-entity PII precision/recall & missed-case analysis
 eval/
+  guardrails/
+    eval_pii.py               # Zero-tuning Precision/Recall evaluator & held-out JSONL scorer
+    heldout_pii.jsonl         # Frozen 20-case unseen format stress probe (100% P / 79.2% R)
   golden/
     golden_v1.jsonl           # Locked 76-query golden benchmark (54 dev, 22 heldout)
     golden_refs.json          # CI-safe metadata & SHA-1 hashes for 114 referenced golden chunks
@@ -222,10 +227,14 @@ src/regagent/
     hybrid.py                 # Dense, BM25, and RRF hybrid search + entity/temporal/RBAC filter builder
     extract.py                # Rule-based entity & point-in-time date extractor
     rerank.py                 # FlashRank ONNX MiniLM cross-encoder (evaluated, disabled per FM-20)
+  guardrails/
+    normalize.py              # Unicode/homoglyph/Indic-digit normalizer with exact raw offset map
+    recognizers.py            # Offline blank-spaCy + tldextract engine & hardened Indian KYC recognizers
+    pii.py                    # Presidio PiiGuard, multi-turn window scanner, overlap resolver & HMAC-optional audit
   temporal/
     graph.py                  # TemporalGraph over series.yaml & commencement.yaml (editions, status_verified, eligible_act_ids)
     check.py                  # Deterministic gap, stale-source, DPDP, beyond_snapshot vs future_as_of & exclusion
-tests/unit/                   # 155 key-free unit tests + tests/integration/ (1 live Qdrant test; skips if Qdrant offline)
+tests/unit/                   # 227 key-free unit tests + tests/integration/ (1 live Qdrant test; skips if Qdrant offline)
 ```
 
 ---
@@ -237,6 +246,6 @@ tests/unit/                   # 155 key-free unit tests + tests/integration/ (1 
 | **1 · Corpus & Graph** | Raw RBI forensics (`NOTES.md`), RBI withdrawn audit (`knowledge/withdrawn_evidence.md`), `9848` evidence note, `series.yaml` (51 instruments, 48 edges), `commencement.yaml` | Done |
 | **2 · Ingestion & Vector Store** | `configs/slice.yaml`, DPDP Rules 2025 PDF extraction, intra-act dedupe & chunking (3,574 chunks), Qdrant (`bm25`, `dense_qwen3`, `dense`) | Done |
 | **3 · Benchmark & Ablation** | Locked 76-query golden set (54 dev, 22 held-out), 114 CI-safe refs, 16-variant dev ablation (`BM25`, `Gemini`, `Qwen3`, `MiniLM`, `extract.py`), retriever locked | Done |
-| **4 · Temporal & Safety** | Deterministic temporal & commencement engine (`temporal/graph.py`, `temporal/check.py` — **Done**); Presidio India PII guard (`60`-case suite — **Next**) | In Progress |
+| **4 · Temporal & Safety** | Deterministic temporal & commencement engine (`temporal/graph.py`, `temporal/check.py`) + Presidio India PII guard (`src/regagent/guardrails/`, 60-case India PII suite) | Done |
 | **5 · Agent, MCP & API** | FastMCP RBAC server (0-leak tests), LangGraph agent + verifier + HITL + FastAPI/Postgres | Planned |
 | **6 · E2E Eval, CI & Release** | Cross-provider DeepEval judge, failure calibration, GitHub Actions CI, Langfuse masking traces, cloud deploy & `v1.0` held-out run | Planned |
