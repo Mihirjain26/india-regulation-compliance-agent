@@ -52,6 +52,10 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("REGAGENT_GEMINI_API_KEY", "GEMINI_API_KEY"),
     )
+    pii_audit_hmac_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("REGAGENT_PII_AUDIT_HMAC_KEY", "PII_AUDIT_HMAC_KEY"),
+    )
 
 
 def load_slice_config(path: Path | None = None) -> dict[str, Any]:
