@@ -1,0 +1,20 @@
+{"id": "h01_parenthesized_std_landline", "text": "Reach SBI desk at (022) 2260-1000 or +91 98201-12345", "expected_counts": {"IN_PHONE": 2}}
+{"id": "h02_aadhaar_newlines", "text": "Aadhaar details:\n3675\n9834\n6016", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "h03_pan_slash_label", "text": "PAN/TAN: ABCPE1234F (submitted)", "expected_counts": {"IN_PAN": 1}}
+{"id": "h04_gstin_lowercase", "text": "my gstin is 27abcpe1234f1z5 please verify", "expected_counts": {"IN_GSTIN": 1}}
+{"id": "h05_hinglish_khata_ifsc_lower", "text": "Mera khata number 918273645566 hai, IFSC sbin0001234", "expected_counts": {"IN_BANK_ACCOUNT": 1, "IN_IFSC": 1}}
+{"id": "h06_multi_aadhaar_3turn_text", "turns": ["Aadhaar part 1: 3675", "part 2: 9834", "part 3: 6016"], "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "h07_rbi_cir_year_range_clean", "text": "Check RBI/2015-16/42, DBR.AML.BC.No.15/14.01.001/2015-16 and G.S.R. 846(E).", "expected_counts": {}}
+{"id": "h08_email_plus_subdomain", "text": "Send notice to kyc+alerts@bank.hdfc.co.in right away.", "expected_counts": {"EMAIL_ADDRESS": 1}}
+{"id": "h09_upi_hdfc_plus_phone", "text": "GPay failed for rahul_99@okhdfcbank, call 98765-43210", "expected_counts": {"IN_UPI_ID": 1, "IN_PHONE": 1}}
+{"id": "h10_partial_mask_last4_clean", "text": "Last 4 digits XXXX 6016 of Aadhaar under Rule 6", "expected_counts": {}}
+{"id": "h11_ifsc_acct_colon_tight", "text": "IFSC:KKBK0000958 A/C:00411000012345", "expected_counts": {"IN_IFSC": 1, "IN_BANK_ACCOUNT": 1}}
+{"id": "h12_voter_mixed_case", "text": "Customer epic card xYz7654321 submitted", "expected_counts": {"IN_VOTER_ID": 1}}
+{"id": "h13_passport_lower", "text": "OVD passport k1234567 verified", "expected_counts": {"IN_PASSPORT": 1}}
+{"id": "h14_gujarati_digits_aadhaar", "text": "\u0aae\u0abe\u0ab0\u0acb \u0a86\u0aa7\u0abe\u0ab0 \u0ae9\u0aec\u0aed\u0aeb \u0aef\u0aee\u0ae9\u0aea \u0aec\u0ae6\u0ae7\u0aec \u0a9b\u0ac7", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "h15_upi_numeric_dot_ybl", "text": "UPI failed: 9876543210.pay@ybl", "expected_counts": {"IN_UPI_ID": 1}}
+{"id": "h16_phone_dot_and_corpus_space_hyphen", "text": "Call 98765.43210 or 011- 23314458 immediately", "expected_counts": {"IN_PHONE": 2}}
+{"id": "h17_wrapped_punctuation_bundle", "text": "\"3675-9834-6016\", (abcpe1234f), SBIN0001234;", "expected_counts": {"IN_AADHAAR": 1, "IN_PAN": 1, "IN_IFSC": 1}}
+{"id": "h18_currency_inr_10d_clean", "text": "Sanction INR 1234567890 for Small Account audit", "expected_counts": {}}
+{"id": "h19_savings_ac_14d", "text": "Transfer to savings a/c 98765432109876 please", "expected_counts": {"IN_BANK_ACCOUNT": 1}}
+{"id": "h20_multiturn_devanagari_prose_split", "turns": ["\u0906\u0927\u093e\u0930 \u0915\u0947 \u092a\u0939\u0932\u0947 \u0906\u0920 \u0905\u0902\u0915 \u0969\u096c\u096d\u096b \u096f\u096e\u0969\u096a", "\u0905\u0902\u0924\u093f\u092e \u091a\u093e\u0930 \u096c\u0966\u0967\u096c"], "expected_counts": {"IN_AADHAAR": 1}}
