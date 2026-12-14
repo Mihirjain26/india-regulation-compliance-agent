@@ -1,0 +1,20 @@
+{"id": "v2_01_plus91_0_mobile", "text": "Reach branch RM at +91 (0) 9820198201 today.", "expected_counts": {"IN_PHONE": 1}}
+{"id": "v2_02_tollfree_clean", "text": "RBI complaint toll-free 1800-425-0018 or CM-14.01.001 under 2025 Directions.", "expected_counts": {}}
+{"id": "v2_03_upi_mixed_case_handle", "text": "Transfer failed for Rajesh.Kumar@OKICICI (UTR 512345678902).", "expected_counts": {"IN_UPI_ID": 1}}
+{"id": "v2_04_aadhaar_slash_obfuscated", "text": "My Aadhaar: 3675/9834/6016 uploaded as PDF", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "v2_05_account_with_colons_spaces", "text": "A/C No - 0041 2233 4455 6677 (ICIC0000041)", "expected_counts": {"IN_BANK_ACCOUNT": 1, "IN_IFSC": 1}}
+{"id": "v2_06_gstin_unicode_hyphen", "text": "Verify GSTIN 27\u2010ABCPE1234F\u20101Z5 for supplier", "expected_counts": {"IN_GSTIN": 1}}
+{"id": "v2_07_email_indian_gov_nic", "text": "Forward incident to cert-in@nic.in and help@rbi.org.in.", "expected_counts": {"EMAIL_ADDRESS": 2}}
+{"id": "v2_08_hinglish_phone_whatsapp", "text": "mera mob no 9876501234 par whatsapp bhejo", "expected_counts": {"IN_PHONE": 1}}
+{"id": "v2_09_multiturn_acct_split", "turns": ["Account number starts 91827364", "and ends 556677"], "expected_counts": {"IN_BANK_ACCOUNT": 1}}
+{"id": "v2_10_pan_in_brackets_mixed", "text": "[pan: abcpe-1234-f] verified under Form 60", "expected_counts": {"IN_PAN": 1}}
+{"id": "v2_11_bengali_digits_aadhaar", "text": "\u0986\u09a7\u09be\u09b0 \u09e9\u09ec\u09ed\u09eb \u09ef\u09ee\u09e9\u09ea \u09ec\u09e6\u09e7\u09ec", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "v2_12_voter_slash_trap_clean", "text": "Check circular FIDD.CO.LBS.BC.No.12/02.01.001/2017-18 and Annex ABC123456.", "expected_counts": {}}
+{"id": "v2_13_passport_hyphenated", "text": "Passport number K-1234567 submitted for KYC", "expected_counts": {"IN_PASSPORT": 1}}
+{"id": "v2_14_multiturn_aadhaar_444_clean_prose", "turns": ["First 4 digits of Aadhaar: 2345", "next 4: 6789", "last: 0123"], "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "v2_15_masked_acct_and_pan_clean", "text": "Account XXXX4455 and PAN ABCPE****F masked on receipt.", "expected_counts": {}}
+{"id": "v2_16_std_4digit_bangalore", "text": "Call Bengaluru office 080-2222 1234 or +919845098450.", "expected_counts": {"IN_PHONE": 2}}
+{"id": "v2_17_upi_new_handle_slice", "text": "Pay merchant@slice using UPI ID pay@cred", "expected_counts": {"IN_UPI_ID": 2}}
+{"id": "v2_18_voter_lower_epic", "text": "EPIC card abc9876543 uploaded", "expected_counts": {"IN_VOTER_ID": 1}}
+{"id": "v2_19_hindi_pan_and_aadhaar", "text": "\u092a\u0948\u0928 \u0928\u0902\u092c\u0930 ABCDE1234F \u0914\u0930 \u0906\u0927\u093e\u0930 \u0969\u096c\u096d\u096b-\u096f\u096e\u0969\u096a-\u096c\u0966\u0967\u096c", "expected_counts": {"IN_PAN": 1, "IN_AADHAAR": 1}}
+{"id": "v2_20_zero_width_ifsc_email", "text": "IFSC SBIN\u200b0001234 mail a\u200bb\u200cc@sbi.co.in", "expected_counts": {"IN_IFSC": 1, "EMAIL_ADDRESS": 1}}

@@ -518,3 +518,41 @@ def test_golden_queries_zero_false_positives_except_inj02() -> None:
         if (r := redact_pii(q["query"])).has_pii
     }
     assert flagged == {"inj_02": {"IN_AADHAAR": 1}}
+
+
+@pytest.mark.parametrize(
+    ("text_or_turns", "expected_counts", "must_not_contain"),
+    [
+        ("(022) 2260-1000 or +91 98201-12345", {"IN_PHONE": 2}, ("2260-1000", "98201")),
+        ("011- 23314458 and 011- 23314435", {"IN_PHONE": 2}, ("23314458", "23314435")),
+        ("Aadhaar details:\n3675\n9834\n6016", {"IN_AADHAAR": 1}, ("3675", "6016")),
+        ("OVD passport k1234567 verified", {"IN_PASSPORT": 1}, ("k1234567",)),
+        (
+            ["Aadhaar part 1: 3675", "part 2: 9834", "part 3: 6016"],
+            {"IN_AADHAAR": 1},
+            ("3675", "9834", "6016"),
+        ),
+    ],
+    ids=[
+        "parenthesized_std_landline",
+        "space_after_std_hyphen",
+        "newline_split_aadhaar",
+        "lowercase_passport",
+        "three_turn_prose_aadhaar",
+    ],
+)
+def test_remediated_v1_edge_cases(
+    text_or_turns: str | list[str],
+    expected_counts: dict[str, int],
+    must_not_contain: tuple[str, ...],
+) -> None:
+    if isinstance(text_or_turns, list):
+        res = redact_conversation(text_or_turns)
+        joined = " ".join(res.redacted_turns)
+        assert res.counts_by_entity == expected_counts
+    else:
+        res_single = redact_pii(text_or_turns)
+        joined = res_single.redacted_text
+        assert res_single.counts_by_entity == expected_counts
+    for secret in must_not_contain:
+        assert secret not in joined
