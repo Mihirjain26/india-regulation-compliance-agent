@@ -1,6 +1,6 @@
 # Failure Modes Log (Corpus, Ingestion & Retrieval)
 
-Engineering log of data, ingestion, infrastructure, and retrieval/evaluation failures discovered across Phases 1–3 (`2026-12-12`), along with measured evidence and implemented or planned mitigations.
+Engineering log of data, ingestion, infrastructure, retrieval/evaluation, temporal, and PII guardrail failures discovered across Phases 1–4 (`2026-12-15`), along with measured evidence and implemented or planned mitigations.
 
 > **Scope note:** Corpus facts come from `vaquill/open-india-law` snapshot `v2026.08` (frozen `2026-08-26T19:17:34Z`), the extracted Gazette PDF for DPDP Rules 2025 (`G.S.R. 846(E)`), and live Qdrant (`regagent_kyc_v1_ctx_body` / `regagent_kyc_v1_body`) ablations on the locked `76`-query golden benchmark (`54 dev`, `22 heldout`).
 
@@ -134,7 +134,7 @@ Engineering log of data, ingestion, infrastructure, and retrieval/evaluation fai
 - **Impact:** Schema drift or re-chunking could silently break golden truth in CI without failing tests.
 - **Mitigation:**
   - Added mandatory `answer_facts` to every answerable query in `eval/golden/golden_v1.jsonl` and asserted substring presence in chunk bodies.
-  - Added `scripts/build_golden_refs.py` to generate lightweight committed metadata (`eval/golden/golden_refs.json`, 71 chunks: `act_id`, `section_path`, `entity_type`, `body_sha1`, `tokens`) without committing corpus text, plus lexical overlap checks (`<= 0.75`) and taxonomy validation against `configs/slice.yaml`.
+  - Added `scripts/build_golden_refs.py` to generate lightweight committed metadata (`eval/golden/golden_refs.json`, initially 71 chunks on the 64-query draft; `114` refs for the locked 76-query suite: `act_id`, `section_path`, `entity_type`, `body_sha1`, `tokens`) without committing corpus text, plus lexical overlap checks (`<= 0.75`) and taxonomy validation against `configs/slice.yaml`.
 
 ### FM-13: Unfiltered BM25 cross-entity leakage (29.2%) vs filtered ceiling (83.9%)
 - **Observed:** Running a BM25-only baseline (`mode="bm25"`, `k=10`) on the 31 `expected="answer"` queries in `eval/golden/golden_v1.jsonl` against live `regagent_kyc_v1_ctx_body` revealed two distinct failure modes:
@@ -203,5 +203,5 @@ Engineering log of data, ingestion, infrastructure, and retrieval/evaluation fai
 
 ## Open Failure-Mitigation Backlog
 
-- Temporal engine (`src/regagent/temporal/`) and Presidio India PII guard (`src/regagent/guardrails/`) pass `232` offline unit tests (`[FM-01]`, `[FM-02]`, `[FM-15]`, `[FM-19]`, `[FM-21]`); re-run `tests/integration/test_tmp04_qdrant.py` against live Docker Qdrant (`docker compose up -d`) whenever starting the DB locally (`[FM-19]` live temporal table `ablation_dev_temporal.md` recorded on `007d2fa`).
+- Temporal engine (`src/regagent/temporal/`) and Presidio India PII guard (`src/regagent/guardrails/`) pass `232` offline unit tests and `233` total when Docker Qdrant (`docker compose up -d`) is up (`[FM-01]`, `[FM-02]`, `[FM-15]`, `[FM-19]`, `[FM-21]`); remediated `v1` probe scores `24/24` while fresh frozen `v2` blind probe scores `94.7% P / 78.3% R` (`docs/pii_guard_eval.md`), and `[FM-19]` live temporal table `ablation_dev_temporal.md` is recorded on `007d2fa`.
 - Wire `guardrails/pii.py`, `temporal/check.py`, token-derived FastMCP server-side RBAC filters, deterministic substring citation verification, `stl_02` repeal boost, `kd_06` multi-hop splitting, bare-`"bank"` disambiguation (`8.6%` extracted leak), and a Phase 5 test-double sink suite (asserting zero raw PII leaks into LLM clients, tracers, ledgers, or exceptions).

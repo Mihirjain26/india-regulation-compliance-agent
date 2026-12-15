@@ -28,7 +28,7 @@ Measured across **`69` authored evaluation scenarios** (`60` single-turn benchma
 
 ## 2. Post-Fix Zero-Tuning Blind Probe (`heldout_pii_v2.jsonl`, `20` New Formats)
 
-After fixing all `5` misses from the earlier `heldout_pii.jsonl` probe (`(022)` parens, `011- ` space-hyphen, newline Aadhaar, lowercase passport, and 3-turn prose split — all verified at `24/24` `100.0%` regression), `src/regagent/guardrails/` was frozen and scored **without any further tuning** on a brand-new unseen probe ([eval/guardrails/heldout_pii_v2.jsonl](../eval/guardrails/heldout_pii_v2.jsonl)):
+After fixing all `5` misses from the earlier `heldout_pii.jsonl` probe (`(022)` parens, `011- ` space-hyphen, newline Aadhaar, lowercase passport, and 3-turn prose split — all verified at `24/24` `100.0%` regression), `src/regagent/guardrails/` was frozen (`e8efcfa`) and scored **without any further tuning** on a brand-new locally authored blind format suite ([eval/guardrails/heldout_pii_v2.jsonl](../eval/guardrails/heldout_pii_v2.jsonl); an independent user-authored blind suite is deferred to project completion):
 
 | Entity Type | TP | FP | FN | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|---:|---:|
