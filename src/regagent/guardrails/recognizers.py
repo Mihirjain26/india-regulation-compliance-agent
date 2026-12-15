@@ -202,13 +202,14 @@ _RIGHT_NUM_BOUNDARY = r"(?![0-9A-Za-z/])(?![.-][0-9A-Za-z])(?! \d)"
 
 
 class IndiaAadhaarRecognizer(EntityRecognizer):
-    """Detects 12-digit Indian Aadhaar numbers using UIDAI Verhoeff + context rules."""
+    """Detects 12-digit Indian Aadhaar numbers for user/memory/output inputs."""
 
-    _COMPACT_OR_GROUPED_RE = re.compile(
-        rf"{_LEFT_NUM_BOUNDARY}[2-9](?:\d{{11}}|\d{{3}}(?:(?:[ .:-]+|[ \t]*\r?\n[ \t]*)\d{{4}}){{2}}){_RIGHT_NUM_BOUNDARY}"
+    _COMPACT_RE = re.compile(rf"{_LEFT_NUM_BOUNDARY}[2-9]\d{{11}}{_RIGHT_NUM_BOUNDARY}")
+    _GROUPED_444_RE = re.compile(
+        rf"{_LEFT_NUM_BOUNDARY}[2-9]\d{{3}}(?:(?:[ \t.:-]+|[ \t]*\r?\n[ \t]*)\d{{4}}(?:[ \t.:-]+|[ \t]*\r?\n[ \t]*)|/\d{{4}}/)\d{{4}}{_RIGHT_NUM_BOUNDARY}"
     )
     _SPACED_DIGITS_RE = re.compile(
-        rf"{_LEFT_NUM_BOUNDARY}[2-9](?:[ -]?\d){{11}}{_RIGHT_NUM_BOUNDARY}"
+        rf"(?<!\+){_LEFT_NUM_BOUNDARY}[2-9](?:[ -]\d){{11}}{_RIGHT_NUM_BOUNDARY}"
     )
 
     def __init__(self) -> None:
@@ -242,16 +243,21 @@ class IndiaAadhaarRecognizer(EntityRecognizer):
         results: list[RecognizerResult] = []
         seen_spans: set[tuple[int, int]] = set()
 
-        for pat, require_context_for_verhoeff in (
-            (self._COMPACT_OR_GROUPED_RE, False),
-            (self._SPACED_DIGITS_RE, True),
+        for pat, require_context_for_verhoeff, is_grouped_444 in (
+            (self._COMPACT_RE, False, False),
+            (self._GROUPED_444_RE, False, True),
+            (self._SPACED_DIGITS_RE, False, False),
         ):
             for m in pat.finditer(text):
                 span = (m.start(), m.end())
                 if span in seen_spans or _adjacent_slash(text, *span):
                     continue
                 digits = _digits_only(m.group(0))
-                if len(digits) != 12 or len(set(digits)) == 1:
+                if (
+                    len(digits) != 12
+                    or len(set(digits)) == 1
+                    or InAadhaarRecognizer._is_palindrome(digits)
+                ):
                     continue
 
                 has_aadhaar_ctx = _has_context(text, *span, _AADHAAR_CONTEXT_RE)
@@ -261,8 +267,8 @@ class IndiaAadhaarRecognizer(EntityRecognizer):
                 if verhoeff_ok:
                     if require_context_for_verhoeff and not has_aadhaar_ctx:
                         continue
-                    # Explicit "Account No: <12-digit>" without Aadhaar context should be
-                    # classified as bank account rather than Aadhaar if Verhoeff happens to pass.
+                    # Explicit "Account No: <12-digit>" keeps IN_BANK_ACCOUNT label priority
+                    # while still ensuring all 12 digits are redacted cleanly.
                     if has_acct_ctx and not has_aadhaar_ctx:
                         score = 0.65
                     else:
@@ -278,17 +284,18 @@ class IndiaAadhaarRecognizer(EntityRecognizer):
                             "UIDAI Verhoeff-validated 12-digit Aadhaar number",
                         )
                     )
-                elif has_aadhaar_ctx and not has_acct_ctx:
-                    # Still redact synthetic or 1-digit-mistyped Aadhaar numbers explicitly labeled as Aadhaar.
+                elif (is_grouped_444 or has_aadhaar_ctx) and not has_acct_ctx:
+                    # Redact 4-4-4 shaped typos/synthetics or context-labeled Aadhaar numbers.
+                    score = 0.85 if has_aadhaar_ctx else 0.72
                     seen_spans.add(span)
                     results.append(
                         _make_result(
                             "IN_AADHAAR",
                             span[0],
                             span[1],
-                            0.85,
+                            score,
                             self.name,
-                            "Context-confirmed 12-digit Aadhaar number",
+                            "Probable 12-digit Aadhaar (4-4-4 shape or context-confirmed)",
                         )
                     )
 

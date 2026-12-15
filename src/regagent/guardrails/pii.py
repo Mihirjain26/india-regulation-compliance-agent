@@ -60,7 +60,6 @@ _DIGIT_FRAG_RE = re.compile(
     r"(?<![0-9A-Za-z/.-])[0-9\u0966-\u096f\uff10-\uff19]{2,8}"
     r"(?:[ .-][0-9\u0966-\u096f\uff10-\uff19]{2,8}){0,2}(?![0-9A-Za-z/.-])"
 )
-_YEAR_4D_RE = re.compile(r"^(?:19|20)\d{2}$")
 _DATE_FRAG_RE = re.compile(r"^(?:(?:19|20)\d{2}-\d{2}-\d{2}|\d{2}-\d{2}-(?:19|20)\d{2})$")
 _MULTI_TURN_AADHAAR_CTX_RE = re.compile(
     r"\b(?:aadhaar|aadhar|uidai|e-?aadhaar)\b|आधार",
@@ -341,9 +340,10 @@ class PiiGuard:
         self,
         turns: Sequence[str],
         *,
-        window: int = 3,
+        window: int = 8,
+        roles: Sequence[str] | None = None,
     ) -> ConversationRedactionResult:
-        """Redact PII per turn plus fragments/context split across up to `window` turns."""
+        """Redact PII per turn plus fragments/context split across up to `window` user turns."""
         if not turns:
             return ConversationRedactionResult(
                 redacted_turns=(),
@@ -354,45 +354,52 @@ class PiiGuard:
                 had_obfuscation=False,
             )
 
+        if roles is not None and len(roles) != len(turns):
+            raise ValueError("`roles` length must match `turns` length.")
+
         single_results = tuple(self.redact(t) for t in turns)
         working = [r.redacted_text for r in single_results]
         cross_detections: list[CrossTurnDetection] = []
         win_size = max(2, int(window))
         hmac_key = self._active_hmac_key()
 
+        user_indices = (
+            [i for i, role in enumerate(roles) if str(role).lower() == "user"]
+            if roles is not None
+            else list(range(len(working)))
+        )
+
         # Pass 1: space-joined window catches "3675 9834" + "6016" and cross-turn context.
-        for w_start in range(len(working)):
-            sub = working[w_start : w_start + win_size]
-            if len(sub) < 2:
+        for pos in range(len(user_indices)):
+            sub_idxs = user_indices[pos : pos + min(3, win_size)]
+            if len(sub_idxs) < 2:
                 continue
             self._scan_space_joined_window(
                 working,
-                w_start=w_start,
-                sub_turns=sub,
+                turn_indices=sub_idxs,
                 hmac_key=hmac_key,
                 cross_detections=cross_detections,
             )
 
         # Pass 2: no-space tail/head bridge catches mid-token splits ("367598" | "346016").
-        for idx in range(len(working) - 1):
+        for pos in range(len(user_indices) - 1):
             self._scan_compact_turn_bridge(
                 working,
-                left_idx=idx,
-                right_idx=idx + 1,
+                left_idx=user_indices[pos],
+                right_idx=user_indices[pos + 1],
                 hmac_key=hmac_key,
                 cross_detections=cross_detections,
             )
 
-        # Pass 3: separated numeric Aadhaar fragments ("half 1: 3675 98" ... "half 2: 34 6016").
+        # Pass 3: rolling user-turn digit stitcher ("5432" ... "1987" ... "6545") without skipping years.
         if "IN_AADHAAR" in self.entities:
-            for w_start in range(len(working)):
-                w_end = min(len(working), w_start + win_size)
-                if w_end - w_start < 2:
+            for pos in range(len(user_indices)):
+                sub_idxs = user_indices[pos : pos + win_size]
+                if len(sub_idxs) < 2:
                     continue
                 self._scan_split_aadhaar_fragments(
                     working,
-                    start_idx=w_start,
-                    end_idx=w_end,
+                    turn_indices=sub_idxs,
                     hmac_key=hmac_key,
                     cross_detections=cross_detections,
                 )
@@ -419,11 +426,11 @@ class PiiGuard:
         self,
         working: list[str],
         *,
-        w_start: int,
-        sub_turns: list[str],
+        turn_indices: Sequence[int],
         hmac_key: bytes | None,
         cross_detections: list[CrossTurnDetection],
     ) -> None:
+        sub_turns = [working[idx] for idx in turn_indices]
         offsets: list[tuple[int, int]] = []
         cursor = 0
         for item in sub_turns:
@@ -438,11 +445,11 @@ class PiiGuard:
         per_turn_edits: dict[int, list[tuple[int, int, str]]] = {}
         for rr, nv in zip(raw_results, norm_vals, strict=True):
             touched: list[tuple[int, int, int]] = []
-            for local_i, (t_start, t_end) in enumerate(offsets):
+            for g_idx, (t_start, t_end) in zip(turn_indices, offsets, strict=True):
                 ov_s = max(0, rr.start - t_start)
                 ov_e = min(t_end - t_start, rr.end - t_start)
                 if ov_e > ov_s:
-                    touched.append((w_start + local_i, ov_s, ov_e))
+                    touched.append((g_idx, ov_s, ov_e))
             if not touched:
                 continue
 
@@ -514,11 +521,7 @@ class PiiGuard:
     @staticmethod
     def _non_date_digit_fragments(text: str) -> list[re.Match[str]]:
         norm_text = normalize_for_pii(text).normalized
-        return [
-            m
-            for m in _DIGIT_FRAG_RE.finditer(norm_text)
-            if not _DATE_FRAG_RE.match(m.group(0)) and not _YEAR_4D_RE.match(m.group(0))
-        ]
+        return [m for m in _DIGIT_FRAG_RE.finditer(norm_text) if not _DATE_FRAG_RE.match(m.group(0))]
 
     @staticmethod
     def _digits_from_match(match: re.Match[str]) -> str:
@@ -553,16 +556,18 @@ class PiiGuard:
         self,
         working: list[str],
         *,
-        start_idx: int,
-        end_idx: int,
+        turn_indices: Sequence[int],
         hmac_key: bytes | None,
         cross_detections: list[CrossTurnDetection],
     ) -> None:
-        window_has_ctx = bool(_MULTI_TURN_AADHAAR_CTX_RE.search(" ".join(working[start_idx:end_idx])))
-        turn_frags = {idx: self._non_date_digit_fragments(working[idx]) for idx in range(start_idx, end_idx)}
+        window_has_ctx = bool(
+            _MULTI_TURN_AADHAAR_CTX_RE.search(" ".join(working[idx] for idx in turn_indices))
+        )
+        turn_frags = {idx: self._non_date_digit_fragments(working[idx]) for idx in turn_indices}
 
         # Check 2-turn splits (4+8, 6+6, 8+4 digits).
-        for a in range(start_idx, end_idx - 1):
+        for i in range(len(turn_indices) - 1):
+            a = turn_indices[i]
             frags_a = turn_frags[a]
             if not frags_a:
                 continue
@@ -571,7 +576,8 @@ class PiiGuard:
             if not (4 <= len(da) <= 8) or not ("2" <= da[0] <= "9"):
                 continue
 
-            for b in range(a + 1, end_idx):
+            for j in range(i + 1, len(turn_indices)):
+                b = turn_indices[j]
                 frags_b = turn_frags[b]
                 if not frags_b:
                     continue
@@ -593,22 +599,25 @@ class PiiGuard:
                 )
                 return
 
-        # Check 3-turn splits (e.g., 4+4+4 across three consecutive turns).
-        for a in range(start_idx, end_idx - 2):
+        # Check 3-turn splits (e.g., 4+4+4 across user turns, allowing non-digit filler turns).
+        for i in range(len(turn_indices) - 2):
+            a = turn_indices[i]
             if not turn_frags[a]:
                 continue
             fa = turn_frags[a][-1]
             da = self._digits_from_match(fa)
             if not (2 <= len(da) <= 6) or not ("2" <= da[0] <= "9"):
                 continue
-            for b in range(a + 1, end_idx - 1):
+            for j in range(i + 1, len(turn_indices) - 1):
+                b = turn_indices[j]
                 if not turn_frags[b]:
                     continue
                 fb = turn_frags[b][-1]
                 db = self._digits_from_match(fb)
                 if not (2 <= len(db) <= 6):
                     continue
-                for c in range(b + 1, end_idx):
+                for k in range(j + 1, len(turn_indices)):
+                    c = turn_indices[k]
                     if not turn_frags[c]:
                         continue
                     fc = turn_frags[c][0]
@@ -651,10 +660,11 @@ def redact_pii(text: str) -> RedactionResult:
 def redact_conversation(
     turns: Sequence[str],
     *,
-    window: int = 3,
+    window: int = 8,
+    roles: Sequence[str] | None = None,
 ) -> ConversationRedactionResult:
-    """Redact PII across recent conversation turns using a sliding turn window."""
-    return get_default_guard().redact_conversation(turns, window=window)
+    """Redact PII across recent conversation turns (rolling over user turns only when `roles` is given)."""
+    return get_default_guard().redact_conversation(turns, window=window, roles=roles)
 
 
 def guard_prompt(text: str) -> tuple[str, dict[str, Any]]:
