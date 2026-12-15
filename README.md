@@ -185,6 +185,7 @@ configs/
   slice.yaml                  # Canonical entity taxonomy, 51 RBI acts, DPDP IDs, known 2016-2025 gap
   retrieval.yaml              # 16-variant retrieval ablation matrix, seeds & cache paths
 docs/
+  ADR.md                      # Architecture Decision Records across Phases 1–4 (ADR-01..ADR-21)
   failure_modes.md            # Engineering log of observed data, infra, and retrieval failures (FM-01..FM-21)
   pii_guard_eval.md           # Per-entity PII precision/recall & missed-case analysis
 eval/
@@ -235,7 +236,9 @@ src/regagent/
   temporal/
     graph.py                  # TemporalGraph over series.yaml & commencement.yaml (editions, status_verified, eligible_act_ids)
     check.py                  # Deterministic gap, stale-source, DPDP, beyond_snapshot vs future_as_of & exclusion
-tests/unit/                   # 232 key-free unit tests + tests/integration/ (1 live Qdrant test; skips if Qdrant offline)
+tests/
+  unit/                       # 232 key-free unit tests across 12 modules (incl. 77 PII checks)
+  integration/                # 1 live Qdrant pre-filter test (skips if Docker Qdrant is offline)
 ```
 
 ---
@@ -247,6 +250,6 @@ tests/unit/                   # 232 key-free unit tests + tests/integration/ (1 
 | **1 · Corpus & Graph** | Raw RBI forensics (`NOTES.md`), RBI withdrawn audit (`knowledge/withdrawn_evidence.md`), `9848` evidence note, `series.yaml` (51 instruments, 48 edges), `commencement.yaml` | Done |
 | **2 · Ingestion & Vector Store** | `configs/slice.yaml`, DPDP Rules 2025 PDF extraction, intra-act dedupe & chunking (3,574 chunks), Qdrant (`bm25`, `dense_qwen3`, `dense`) | Done |
 | **3 · Benchmark & Ablation** | Locked 76-query golden set (54 dev, 22 held-out), 114 CI-safe refs, 16-variant dev ablation (`BM25`, `Gemini`, `Qwen3`, `MiniLM`, `extract.py`), retriever locked | Done |
-| **4 · Temporal & Safety** | Deterministic temporal & commencement engine (`temporal/graph.py`, `temporal/check.py`) + Presidio India PII guard (`src/regagent/guardrails/`, 60-case India PII suite) | Done |
+| **4 · Temporal & Safety** | Deterministic temporal & commencement engine (`temporal/graph.py`, `temporal/check.py`) + Presidio India PII guard (`77` unit PII tests, `24/24` v1 probe, `94.7%` P / `78.3%` R zero-tuning `v2` blind probe, `0`-FP corpus scan) | Done |
 | **5 · Agent, MCP & API** | FastMCP RBAC server (0-leak tests), LangGraph agent + verifier + HITL + FastAPI/Postgres | Planned |
 | **6 · E2E Eval, CI & Release** | Cross-provider DeepEval judge, failure calibration, GitHub Actions CI, Langfuse masking traces, cloud deploy & `v1.0` held-out run | Planned |
