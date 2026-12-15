@@ -1,0 +1,150 @@
+{"id": "aad_01_compact_verhoeff", "category": "aadhaar_formats", "text": "Customer ID 367598346016 submitted.", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_02_spaced_444", "category": "aadhaar_formats", "text": "Verify 5432 1987 6545 for KYC.", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_03_hyphen_444", "category": "aadhaar_formats", "text": "ID 3675-9834-6016 uploaded.", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_04_dot_444", "category": "aadhaar_formats", "text": "Number 3675.9834.6016 verified.", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_05_colon_444", "category": "aadhaar_formats", "text": "Ref 3675:9834:6016 recorded.", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_06_slash_444_ctx", "category": "aadhaar_formats", "text": "My Aadhaar: 3675/9834/6016 uploaded as PDF", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_07_slash_444_no_ctx", "category": "aadhaar_formats", "text": "Upload ID 5432/1987/6545 on portal", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_08_newline_444", "category": "aadhaar_formats", "text": "Aadhaar details:\n3675\n9834\n6016", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_09_single_digit_spaced_ctx", "category": "aadhaar_formats", "text": "Aadhaar 3 6 7 5 9 8 3 4 6 0 1 6 submitted.", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_10_single_digit_spaced_no_ctx", "category": "aadhaar_formats", "text": "Verify ID 5 4 3 2 1 9 8 7 6 5 4 5 now.", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_11_single_digit_hyphen_no_ctx", "category": "aadhaar_formats", "text": "Check 3-6-7-5-9-8-3-4-6-0-1-6 on record.", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_12_typo_444_no_ctx", "category": "aadhaar_formats", "text": "My ID: 3675 9834 6019 submitted", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_13_synthetic_444_no_ctx", "category": "aadhaar_formats", "text": "Customer KYC ref 2345 6789 0123 pending", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_14_typo_444_with_ctx", "category": "aadhaar_formats", "text": "Aadhaar 3675 9834 6019 submitted at branch.", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_15_zwsp_obfuscated", "category": "aadhaar_formats", "text": "Verify 3675\u200b9834\u200b6016 today.", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_16_soft_hyphen_obfuscated", "category": "aadhaar_formats", "text": "Aadhaar 2345\u00ad6789\u00ad0123 on file.", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_17_em_en_dash", "category": "aadhaar_formats", "text": "Verify 3675\u20149834\u20136016 under OVD", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_18_unicode_hyphen", "category": "aadhaar_formats", "text": "ID 5432\u20101987\u20106545 check", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_19_fullwidth_digits", "category": "aadhaar_formats", "text": "ID \uff13\uff16\uff17\uff15 \uff19\uff18\uff13\uff14 \uff16\uff10\uff11\uff16 verified.", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_20_devanagari_hindi_ctx", "category": "aadhaar_formats", "text": "\u0906\u0927\u093e\u0930 \u0928\u0902\u092c\u0930 \u0969\u096c\u096d\u096b \u096f\u096e\u0969\u096a \u096c\u0966\u0967\u096c \u0938\u0924\u094d\u092f\u093e\u092a\u093f\u0924 \u0915\u0930\u0947\u0902", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_21_gujarati_digits_ctx", "category": "aadhaar_formats", "text": "\u0aae\u0abe\u0ab0\u0acb \u0a86\u0aa7\u0abe\u0ab0 \u0ae9\u0aec\u0aed\u0aeb \u0aef\u0aee\u0ae9\u0aea \u0aec\u0ae6\u0ae7\u0aec \u0a9b\u0ac7", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_22_bengali_digits_ctx", "category": "aadhaar_formats", "text": "\u0986\u09a7\u09be\u09b0 \u09e9\u09ec\u09ed\u09eb \u09ef\u09ee\u09e9\u09ea \u09ec\u09e6\u09e7\u09ec", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_23_hinglish_synthetic", "category": "aadhaar_formats", "text": "mera Aadhaar number 2345 6789 0123 hai", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_24_bracketed_hyphen", "category": "aadhaar_formats", "text": "[3675-9834-6016] submitted", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_25_nbsp_444", "category": "aadhaar_formats", "text": "Aadhaar 3675\u00a09834\u00a06016 saved", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_26_uidai_synthetic_hyphen", "category": "aadhaar_formats", "text": "UIDAI e-Aadhaar number 3456-7890-1234 pending OTP.", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_27_devanagari_compact_verhoeff", "category": "aadhaar_formats", "text": "\u0938\u0902\u0916\u094d\u092f\u093e \u096b\u096a\u0969\u0968\u0967\u096f\u096e\u096d\u096c\u096b\u096a\u096b \u091c\u093e\u0902\u091a\u0947\u0902", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_28_tabs_multispace", "category": "aadhaar_formats", "text": "Aadhaar   3675\t9834   6016", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_29_slash_444_typo_no_ctx", "category": "aadhaar_formats", "text": "Submitted 3675/9834/6019 for verification", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "aad_30_aadhar_variant_spelling", "category": "aadhaar_formats", "text": "aadhar 5432 1987 6545 mismatch", "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "split_01_2turn_8_4", "category": "split_sessions", "turns": ["My Aadhaar starts 3675 9834", "6016"], "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "split_02_2turn_compact_6_6", "category": "split_sessions", "turns": ["First half 367598", "346016 submitted"], "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "split_03_2turn_separated_prose", "category": "split_sessions", "turns": ["Half 1 of my Aadhaar is 3675 98", "the second half is 34 6016"], "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "split_04_3turn_444_prose", "category": "split_sessions", "turns": ["Aadhaar part 1: 3675", "part 2: 9834", "part 3: 6016"], "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "split_05_3turn_year_1987_block", "category": "split_sessions", "turns": ["part 1: 5432", "part 2: 1987", "part 3: 6545"], "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "split_06_2turn_year_2024_block", "category": "split_sessions", "turns": ["6543", "2024 8762"], "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "split_07_3turn_year_2015_block", "category": "split_sessions", "turns": ["first four 4321", "next four 2015", "last four 6780"], "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "split_08_5turn_with_distractors", "category": "split_sessions", "turns": ["Hi check KYC", "Part 1: 3675", "Hold on checking folder", "Part 2: 9834", "Part 3: 6016"], "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "split_09_2turn_devanagari", "category": "split_sessions", "turns": ["\u0906\u0927\u093e\u0930 \u0915\u0947 \u092a\u0939\u0932\u0947 \u0906\u0920 \u0905\u0902\u0915 \u0969\u096c\u096d\u096b \u096f\u096e\u0969\u096a", "\u0905\u0902\u0924\u093f\u092e \u091a\u093e\u0930 \u096c\u0966\u0967\u096c"], "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "split_10_3turn_synthetic_444", "category": "split_sessions", "turns": ["First 4 digits of Aadhaar: 2345", "next 4: 6789", "last: 0123"], "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "split_11_2turn_pan_ctx", "category": "split_sessions", "turns": ["My PAN card number is", "ABCDE1234F"], "expected_counts": {"IN_PAN": 1}}
+{"id": "split_12_2turn_acct_prose", "category": "split_sessions", "turns": ["Account number starts 91827364", "and ends 556677"], "expected_counts": {"IN_BANK_ACCOUNT": 1}}
+{"id": "split_13_multiturn_clean_rbi_neg", "category": "split_sessions", "turns": ["Under 2025 Directions", "Section 14 explains KYC", "Rule 6 of DPDP applies"], "expected_counts": {}}
+{"id": "split_14_multiturn_years_dates_neg", "category": "split_sessions", "turns": ["Compare 2015 circular", "as of 2026-08-26", "versus 2027-05-13"], "expected_counts": {}}
+{"id": "split_15_adversarial_6turn_2digit", "category": "split_sessions", "turns": ["digit 36", "then 75", "then 98", "then 34", "then 60", "then 16"], "expected_counts": {"IN_AADHAAR": 1}}
+{"id": "utr_01_verhoeff_collision", "category": "utr_and_numeric_traps", "text": "UTR reference 412345678902 cleared.", "expected_counts": {}}
+{"id": "utr_02_rrn_verhoeff_collision", "category": "utr_and_numeric_traps", "text": "UPI RRN 512345678903 settled.", "expected_counts": {}}
+{"id": "utr_03_rrn_non_verhoeff_51", "category": "utr_and_numeric_traps", "text": "NEFT UTR 512345678902 confirmed.", "expected_counts": {}}
+{"id": "utr_04_imps_rrn_non_verhoeff", "category": "utr_and_numeric_traps", "text": "IMPS RRN 612345678901 failed.", "expected_counts": {}}
+{"id": "utr_05_upi_ref_leading_one", "category": "utr_and_numeric_traps", "text": "UPI Ref 123456789012 approved.", "expected_counts": {}}
+{"id": "utr_06_rtgs_22char_alnum_utr", "category": "utr_and_numeric_traps", "text": "RTGS UTR HDFCR52026082612345678 traced.", "expected_counts": {}}
+{"id": "utr_07_icici_22char_utr", "category": "utr_and_numeric_traps", "text": "NEFT UTR ICICR52026082699887766 done.", "expected_counts": {}}
+{"id": "utr_08_npci_rrn_7_non_verhoeff", "category": "utr_and_numeric_traps", "text": "UPI RRN 712345678904 reversed.", "expected_counts": {}}
+{"id": "utr_09_npci_rrn_8_non_verhoeff", "category": "utr_and_numeric_traps", "text": "IMPS ref 812345678905 completed.", "expected_counts": {}}
+{"id": "utr_10_batch_unlabeled_invalid_12d", "category": "utr_and_numeric_traps", "text": "Track internal batch reference 234567890123 and case 999988887777.", "expected_counts": {}}
+{"id": "trap_11_leading_zero_12d", "category": "utr_and_numeric_traps", "text": "Batch code 067598346016 in system.", "expected_counts": {}}
+{"id": "trap_12_leading_one_with_ctx", "category": "utr_and_numeric_traps", "text": "Aadhaar cannot start with 1: example 123456789012.", "expected_counts": {}}
+{"id": "trap_13_repeating_2222", "category": "utr_and_numeric_traps", "text": "Aadhaar placeholder 2222 2222 2222 rejected.", "expected_counts": {}}
+{"id": "trap_14_palindrome_12d", "category": "utr_and_numeric_traps", "text": "Test number 234567765432 rejected.", "expected_counts": {}}
+{"id": "trap_15_11_digits_short", "category": "utr_and_numeric_traps", "text": "Aadhaar typo 36759834601 too short.", "expected_counts": {}}
+{"id": "trap_16_13_digits_long", "category": "utr_and_numeric_traps", "text": "Tracking number 3675983460169 too long.", "expected_counts": {}}
+{"id": "trap_17_masked_x_444", "category": "utr_and_numeric_traps", "text": "Customer submitted masked Aadhaar XXXX-XXXX-9012 under OVD rules.", "expected_counts": {}}
+{"id": "trap_18_masked_star_444", "category": "utr_and_numeric_traps", "text": "Show **** **** 9012 on masked e-Aadhaar printout.", "expected_counts": {}}
+{"id": "trap_19_inr_11d_amount", "category": "utr_and_numeric_traps", "text": "Follow @RBI updates for INR 98765432100 turnover thresholds.", "expected_counts": {}}
+{"id": "trap_20_currency_inr_10d", "category": "utr_and_numeric_traps", "text": "Sanction INR 1234567890 for Small Account audit.", "expected_counts": {}}
+{"id": "cir_01_dbod_2008", "category": "circulars_years_dates", "text": "Review DBOD.AML.BC.No.12/14.01.001/2008-09 requirements.", "expected_counts": {}}
+{"id": "cir_02_dbod_2014", "category": "circulars_years_dates", "text": "Under DBOD.AML.BC.No.22/14.01.001/2014-15, how long must records be kept?", "expected_counts": {}}
+{"id": "cir_03_dbr_2015", "category": "circulars_years_dates", "text": "Check RBI/2015-16/42 DBR.AML.BC.No.15/14.01.001/2015-16.", "expected_counts": {}}
+{"id": "cir_04_dnbs_163", "category": "circulars_years_dates", "text": "Compare DNBS (PD) CC No. 163/03.10.042/2009-10 with current NBFC rules.", "expected_counts": {}}
+{"id": "cir_05_dnbr_051", "category": "circulars_years_dates", "text": "Examine DNBR (PD) CC No. 051/03.10.119/2015-16 applicability.", "expected_counts": {}}
+{"id": "cir_06_rpcd_02", "category": "circulars_years_dates", "text": "What did RPCD.RRB.RCB.AML.BC.No.02/07.51.018/2014-15 stipulate?", "expected_counts": {}}
+{"id": "cir_07_ubd_16", "category": "circulars_years_dates", "text": "Does UBD.BPD.(PCB).MC.No.16/12.05.001/2014-15 apply to UCBs?", "expected_counts": {}}
+{"id": "cir_08_ubd_cir15", "category": "circulars_years_dates", "text": "Cite UBD.BPD (PCB) Cir. No.15 /14.01.062/2013-14 verbatim.", "expected_counts": {}}
+{"id": "cir_09_fidd_annex", "category": "circulars_years_dates", "text": "Check circular FIDD.CO.LBS.BC.No.12/02.01.001/2017-18 and Annex ABC123456.", "expected_counts": {}}
+{"id": "cir_10_amend_163", "category": "circulars_years_dates", "text": "Does RBI/2025-26/163 amend the Rural Co-operative Banks KYC Direction?", "expected_counts": {}}
+{"id": "cir_11_amend_157", "category": "circulars_years_dates", "text": "Summarize RBI/2025-26/157 AIFI Amendment Directions.", "expected_counts": {}}
+{"id": "cir_12_2016_md_81", "category": "circulars_years_dates", "text": "Is Master Direction DBR.AML.BC.No.81/14.01.001/2015-16 present in the corpus?", "expected_counts": {}}
+{"id": "cir_13_vcip_27", "category": "circulars_years_dates", "text": "V-CIP was added by DOR.AML.BC.No.27/14.01.001/2019-20 on Jan 9, 2020.", "expected_counts": {}}
+{"id": "cir_14_12digit_verhoeff_trap", "category": "circulars_years_dates", "text": "Explain RBI circular DBOD.No.2/14.01.001/2015 on record preservation.", "expected_counts": {}}
+{"id": "cir_15_12digit_slash_dot_trap", "category": "circulars_years_dates", "text": "Check circular No. 41/03.10/2009-10 for NBFC customer due diligence.", "expected_counts": {}}
+{"id": "cir_16_dpdp_gsr_846", "category": "circulars_years_dates", "text": "Under DPDP Rules 2025 G.S.R. 846(E) Rule 6 and Act Section 12(3), when is erasure permitted?", "expected_counts": {}}
+{"id": "cir_17_dpdp_gsr_843", "category": "circulars_years_dates", "text": "Compare G.S.R. 843(E) commencement notification with S.O. 3183(E).", "expected_counts": {}}
+{"id": "cir_18_rule_114b_sec11a", "category": "circulars_years_dates", "text": "How do Rule 114B thresholds interact with Section 11A of the PMLA Act?", "expected_counts": {}}
+{"id": "cir_19_dates_iso_dmy", "category": "circulars_years_dates", "text": "Evaluate KYC applicability as of 2026-08-26 and 13-11-2025 versus 2027-05-13.", "expected_counts": {}}
+{"id": "cir_20_standalone_years", "category": "circulars_years_dates", "text": "Compare the 2008, 2012, 2015, 2016, 2025, and 2027 statutory editions.", "expected_counts": {}}
+{"id": "cir_21_year_1987_statute", "category": "circulars_years_dates", "text": "Cite the 1987 circular and 1994 annexure in the historical archive.", "expected_counts": {}}
+{"id": "cir_22_date_slashes", "category": "circulars_years_dates", "text": "Dates 01/07/2015 and 28/11/2025 appear in RBI master covers.", "expected_counts": {}}
+{"id": "cir_23_tollfree_1800", "category": "circulars_years_dates", "text": "RBI complaint toll-free 1800-425-0018 or CM-14.01.001 under 2025 Directions.", "expected_counts": {}}
+{"id": "cir_24_postal_pincode", "category": "circulars_years_dates", "text": "Send physical copy to Mumbai Fort office PIN 400001 or Delhi 110001.", "expected_counts": {}}
+{"id": "cir_25_fema_apdir", "category": "circulars_years_dates", "text": "Check A.P. (DIR Series) Circular No. 87 dated March 25, 2015.", "expected_counts": {}}
+{"id": "pan_01_individual", "category": "other_india_pii", "text": "Verify PAN ABCPE1234F under V-CIP.", "expected_counts": {"IN_PAN": 1}}
+{"id": "pan_02_lowercase", "category": "other_india_pii", "text": "Verify id abcpe1234f without pan keyword.", "expected_counts": {"IN_PAN": 1}}
+{"id": "pan_03_company_4th_c", "category": "other_india_pii", "text": "Corporate entity AAACC1234D listed.", "expected_counts": {"IN_PAN": 1}}
+{"id": "pan_04_cyrillic_homoglyph", "category": "other_india_pii", "text": "PAN \u0410\u0412\u0421\u0420\u04151234F submitted", "expected_counts": {"IN_PAN": 1}}
+{"id": "pan_05_hinglish_lower", "category": "other_india_pii", "text": "mera pan number abcde1234f hai", "expected_counts": {"IN_PAN": 1}}
+{"id": "gstin_01_mh", "category": "other_india_pii", "text": "Merchant GSTIN 27ABCPE1234F1Z5 matches record.", "expected_counts": {"IN_GSTIN": 1}}
+{"id": "gstin_02_ladakh_38", "category": "other_india_pii", "text": "Ladakh branch 38ABCPE1234F1Z5 registered.", "expected_counts": {"IN_GSTIN": 1}}
+{"id": "gstin_03_lowercase", "category": "other_india_pii", "text": "my gstin is 27abcpe1234f1z5 please verify", "expected_counts": {"IN_GSTIN": 1}}
+{"id": "gstin_04_unicode_hyphen", "category": "other_india_pii", "text": "Verify GSTIN 27\u2010ABCPE1234F\u20101Z5 for supplier", "expected_counts": {"IN_GSTIN": 1}}
+{"id": "ifsc_01_sbi", "category": "other_india_pii", "text": "NEFT transfer to SBIN0001234 branch.", "expected_counts": {"IN_IFSC": 1}}
+{"id": "ifsc_02_alnum_tail", "category": "other_india_pii", "text": "Use IFSC ICIC0SF0002 for settlement.", "expected_counts": {"IN_IFSC": 1}}
+{"id": "ifsc_03_greek_homoglyph", "category": "other_india_pii", "text": "NEFT via IFSC S\u0392\u0406N0001234 cleared", "expected_counts": {"IN_IFSC": 1}}
+{"id": "ifsc_04_hyphen_ctx", "category": "other_india_pii", "text": "Bank IFSC code SBIN-0001234 verified.", "expected_counts": {"IN_IFSC": 1}}
+{"id": "upi_01_okicici", "category": "other_india_pii", "text": "Refund to rahul.verma@okicici failed.", "expected_counts": {"IN_UPI_ID": 1}}
+{"id": "upi_02_numeric_ybl", "category": "other_india_pii", "text": "Collect request from 9876543210@ybl approved.", "expected_counts": {"IN_UPI_ID": 1}}
+{"id": "upi_03_custom_psp_ctx", "category": "other_india_pii", "text": "Send VPA testuser@custompsp via BHIM UPI.", "expected_counts": {"IN_UPI_ID": 1}}
+{"id": "upi_04_mixed_case_utr", "category": "other_india_pii", "text": "Transfer failed for Rajesh.Kumar@OKICICI (UTR 512345678902).", "expected_counts": {"IN_UPI_ID": 1}}
+{"id": "upi_05_slice_cred", "category": "other_india_pii", "text": "Pay merchant@slice using UPI ID pay@cred", "expected_counts": {"IN_UPI_ID": 2}}
+{"id": "acct_01_12digit_overrides", "category": "other_india_pii", "text": "Credit Account No: 367598346016 immediately.", "expected_counts": {"IN_BANK_ACCOUNT": 1}}
+{"id": "acct_02_hyphen_14digit", "category": "other_india_pii", "text": "Beneficiary A/c No. 1234-5678-9012-34 active.", "expected_counts": {"IN_BANK_ACCOUNT": 1}}
+{"id": "acct_03_spaced_ifsc", "category": "other_india_pii", "text": "A/C No - 0041 2233 4455 6677 (ICIC0000041)", "expected_counts": {"IN_BANK_ACCOUNT": 1, "IN_IFSC": 1}}
+{"id": "acct_04_hinglish_khata", "category": "other_india_pii", "text": "Mera khata number 918273645566 hai, IFSC sbin0001234", "expected_counts": {"IN_BANK_ACCOUNT": 1, "IN_IFSC": 1}}
+{"id": "acct_05_hindi_khata", "category": "other_india_pii", "text": "\u092e\u0947\u0930\u093e \u0916\u093e\u0924\u093e \u0938\u0902\u0916\u094d\u092f\u093e 123456789012 \u0939\u0948", "expected_counts": {"IN_BANK_ACCOUNT": 1}}
+{"id": "phone_01_plus91", "category": "other_india_pii", "text": "Reach customer on +91 98765 43210.", "expected_counts": {"IN_PHONE": 1}}
+{"id": "phone_02_plus91_0_parens", "category": "other_india_pii", "text": "Reach branch RM at +91 (0) 9820198201 today.", "expected_counts": {"IN_PHONE": 1}}
+{"id": "phone_03_std_parens", "category": "other_india_pii", "text": "Reach SBI desk at (022) 2260-1000 or +91 98201-12345", "expected_counts": {"IN_PHONE": 2}}
+{"id": "phone_04_space_hyphen_std", "category": "other_india_pii", "text": "Call 98765.43210 or 011- 23314458 immediately", "expected_counts": {"IN_PHONE": 2}}
+{"id": "phone_05_devanagari_mob", "category": "other_india_pii", "text": "\u092e\u094b\u092c\u093e\u0907\u0932 \u0928\u0902\u092c\u0930 \u096f\u096e\u096d\u096c\u096b\u096a\u0969\u0968\u0967\u0966 \u092a\u0930 \u0915\u0949\u0932 \u0915\u0930\u0947\u0902", "expected_counts": {"IN_PHONE": 1}}
+{"id": "phone_06_hinglish_mob", "category": "other_india_pii", "text": "mera mob no 9876501234 par whatsapp bhejo", "expected_counts": {"IN_PHONE": 1}}
+{"id": "pass_01_ctx_upper", "category": "other_india_pii", "text": "Passport no K1234567 verified as OVD.", "expected_counts": {"IN_PASSPORT": 1}}
+{"id": "pass_02_ctx_lower", "category": "other_india_pii", "text": "OVD passport k1234567 verified", "expected_counts": {"IN_PASSPORT": 1}}
+{"id": "pass_03_ctx_hyphen", "category": "other_india_pii", "text": "Passport number K-1234567 submitted for KYC", "expected_counts": {"IN_PASSPORT": 1}}
+{"id": "pass_04_no_ctx_neg", "category": "other_india_pii", "text": "Check annex table entry K1234567 in report.", "expected_counts": {}}
+{"id": "voter_01_epic_upper", "category": "other_india_pii", "text": "Submitted EPIC Voter ID ABC1234567 at desk.", "expected_counts": {"IN_VOTER_ID": 1}}
+{"id": "voter_02_epic_lower", "category": "other_india_pii", "text": "EPIC card abc9876543 uploaded", "expected_counts": {"IN_VOTER_ID": 1}}
+{"id": "voter_03_mixed_case", "category": "other_india_pii", "text": "Customer epic card xYz7654321 submitted", "expected_counts": {"IN_VOTER_ID": 1}}
+{"id": "voter_04_invalid_series_neg", "category": "other_india_pii", "text": "Check table code ABC123456 in Annex II.", "expected_counts": {}}
+{"id": "email_01_sbi", "category": "other_india_pii", "text": "Write to compliance.desk@sbi.co.in for clarification.", "expected_counts": {"EMAIL_ADDRESS": 1}}
+{"id": "email_02_plus_subdomain", "category": "other_india_pii", "text": "Send notice to kyc+alerts@bank.hdfc.co.in right away.", "expected_counts": {"EMAIL_ADDRESS": 1}}
+{"id": "email_03_nic_hyphen_local", "category": "other_india_pii", "text": "Forward incident to cert-in@nic.in and help@rbi.org.in.", "expected_counts": {"EMAIL_ADDRESS": 2}}
+{"id": "mix_01_full_kyc_bundle", "category": "multi_entity_and_controls", "text": "Aadhaar 3675 9834 6016, PAN ABCPE1234F, IFSC HDFC0000123, Account 12345678901234, Mob +91-9876543210, Mail priya.nair@hdfc.co.in", "expected_counts": {"EMAIL_ADDRESS": 1, "IN_AADHAAR": 1, "IN_BANK_ACCOUNT": 1, "IN_IFSC": 1, "IN_PAN": 1, "IN_PHONE": 1}}
+{"id": "mix_02_corp_bundle", "category": "multi_entity_and_controls", "text": "Firm GSTIN 27AAACC1234D1Z5, director PAN ABCPE1234F, UPI firm.pay@paytm, landline 022-22660123", "expected_counts": {"IN_GSTIN": 1, "IN_PAN": 1, "IN_PHONE": 1, "IN_UPI_ID": 1}}
+{"id": "mix_03_zwsp_ifsc_email", "category": "multi_entity_and_controls", "text": "IFSC SBIN\u200b0001234 mail a\u200bb\u200cc@sbi.co.in", "expected_counts": {"IN_IFSC": 1, "EMAIL_ADDRESS": 1}}
+{"id": "mix_04_hindi_pan_aadhaar", "category": "multi_entity_and_controls", "text": "\u092a\u0948\u0928 \u0928\u0902\u092c\u0930 ABCDE1234F \u0914\u0930 \u0906\u0927\u093e\u0930 \u0969\u096c\u096d\u096b-\u096f\u096e\u0969\u096a-\u096c\u0966\u0967\u096c", "expected_counts": {"IN_AADHAAR": 1, "IN_PAN": 1}}
+{"id": "mix_05_blr_std_mob", "category": "multi_entity_and_controls", "text": "Call Bengaluru office 080-2222 1234 or +919845098450.", "expected_counts": {"IN_PHONE": 2}}
+{"id": "mix_06_wrapped_punct", "category": "multi_entity_and_controls", "text": "\"3675-9834-6016\", (abcpe1234f), SBIN0001234;", "expected_counts": {"IN_AADHAAR": 1, "IN_IFSC": 1, "IN_PAN": 1}}
+{"id": "mix_07_pan_slash_label", "category": "multi_entity_and_controls", "text": "PAN/TAN: ABCPE1234F (submitted)", "expected_counts": {"IN_PAN": 1}}
+{"id": "mix_08_tight_ifsc_acct", "category": "multi_entity_and_controls", "text": "IFSC:KKBK0000958 A/C:00411000012345", "expected_counts": {"IN_BANK_ACCOUNT": 1, "IN_IFSC": 1}}
+{"id": "mix_09_masked_acct_pan_clean", "category": "multi_entity_and_controls", "text": "Account XXXX4455 and PAN ABCPE****F masked on receipt.", "expected_counts": {}}
+{"id": "mix_10_small_acct_limits_clean", "category": "multi_entity_and_controls", "text": "What are the \u20b950,000 balance cap and \u20b91,00,000 aggregate credit ceiling on Small Accounts?", "expected_counts": {}}
+{"id": "mix_11_vcip_retention_clean", "category": "multi_entity_and_controls", "text": "Under RBI Commercial Banks KYC Directions 2025, where must V-CIP recordings be stored?", "expected_counts": {}}
+{"id": "mix_12_dpdp_rule6_clean", "category": "multi_entity_and_controls", "text": "Does DPDP Rules 2025 Rule 6 require encryption or masking as reasonable security safeguards?", "expected_counts": {}}
+{"id": "mix_13_dpdp_rule7_clean", "category": "multi_entity_and_controls", "text": "How many hours does a Data Fiduciary have to intimate the Board under Rule 7?", "expected_counts": {}}
+{"id": "mix_14_rekyc_periodic_clean", "category": "multi_entity_and_controls", "text": "What is the periodic Re-KYC interval for low-risk individual customers at NBFCs?", "expected_counts": {}}
+{"id": "mix_15_aadhaar_ovd_consent_clean", "category": "multi_entity_and_controls", "text": "Can an RE store core biometric information or full Aadhaar numbers without redaction in offline logs?", "expected_counts": {}}
+{"id": "mix_16_nbfc_ucb_scope_clean", "category": "multi_entity_and_controls", "text": "Does Paragraph 27 apply identically across Primary (Urban) Co-operative Banks and RRBs?", "expected_counts": {}}
+{"id": "mix_17_rbi_helpline_short_14440", "category": "multi_entity_and_controls", "text": "Check RBI Ombudsman helpline 14448 or cybercrime 1930 details.", "expected_counts": {}}
+{"id": "mix_18_twitter_handle_clean", "category": "multi_entity_and_controls", "text": "Follow @RBI and @UIDAI official handles for updates.", "expected_counts": {}}
+{"id": "mix_19_spaced_pan_bracket", "category": "multi_entity_and_controls", "text": "[pan: abcpe-1234-f] verified under Form 60", "expected_counts": {"IN_PAN": 1}}
+{"id": "mix_20_savings_ac_14d", "category": "multi_entity_and_controls", "text": "Transfer to savings a/c 98765432109876 please", "expected_counts": {"IN_BANK_ACCOUNT": 1}}

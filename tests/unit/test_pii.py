@@ -556,3 +556,82 @@ def test_remediated_v1_edge_cases(
         assert res_single.counts_by_entity == expected_counts
     for secret in must_not_contain:
         assert secret not in joined
+
+
+def test_corpus_modules_never_import_guardrails() -> None:
+    """Enforce Condition 1: corpus ingestion and retrieval pipelines stay unredacted."""
+    for folder in ("ingest", "retrieval", "temporal"):
+        for py_file in (REPO_ROOT / "src" / "regagent" / folder).glob("*.py"):
+            source = py_file.read_text(encoding="utf-8")
+            assert "guardrails" not in source, f"{py_file.name} must not import guardrails"
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "Compare DNBS (PD) CC No. 163/03.10.042/2009-10 with current NBFC rules.",
+        "Explain RBI circular DBOD.No.2/14.01.001/2015 on record preservation.",
+        "Check RBI/2015-16/42 DBR.AML.BC.No.15/14.01.001/2015-16 effective 01/07/2015.",
+        "Check circular FIDD.CO.LBS.BC.No.12/02.01.001/2017-18 and No. 41/03.10/2009-10.",
+        "Does UBD.BPD (PCB) Cir. No.15 /14.01.062/2013-14 amend the 2013 circular?",
+    ],
+)
+def test_rbi_circular_citations_preserved_under_user_input(query: str) -> None:
+    res = redact_pii(query)
+    assert res.has_pii is False
+    assert res.redacted_text == query
+
+
+def test_aadhaar_scoped_option_a_fixes_and_user_role_buffer() -> None:
+    slash = redact_pii("My Aadhaar: 3675/9834/6016 uploaded as PDF")
+    assert slash.counts_by_entity == {"IN_AADHAAR": 1}
+    assert slash.redacted_text == "My Aadhaar: <IN_AADHAAR> uploaded as PDF"
+
+    typo_no_kw = redact_pii("My ID: 3675 9834 6019 submitted")
+    assert typo_no_kw.counts_by_entity == {"IN_AADHAAR": 1}
+    assert "3675" not in typo_no_kw.redacted_text
+
+    spaced_no_kw = redact_pii("Verify ID 5 4 3 2 1 9 8 7 6 5 4 5 now.")
+    assert spaced_no_kw.counts_by_entity == {"IN_AADHAAR": 1}
+    assert "9 8 7" not in spaced_no_kw.redacted_text
+
+    # Phone spaced 2-digit numbers must still stay IN_PHONE, not IN_AADHAAR.
+    spaced_phone = redact_pii("Call mobile +91 98 76 54 32 10 today.")
+    assert spaced_phone.counts_by_entity == {"IN_PHONE": 1}
+
+    # Year-bearing 1987/2015 fragments stitch cleanly across user turns (year-skip hack removed).
+    year_split = redact_conversation(["part 1: 5432", "part 2: 1987", "part 3: 6545"])
+    assert year_split.counts_by_entity == {"IN_AADHAAR": 1}
+    assert "1987" not in " ".join(year_split.redacted_turns)
+
+    distractor_split = redact_conversation(
+        ["Hi check KYC", "Part 1: 3675", "Hold on checking folder", "Part 2: 9834", "Part 3: 6016"]
+    )
+    assert distractor_split.counts_by_entity == {"IN_AADHAAR": 1}
+    assert "9834" not in " ".join(distractor_split.redacted_turns)
+
+    # Role-scoped buffer ignores assistant citations and stitches user turns across assistant turns.
+    role_filtered = redact_conversation(
+        [
+            "Part 1: 3675",
+            "Refer to circular 163/03.10.042/2009-10 year 1987 section 1234",
+            "Part 2: 9834",
+            "Part 3: 6016",
+        ],
+        roles=["user", "assistant", "user", "user"],
+    )
+    assert role_filtered.counts_by_entity == {"IN_AADHAAR": 1}
+    assert "163/03.10.042/2009-10" in role_filtered.redacted_turns[1]
+    assert "3675" not in role_filtered.redacted_turns[0]
+
+
+def test_pii_eval_150_thresholds() -> None:
+    from eval.guardrails.eval_pii import evaluate_jsonl
+
+    eval_path = REPO_ROOT / "eval" / "guardrails" / "pii_eval_150.jsonl"
+    rows, _mismatches, cat_rows = evaluate_jsonl(eval_path)
+    by_ent = {r.entity_type: r for r in rows}
+    assert by_ent["IN_AADHAAR"].recall >= 0.95
+    assert by_ent["MICRO_TOTAL"].f1 >= 0.94
+    assert cat_rows["circulars_years_dates"][-1].fp == 0
+    assert cat_rows["aadhaar_formats"][-1].recall == 1.0

@@ -22,6 +22,11 @@ from regagent.guardrails import (
     redact_conversation,
     redact_pii,
 )
+from regagent.guardrails.pii import resolve_overlaps
+from regagent.guardrails.recognizers import (
+    LocalBlankEnglishNlpEngine,
+    OfflineEmailRecognizer,
+)
 
 
 @dataclass(frozen=True)
@@ -79,8 +84,71 @@ def score_count_pairs(
     return rows, mismatches
 
 
-def evaluate_jsonl(path: Path) -> tuple[list[EntityEvalRow], list[dict[str, Any]]]:
+def evaluate_jsonl(
+    path: Path,
+) -> tuple[list[EntityEvalRow], list[dict[str, Any]], dict[str, list[EntityEvalRow]]]:
     """Run PiiGuard without tuning on a JSONL file of single-turn or multi-turn cases."""
+    records: list[tuple[str, dict[str, int], dict[str, int]]] = []
+    by_cat: dict[str, list[tuple[str, dict[str, int], dict[str, int]]]] = {}
+    for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        obj = json.loads(line)
+        cid = str(obj.get("id") or f"case_{idx:02d}")
+        cat = str(obj.get("category") or "")
+        expected = {str(k): int(v) for k, v in (obj.get("expected_counts") or {}).items()}
+        if "turns" in obj:
+            pred = redact_conversation([str(t) for t in obj["turns"]]).counts_by_entity
+        else:
+            pred = redact_pii(str(obj["text"])).counts_by_entity
+        rec = (cid, expected, pred)
+        records.append(rec)
+        if cat:
+            by_cat.setdefault(cat, []).append(rec)
+    rows, mismatches = score_count_pairs(records)
+    cat_rows = {cat: score_count_pairs(recs)[0] for cat, recs in sorted(by_cat.items())}
+    return rows, mismatches, cat_rows
+
+
+def evaluate_stock_presidio_jsonl(
+    path: Path,
+    *,
+    score_threshold: float = 0.35,
+) -> tuple[list[EntityEvalRow], list[dict[str, Any]], str]:
+    """Benchmark stock `presidio-analyzer` built-in India recognizers on a JSONL file."""
+    import importlib.metadata as md
+
+    from presidio_analyzer import AnalyzerEngine, RecognizerRegistry
+    from presidio_analyzer.predefined_recognizers import (
+        InAadhaarRecognizer,
+        InGstinRecognizer,
+        InPanRecognizer,
+        InPassportRecognizer,
+        InVoterRecognizer,
+        PhoneRecognizer,
+    )
+
+    nlp = LocalBlankEnglishNlpEngine()
+    nlp.load()
+    reg = RecognizerRegistry(
+        recognizers=[
+            InAadhaarRecognizer(),
+            InPanRecognizer(),
+            InGstinRecognizer(),
+            InPassportRecognizer(),
+            InVoterRecognizer(),
+            PhoneRecognizer(supported_regions=["IN"]),
+            OfflineEmailRecognizer(),
+        ]
+    )
+    engine = AnalyzerEngine(
+        nlp_engine=nlp,
+        registry=reg,
+        supported_languages=["en"],
+        default_score_threshold=score_threshold,
+    )
+    entity_map = {"PHONE_NUMBER": "IN_PHONE", "IN_VOTER": "IN_VOTER_ID"}
+
     records: list[tuple[str, dict[str, int], dict[str, int]]] = []
     for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         if not line.strip():
@@ -88,12 +156,19 @@ def evaluate_jsonl(path: Path) -> tuple[list[EntityEvalRow], list[dict[str, Any]
         obj = json.loads(line)
         cid = str(obj.get("id") or f"case_{idx:02d}")
         expected = {str(k): int(v) for k, v in (obj.get("expected_counts") or {}).items()}
-        if "turns" in obj:
-            pred = redact_conversation([str(t) for t in obj["turns"]]).counts_by_entity
-        else:
-            pred = redact_pii(str(obj["text"])).counts_by_entity
-        records.append((cid, expected, pred))
-    return score_count_pairs(records)
+        items = [str(t) for t in obj["turns"]] if "turns" in obj else [str(obj["text"])]
+        counts: dict[str, int] = {}
+        for item in items:
+            hits = resolve_overlaps(
+                engine.analyze(text=item, language="en", score_threshold=score_threshold)
+            )
+            for hit in hits:
+                ent = entity_map.get(hit.entity_type, hit.entity_type)
+                counts[ent] = counts.get(ent, 0) + 1
+        records.append((cid, expected, counts))
+
+    rows, mismatches = score_count_pairs(records)
+    return rows, mismatches, md.version("presidio-analyzer")
 
 
 def evaluate_authored_suite() -> tuple[list[EntityEvalRow], list[dict[str, Any]]]:
@@ -178,15 +253,35 @@ def main() -> None:
         default=None,
         help="Optional user-authored unseen held-out JSONL benchmark file.",
     )
+    parser.add_argument(
+        "--compare-presidio",
+        action="store_true",
+        help="Also benchmark stock presidio-analyzer predefined India recognizers on the JSONL file.",
+    )
     args = parser.parse_args()
 
     if args.heldout_jsonl is not None:
-        rows, mismatches = evaluate_jsonl(args.heldout_jsonl)
+        rows, mismatches, cat_rows = evaluate_jsonl(args.heldout_jsonl)
         print(f"## Held-Out PII Evaluation ({args.heldout_jsonl})\n")
     else:
         rows, mismatches = evaluate_authored_suite()
+        cat_rows = {}
         print("## Authored India PII Benchmark Evaluation\n")
     print(format_markdown_table(rows))
+    if cat_rows:
+        print("\n### By Category (MICRO_TOTAL)\n")
+        print("| Category | TP | FP | FN | Precision | Recall | F1 |")
+        print("|---|---:|---:|---:|---:|---:|---:|")
+        for cat, c_rows in cat_rows.items():
+            tot = c_rows[-1]
+            print(
+                f"| `{cat}` | {tot.tp} | {tot.fp} | {tot.fn} "
+                f"| {tot.precision:.1%} | {tot.recall:.1%} | {tot.f1:.1%} |"
+            )
+    if args.compare_presidio and args.heldout_jsonl is not None:
+        p_rows, p_mis, p_ver = evaluate_stock_presidio_jsonl(args.heldout_jsonl)
+        print(f"\n### Stock Presidio Baseline (`presidio-analyzer=={p_ver}`, {len(p_mis)} case mismatches)\n")
+        print(format_markdown_table(p_rows))
     if mismatches:
         print("\n### Mismatches")
         for m in mismatches:
