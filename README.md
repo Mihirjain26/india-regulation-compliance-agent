@@ -16,7 +16,7 @@
 ## Snapshot Status & Retrieval Ablation
 
 What exists today on `main`:
-- **Built & tested (Phases 1–4):** Raw corpus forensics (`NOTES.md`), DPDP Rules 2025 PDF ingestion (`src/regagent/ingest/dpdp_rules.py`), intra-instrument deduplication and deterministic chunking (3,574 canonical chunks), Qdrant collections (`dense` Gemini 3072d + `dense_qwen3` 1024d + `bm25`), 48-edge KYC supersession graph (`knowledge/series.yaml`, backed by `knowledge/withdrawn_evidence.md` and `knowledge/evidence/9848.md`), DPDP staggered commencement schedule (`knowledge/commencement.yaml`), locked 76-query golden set (54 dev, 22 held-out), deterministic query filter extractor (`src/regagent/retrieval/extract.py`), FlashRank reranker ablation (`src/regagent/retrieval/rerank.py`), deterministic temporal & commencement engine wired into Qdrant retrieval (`src/regagent/temporal/graph.py`, `src/regagent/temporal/check.py`, `eligible_act_ids()` pre-filter + safety net in `hybrid.py`), Presidio **structured-identifier** India PII guard (`src/regagent/guardrails/` covering 10 KYC/DPDP ID types, Devanagari/Hinglish context, newline/3-turn sliding-window `redact_conversation()`, offline `tldextract`, counts/types-only audit logs with optional keyed `REGAGENT_PII_AUDIT_HMAC_KEY`, and **94.7% Precision / 78.3% zero-tuning Recall** across a fresh `20`-case `v2` unseen held-out probe vs. 100.0% on `69` authored + `20` v1 checks; see [PII evaluation & limitations](docs/pii_guard_eval.md)), and retrieval evaluation metrics (`eval/retrieval/metrics.py`). **232 unit tests** pass offline (incl. 77 PII checks; `test_golden_flags` matches `63/63` golden queries under injected clock `2026-12-12`) + **1 live Qdrant integration test** (`233 passed` total when Docker Qdrant is running via `docker compose up -d`).
+- **Built & tested (Phases 1–4):** Raw corpus forensics (`NOTES.md`), DPDP Rules 2025 PDF ingestion (`src/regagent/ingest/dpdp_rules.py`), intra-instrument deduplication and deterministic chunking (3,574 canonical chunks), Qdrant collections (`dense` Gemini 3072d + `dense_qwen3` 1024d + `bm25`), 48-edge KYC supersession graph (`knowledge/series.yaml`, backed by `knowledge/withdrawn_evidence.md` and `knowledge/evidence/9848.md`), DPDP staggered commencement schedule (`knowledge/commencement.yaml`), locked 76-query golden set (54 dev, 22 held-out), deterministic query filter extractor (`src/regagent/retrieval/extract.py`), FlashRank reranker ablation (`src/regagent/retrieval/rerank.py`), deterministic temporal & commencement engine wired into Qdrant retrieval (`src/regagent/temporal/graph.py`, `src/regagent/temporal/check.py`, `eligible_act_ids()` pre-filter + safety net in `hybrid.py`), Presidio **structured-identifier** India PII guard (`presidio-analyzer==2.2.366`, scoped exclusively to user inputs, memory/logs & outputs—never corpus ingestion/retrieval—achieving **95.6% P / 97.7% R `IN_AADHAAR`** and **94.6% P / 95.5% R overall** across a 150-case benchmark vs. **82.6% P / 34.2% R** for Stock Presidio `2.2.366`, plus `0` non-phone FPs on `3,574` chunks; see [PII evaluation & threat model](docs/pii_guard_eval.md)), and retrieval evaluation metrics (`eval/retrieval/metrics.py`). **240 unit tests** pass offline (incl. 85 PII checks & corpus-isolation AST guard; `test_golden_flags` matches `63/63` golden queries under injected clock `2026-12-12`) + **1 live Qdrant integration test** (`241 passed` when Docker Qdrant is running via `docker compose up -d`).
 - **Next (Phase 5):** FastMCP server-side RBAC, LangGraph multi-hop router + verifier, and FastAPI/Postgres.
 - **Planned (Phase 6):** Cross-provider DeepEval judge, CI, and final held-out run.
 
@@ -92,6 +92,25 @@ What exists today on `main`:
 
 ---
 
+### Structured-Identifier PII Guard (`eval/guardrails/pii_eval_150.jsonl`, `n = 150`)
+
+Runs **strictly on user inputs, conversation memory/logs, and LLM outputs** (enforced in CI by `test_corpus_modules_never_import_guardrails`; never run on RBI/DPDP corpus chunks). Built on pinned `presidio-analyzer==2.2.366` (verified PyPI latest & Verhoeff `InAadhaarRecognizer` baseline) and evaluated against a frozen `150`-case benchmark before and after the four Option A fixes (`4/4/4` slash Aadhaar, unlabelled `4-4-4` typo shape, unlabelled spaced Verhoeff digits, and deleting the `_YEAR_4D_RE` skip rule in the rolling `window=8` user-turn buffer):
+
+| System (`threshold=0.35`, `150` cases) | `IN_AADHAAR` P / R / F1 | Overall Micro P / R / F1 | `aadhaar_formats` (`30`) | `split_sessions` (`15`) | `circulars_years_dates` (`25`) |
+|---|---|---|---|---|---|
+| **Stock Presidio `2.2.366`** *(predefined IN + IN Phone + offline Email)* | 72.7% / 18.2% / 29.1% | 82.6% / 34.2% / 48.4% | 5/30 TP | 0/13 TP | `4` `IN_PHONE` FPs |
+| **Pre-Fix `regagent` `PiiGuard`** (`e8efcfa`) | 94.1% / 72.7% / 82.1% | 94.1% / 85.6% / 89.6% | 73.3% R (`22/30`) | 61.5% R (`8/13`) | `0` FPs (`100%`) |
+| **Post-Fix `regagent` `PiiGuard`** *(Option A)* | **95.6% / 97.7% / 96.6%** | **94.6% / 95.5% / 95.1%** | **100.0% R (`30/30`)** | **84.6% R (`11/13`)** | **`0` FPs (`100%`)** |
+
+| Known Limitation | Impact & Scope (`docs/pii_guard_eval.md`) |
+|---|---|
+| Structured IDs only (`spacy.blank("en")`) | No free-text `PERSON` names or street addresses (keeps `<1` GB host RAM footprint). |
+| UTR / RRN collisions (`utr_01`–`04`, `09`) | Accepts `~10%` Verhoeff collision on 12-digit `IN_AADHAAR` and `NEFT`/`IMPS` `IN_BANK_ACCOUNT` FPs in user chat under recall-biased policy. |
+| Accidental disclosure threat model | Rolling buffer (`window=8` user turns) catches `2–3` turn accidental splits (incl. `1987`/`2015`), not adversarial `4+`-turn `2`-digit chunking (`split_15`) or prose-split accounts (`split_12`). |
+| Remaining non-Aadhaar format gaps | Misses hyphenated email local part `cert-in@nic.in`, hyphenated passport `K-1234567`, and tags hyphenated GSTIN `27‐ABCPE1234F‐1Z5` as `IN_PAN`. |
+
+- Full per-entity tables & methodology: [docs/pii_guard_eval.md](docs/pii_guard_eval.md)
+
 ## System Architecture
 
 ```mermaid
@@ -143,7 +162,7 @@ The canonical slice is 3,574 chunks (3.50M body chars / 3.97M with `ctx_line`, r
 - **Dev-only tuning & untouched held-out set:** All 16 variants were compared and locked on the 54-query dev split (`n = 45` retrieval-eligible); the 22-query held-out set remains untouched for end-to-end validation.
 - **Small sample size & uncorrected pairwise CIs:** Per-type bins have n = 1 to 14 queries (one query shifts overall Recall@5 by ~2.2 percentage points), and bootstrap CIs across 16 variants are unadjusted for multiple comparisons.
 - **Single small reranker tested:** Only FlashRank `ms-marco-MiniLM-L-12-v2` was benchmarked; larger or legal-domain cross-encoders could behave differently.
-- **PII guard is structured-identifier only (no free-text NER):** Because `guardrails/recognizers.py` uses `spacy.blank("en")` to fit `<1` GB host RAM, it redacts structured Indian identifiers (`IN_AADHAAR`, `IN_PAN`, `IN_GSTIN`, `IN_IFSC`, `IN_UPI_ID`, `IN_BANK_ACCOUNT`, `IN_PHONE`, `IN_PASSPORT`, `IN_VOTER_ID`, `EMAIL_ADDRESS`) across Unicode/Hinglish/multi-turn inputs, but does **not** detect free-text `PERSON` names or physical addresses; after remediating the first `5` `v1` probe misses (`heldout_pii.jsonl` now `24/24` = `100%`), a fresh zero-tuning `20`-case `v2` blind probe (`eval/guardrails/heldout_pii_v2.jsonl`) scored **94.7% Precision / 78.3% Recall** (`5` misses: slash-Aadhaar, hyphenated email local part `cert-in@nic.in`, hyphenated GSTIN entity tag swap, prose-split bank account, and hyphenated passport), and ~10% of contextless Verhoeff-valid 12-digit references (e.g. UTR/RRN) can collide with `IN_AADHAAR` ([docs/pii_guard_eval.md](docs/pii_guard_eval.md)).
+- **PII guard is structured-identifier only (accidental-disclosure threat model):** Because `guardrails/recognizers.py` uses `spacy.blank("en")` to fit `<1` GB host RAM (`presidio-analyzer==2.2.366`), it redacts structured Indian identifiers across Unicode/Hinglish/multi-turn user inputs without free-text `PERSON`/address NER. Under recall-biased user input, it accepts `~10%` Verhoeff collisions on contextless 12-digit UTR/RRNs and `NEFT`/`IMPS` `IN_BANK_ACCOUNT` FPs (`6` total FPs across `150` cases, `0` FPs on `25` circular/year traps, `94.6%` P / `95.5%` R overall; `95.0%` P / `82.6%` R on `heldout_pii_v2.jsonl`, where `3` non-Aadhaar edge gaps and deliberate `6`-turn evasion remain). Full breakdown in [docs/pii_guard_eval.md](docs/pii_guard_eval.md).
 - **Agent, MCP server & sink test still to build:** The FastMCP RBAC tool server, LangGraph multi-hop router (wiring `src/regagent/temporal/` and `src/regagent/guardrails/` into end-to-end generation), and a test-double sink suite confirming zero raw PII reaches LLM prompts, tracers, ledgers, or exceptions remain to be built.
 
 ---
@@ -190,9 +209,10 @@ docs/
   pii_guard_eval.md           # Per-entity PII precision/recall & missed-case analysis
 eval/
   guardrails/
-    eval_pii.py               # Zero-tuning Precision/Recall evaluator & held-out JSONL scorer
+    eval_pii.py               # Precision/Recall evaluator, category breakdown & stock Presidio baseline
     heldout_pii.jsonl         # Remediated 20-case v1 edge probe (24/24 = 100%)
-    heldout_pii_v2.jsonl      # Frozen 20-case blind v2 probe (94.7% P / 78.3% R)
+    heldout_pii_v2.jsonl      # 20-case blind v2 probe (95.0% P / 82.6% R post-Option A; 94.7% / 78.3% pre)
+    pii_eval_150.jsonl        # 150-case structured benchmark (Aadhaar formats, UTR/RRNs, circulars, splits)
   golden/
     golden_v1.jsonl           # Locked 76-query golden benchmark (54 dev, 22 heldout)
     golden_refs.json          # CI-safe metadata & SHA-1 hashes for 114 referenced golden chunks
@@ -237,7 +257,7 @@ src/regagent/
     graph.py                  # TemporalGraph over series.yaml & commencement.yaml (editions, status_verified, eligible_act_ids)
     check.py                  # Deterministic gap, stale-source, DPDP, beyond_snapshot vs future_as_of & exclusion
 tests/
-  unit/                       # 232 key-free unit tests across 12 modules (incl. 77 PII checks)
+  unit/                       # 240 key-free unit tests across 12 modules (incl. 85 PII & corpus-isolation checks)
   integration/                # 1 live Qdrant pre-filter test (skips if Docker Qdrant is offline)
 ```
 
@@ -250,6 +270,6 @@ tests/
 | **1 · Corpus & Graph** | Raw RBI forensics (`NOTES.md`), RBI withdrawn audit (`knowledge/withdrawn_evidence.md`), `9848` evidence note, `series.yaml` (51 instruments, 48 edges), `commencement.yaml` | Done |
 | **2 · Ingestion & Vector Store** | `configs/slice.yaml`, DPDP Rules 2025 PDF extraction, intra-act dedupe & chunking (3,574 chunks), Qdrant (`bm25`, `dense_qwen3`, `dense`) | Done |
 | **3 · Benchmark & Ablation** | Locked 76-query golden set (54 dev, 22 held-out), 114 CI-safe refs, 16-variant dev ablation (`BM25`, `Gemini`, `Qwen3`, `MiniLM`, `extract.py`), retriever locked | Done |
-| **4 · Temporal & Safety** | Deterministic temporal & commencement engine (`temporal/graph.py`, `temporal/check.py`) + Presidio India PII guard (`77` unit PII tests, `24/24` v1 probe, `94.7%` P / `78.3%` R zero-tuning `v2` blind probe, `0`-FP corpus scan) | Done |
+| **4 · Temporal & Safety** | Deterministic temporal & commencement engine (`temporal/graph.py`, `temporal/check.py`) + Presidio `2.2.366` India PII guard (`85` unit checks, `94.6%` P / `95.5%` R across `150`-case benchmark vs. `48.4%` F1 Stock Presidio, `0`-FP corpus scan) | Done |
 | **5 · Agent, MCP & API** | FastMCP RBAC server (0-leak tests), LangGraph agent + verifier + HITL + FastAPI/Postgres | Planned |
 | **6 · E2E Eval, CI & Release** | Cross-provider DeepEval judge, failure calibration, GitHub Actions CI, Langfuse masking traces, cloud deploy & `v1.0` held-out run | Planned |
