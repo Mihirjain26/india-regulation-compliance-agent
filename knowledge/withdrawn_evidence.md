@@ -3,7 +3,7 @@
 All **21** pre-2016 RBI KYC Master Circulars in `vaquill/open-india-law` (`v2026.08`) carry upstream `act_status: in_force`.
 During initial corpus auditing, each circular below was checked against RBI's official **Circulars Withdrawn** registry (`https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx`) and its individual RBI `source_url` page; all 21 are listed as withdrawn on RBI's portal (whose Date column records the circular's own issue date) and are repealed by the November 28, 2025 KYC Master Directions (`knowledge/series.yaml`).
 
-> **Verification split:** `banks_dbod` (`7` consecutive edges), `ucb_ubd` (`4` consecutive edges), and the two `2015` consolidation edges (`9848 <- 9074, 8982`) have `page_verified` RBI cover-letter citations (`11/17` consecutive MC edges). The `6` `nbfc_dnbs` consecutive edges use generic RBI cover-letter wording and remain marked `verified: false` (`series_convention`).
+> **Verification split:** `banks_dbod` (`7` consecutive edges, including `9031 -> 9848`) and `ucb_ubd` (`4` consecutive edges) carry explicit `cover_letter` citations (`11/17` consecutive MC edges, `verified: true`). The `6` `nbfc_dnbs` consecutive edges use generic RBI cover-letter wording (`basis: series_convention`, `verified: false`), and the two `2015` consolidation edges (`8982 -> 9848`, `9074 -> 9848`) use `basis: applicability_scope` (`verified: false` — `9848` addressees and Application paragraph cover UCBs/RRBs without explicitly naming those prior circulars; see `knowledge/evidence/9848.md`).
 
 | # | Series | `rbi_id` | Circular Reference (`rbi_ref`) | Issue Date | Dataset `act_id` | RBI Page |
 |---:|---|---:|---|---|---|---|
