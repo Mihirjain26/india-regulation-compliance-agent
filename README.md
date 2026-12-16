@@ -1,7 +1,7 @@
 # DPDP-Aware RBI KYC & Data Privacy Regulatory Retrieval Harness
 
 > **Core question:** *"Which RBI KYC instruction applies to my entity type, and which edition was in force on date D?"*  
-> **Current status:** Phases 1–4 complete (Retrieval + Temporal Engine + Presidio Structured-Identifier PII Guard); FastMCP RBAC server & LangGraph agent next (Phase 5).
+> **Current status:** Phases 1–4 + Phase 5a complete (Retrieval + Temporal Engine + Presidio PII Guard & Zero-Leak Sinks + FastMCP RBAC Server); LangGraph router, verifier & FastAPI/Postgres next (Phase 5b).
 
 *(Python 3.12 · Qdrant v1.17.1 · `uv` · Informational research system only — **not legal advice**)*
 
@@ -16,8 +16,8 @@
 ## Snapshot Status & Retrieval Ablation
 
 What exists today on `main`:
-- **Built & tested (Phases 1–4):** Raw corpus forensics (`NOTES.md`), DPDP Rules 2025 PDF ingestion (`src/regagent/ingest/dpdp_rules.py`), intra-instrument deduplication and deterministic chunking (3,574 canonical chunks), Qdrant collections (`dense` Gemini 3072d + `dense_qwen3` 1024d + `bm25`), 48-edge KYC supersession graph (`knowledge/series.yaml`, backed by `knowledge/withdrawn_evidence.md` and `knowledge/evidence/9848.md`), DPDP staggered commencement schedule (`knowledge/commencement.yaml`), locked 76-query golden set (54 dev, 22 held-out), deterministic query filter extractor (`src/regagent/retrieval/extract.py`), FlashRank reranker ablation (`src/regagent/retrieval/rerank.py`), deterministic temporal & commencement engine wired into Qdrant retrieval (`src/regagent/temporal/graph.py`, `src/regagent/temporal/check.py`, `eligible_act_ids()` pre-filter + safety net in `hybrid.py`), Presidio **structured-identifier** India PII guard (`presidio-analyzer==2.2.366`, scoped exclusively to user inputs, memory/logs & outputs—never corpus ingestion/retrieval—achieving **95.6% P / 97.7% R `IN_AADHAAR`** and **94.6% P / 95.5% R overall** across a 150-case benchmark vs. **82.6% P / 34.2% R** for Stock Presidio `2.2.366`, plus `0` non-phone FPs on `3,574` chunks; see [PII evaluation & threat model](docs/pii_guard_eval.md)), and retrieval evaluation metrics (`eval/retrieval/metrics.py`). **240 unit tests** pass offline (incl. 85 PII checks & corpus-isolation AST guard; `test_golden_flags` matches `63/63` golden queries under injected clock `2026-12-12`) + **1 live Qdrant integration test** (`241 passed` when Docker Qdrant is running via `docker compose up -d`).
-- **Next (Phase 5):** FastMCP server-side RBAC, LangGraph multi-hop router + verifier, and FastAPI/Postgres.
+- **Built & tested (Phases 1–4 + Phase 5a):** Raw corpus forensics (`NOTES.md`), DPDP Rules 2025 PDF ingestion (`src/regagent/ingest/dpdp_rules.py`), intra-instrument deduplication and deterministic chunking (3,574 canonical chunks), Qdrant collections (`dense` Gemini 3072d + `dense_qwen3` 1024d + `bm25`), 48-edge KYC supersession graph (`knowledge/series.yaml`, backed by `knowledge/withdrawn_evidence.md` and `knowledge/evidence/9848.md`), DPDP staggered commencement schedule (`knowledge/commencement.yaml`), locked 76-query golden set (54 dev, 22 held-out), deterministic query filter extractor (`src/regagent/retrieval/extract.py`), FlashRank reranker ablation (`src/regagent/retrieval/rerank.py`), deterministic temporal & commencement engine wired into Qdrant retrieval (`src/regagent/temporal/graph.py`, `src/regagent/temporal/check.py`, `eligible_act_ids()` pre-filter + safety net in `hybrid.py`), Presidio **structured-identifier** India PII guard (`presidio-analyzer==2.2.366`, scoped exclusively to user inputs, memory/logs & outputs—never corpus ingestion/retrieval—achieving **95.6% P / 97.7% R `IN_AADHAAR`** and **94.6% P / 95.5% R overall** across a 150-case benchmark vs. **82.6% P / 34.2% R** for Stock Presidio `2.2.366`, plus `0` non-phone FPs on `3,574` chunks; see [PII evaluation & threat model](docs/pii_guard_eval.md)), **fail-closed zero-leak PII sink & handler-logging boundaries** (`src/regagent/guardrails/sinks.py` scrubbing LLM prompts/outputs, traces, audit ledgers, propagated root/third-party logs, and exception tracebacks—never passing raw data through if the guard raises), **`10` synthetic compliance memos** (`knowledge/synthetic_memos/`, `src/regagent/ingest/memos.py` -> Qdrant `regagent_rbac_memos`), **FastMCP `4.2.10` Streamable HTTP RBAC server** (`src/regagent/mcp/auth.py`, `server.py` enforcing strict `HS256` JWT claims (`sub`/`exp`/`iat`/`aud`/`iss`, `>=32`-byte secrets) / static bearer tokens, credential-bound `Mcp-Session-Id` rejection, server-derived `analyst` vs. `compliance_officer` clearance, independent Layer-1 Qdrant `min_role` `Prefetch` filtering across `dense`+`bm25`, Layer-2 post-filtering, and `7/7` killed security mutants in `test_rbac_mutations.py`), and retrieval evaluation metrics (`eval/retrieval/metrics.py`). **`271` unit tests** across `15` modules pass offline (incl. `85` PII checks, `5` sink checks, `18` FastMCP HTTP/Prefetch RBAC tests, `8` mutation tests; `test_golden_flags` matches `63/63` golden queries under injected clock `2026-12-12`) + **`4` live Qdrant integration tests** (`275 passed` when Docker Qdrant is running via `docker compose up -d`).
+- **Next (Phase 5b):** LangGraph multi-hop router + citation quote verifier + HITL and FastAPI/Postgres ledger.
 - **Planned (Phase 6):** Cross-provider DeepEval judge, CI, and final held-out run.
 
 ### Evaluation Definitions & Filter Regimes
@@ -115,11 +115,11 @@ Runs **strictly on user inputs, conversation memory/logs, and LLM outputs** (enf
 
 ```mermaid
 flowchart TD
-    Q["User Query + Entity + As-Of Date"] --> EXT["Rule Filter Extractor: extract.py (Built)"]
-    EXT --> PII["PII Guard: Presidio India (Built)"]
-    PII --> RT["Router & Entity Disambiguator (Planned)"]
-    RT --> MCP["FastMCP Server + Server-Side RBAC (Planned)"]
-    MCP --> QD["Qdrant v1.17.1 Store: Gemini + Qwen3 + BM25 (Built)"]
+    Q["User Query + Bearer Token"] --> EXT["Rule Filter Extractor: extract.py (Built)"]
+    EXT --> PII["PII Guard & Zero-Leak Sinks: Presidio + sinks.py (Built)"]
+    PII --> MCP["FastMCP Server + Server-Side Bearer RBAC (Built)"]
+    MCP --> RT["LangGraph Router & Entity Disambiguator (Planned)"]
+    MCP --> QD["Qdrant v1.17.1: 3,574 Canonical + 10 RBAC Memos (Built)"]
     QD -->|"Locked: Filtered Hybrid RRF + BM25 Fallback"| TC["Temporal Engine: graph.py + check.py (Built)"]
     TC -->|"In-Force / Superseded / Gap / Not Yet Effective"| GEN["Structured Generator + Quote Verifier (Planned)"]
     GEN --> OUT["Verdict: answer | clarify | refuse + Flags"]
@@ -163,7 +163,7 @@ The canonical slice is 3,574 chunks (3.50M body chars / 3.97M with `ctx_line`, r
 - **Small sample size & uncorrected pairwise CIs:** Per-type bins have n = 1 to 14 queries (one query shifts overall Recall@5 by ~2.2 percentage points), and bootstrap CIs across 16 variants are unadjusted for multiple comparisons.
 - **Single small reranker tested:** Only FlashRank `ms-marco-MiniLM-L-12-v2` was benchmarked; larger or legal-domain cross-encoders could behave differently.
 - **PII guard is structured-identifier only (accidental-disclosure threat model):** Because `guardrails/recognizers.py` uses `spacy.blank("en")` to fit `<1` GB host RAM (`presidio-analyzer==2.2.366`), it redacts structured Indian identifiers across Unicode/Hinglish/multi-turn user inputs without free-text `PERSON`/address NER. Under recall-biased user input, it accepts `~10%` Verhoeff collisions on contextless 12-digit UTR/RRNs and `NEFT`/`IMPS` `IN_BANK_ACCOUNT` FPs (`6` total FPs across `150` cases, `0` FPs on `25` circular/year traps, `94.6%` P / `95.5%` R overall; `95.0%` P / `82.6%` R on `heldout_pii_v2.jsonl`, where `3` non-Aadhaar edge gaps and deliberate `6`-turn evasion remain). Full breakdown in [docs/pii_guard_eval.md](docs/pii_guard_eval.md).
-- **Agent, MCP server & sink test still to build:** The FastMCP RBAC tool server, LangGraph multi-hop router (wiring `src/regagent/temporal/` and `src/regagent/guardrails/` into end-to-end generation), and a test-double sink suite confirming zero raw PII reaches LLM prompts, tracers, ledgers, or exceptions remain to be built.
+- **LangGraph router, citation verifier & Postgres still to build:** While the zero-leak PII sink guard (`SafeSinkDispatcher`, test-double suite) and FastMCP server-side RBAC server (`src/regagent/mcp/`) are built and verified against live Docker Qdrant, the LangGraph multi-hop router (addressing `kd_06`, `stl_02`, and bare-`"bank"` disambiguation), deterministic substring quote verifier, HITL interrupt flow, and FastAPI/Postgres persistence remain to be built next.
 
 ---
 
@@ -223,6 +223,7 @@ eval/
     ablation.py               # Reproducible dev-set ablation runner
   results/                    # Saved JSON & Markdown ablation outputs (IDs & metrics only, no corpus text)
 knowledge/
+  synthetic_memos/            # 10 compliance_officer-only synthetic memos (rbac_eval_only, 0-leak tests)
   series.yaml                 # 51-instrument, 48-edge KYC temporal & withdrawal graph
   withdrawn_evidence.md       # Per-instrument table backing all 21 withdrawn Master Circulars
   evidence/9848.md            # Primary source evidence note for DBR 2015 circular 9848 scope & cover letter
@@ -240,6 +241,7 @@ src/regagent/
     load_vaquill.py           # Hugging Face snapshot loader (data/ stays gitignored)
     clean.py                  # Header/ctx_line splitting, parser-noise cleanup, URL-twin dedupe
     dpdp_rules.py             # Gazette PDF chrome stripping & DPDP Rules 2025 parser
+    memos.py                  # Synthetic compliance_officer memo loader & regagent_rbac_memos Qdrant indexer
     slice.py                  # Canonical KYC + DPDP slicer & edition-date resolver
     chunk.py                  # Paragraph-boundary splitter, intra-act dedupe & parquet builder
     embed.py                  # Hash-cached Gemini embedder + token-cap guard + tenacity backoff
@@ -253,12 +255,16 @@ src/regagent/
     normalize.py              # Unicode/homoglyph/Indic-digit normalizer with exact raw offset map
     recognizers.py            # Offline blank-spaCy + tldextract engine & hardened Indian KYC recognizers
     pii.py                    # Presidio PiiGuard, multi-turn window scanner, overlap resolver & HMAC-optional audit
+    sinks.py                  # Zero-leak SafeSinkDispatcher, payload/error scrubbers & logging filter
+  mcp/
+    auth.py                   # Fail-closed HS256 JWT + static bearer verifier & server-side RBAC resolver
+    server.py                 # FastMCP 4.2.10 Streamable HTTP RBAC server + InMemory/Qdrant backends
   temporal/
     graph.py                  # TemporalGraph over series.yaml & commencement.yaml (editions, status_verified, eligible_act_ids)
     check.py                  # Deterministic gap, stale-source, DPDP, beyond_snapshot vs future_as_of & exclusion
 tests/
-  unit/                       # 240 key-free unit tests across 12 modules (incl. 85 PII & corpus-isolation checks)
-  integration/                # 1 live Qdrant pre-filter test (skips if Docker Qdrant is offline)
+  unit/                       # 271 key-free unit tests across 15 modules (incl. 85 PII, 5 sink, 18 MCP RBAC, 8 security-mutant checks)
+  integration/                # 4 live Qdrant tests (tmp_04 temporal, FastMCP RBAC, Layer-1 isolation & Prefetch branch filter; skip if Qdrant offline)
 ```
 
 ---
@@ -271,5 +277,6 @@ tests/
 | **2 · Ingestion & Vector Store** | `configs/slice.yaml`, DPDP Rules 2025 PDF extraction, intra-act dedupe & chunking (3,574 chunks), Qdrant (`bm25`, `dense_qwen3`, `dense`) | Done |
 | **3 · Benchmark & Ablation** | Locked 76-query golden set (54 dev, 22 held-out), 114 CI-safe refs, 16-variant dev ablation (`BM25`, `Gemini`, `Qwen3`, `MiniLM`, `extract.py`), retriever locked | Done |
 | **4 · Temporal & Safety** | Deterministic temporal & commencement engine (`temporal/graph.py`, `temporal/check.py`) + Presidio `2.2.366` India PII guard (`85` unit checks, `94.6%` P / `95.5%` R across `150`-case benchmark vs. `48.4%` F1 Stock Presidio, `0`-FP corpus scan) | Done |
-| **5 · Agent, MCP & API** | FastMCP RBAC server (0-leak tests), LangGraph agent + verifier + HITL + FastAPI/Postgres | Planned |
+| **5a · Zero-Leak Sinks & MCP RBAC** | Fail-closed `SafeSinkDispatcher` & handler log redaction, `10` synthetic memos, strict `HS256` JWT FastMCP `4.2.10` RBAC server, Qdrant `Prefetch` + post-filter layer isolation (`0`-leak live Qdrant & `7/7` security mutants killed) | Done |
+| **5b · Agent & API** | LangGraph multi-hop router + quote verifier + HITL + FastAPI/Postgres audit ledger | Planned |
 | **6 · E2E Eval, CI & Release** | Cross-provider DeepEval judge, failure calibration, GitHub Actions CI, Langfuse masking traces, cloud deploy & `v1.0` held-out run | Planned |

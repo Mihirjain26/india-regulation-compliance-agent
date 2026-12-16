@@ -90,7 +90,7 @@ Before modifying `src/regagent/guardrails/` for Option A, all **`150` labeled ca
 | **`NEFT`/`IMPS` keyword triggers `IN_BANK_ACCOUNT`** | Numeric 12-digit `NEFT UTR` / `IMPS RRN` refs (`utr_03`, `04`, `09`) redact as `<IN_BANK_ACCOUNT>` | Accepted in user chat; leaves RBI corpus unredacted |
 | **Accidental-disclosure multi-turn horizon** | Covers `2–3` turn accidental splits up to `window=8` user turns; deliberate `4+` turn `2`-digit evasion (`split_15`) and prose-split bank accounts (`split_12`) miss | Documented threat-model boundary |
 | **Hyphenated local emails, GSTIN & passports** | Misses `cert-in@nic.in` (`EmailRecognizer`), `K-1234567` (`_PASSPORT_RE`), and tags `27‐ABCPE1234F‐1Z5` as `<IN_PAN>` (`pass_03`, `email_03`, `gstin_04`) | Documented open recall gaps; PAN chars inside hyphenated GSTIN still masked |
-| **Phase 5 runtime & sink suite pending** | DB write redaction, outbound answer scanning, and zero-raw-PII LLM/tracer/log sink guarantees are not yet wired into an agent graph | Built as the very first test harness in Phase 5 |
+| **DB write / LangGraph & DeepEval runtime (`Phase 5b`)** | `SafeSinkDispatcher` + test-double sink suite & FastMCP integration are built (`tests/unit/test_pii_sinks.py`); Postgres persistence and LangGraph node wiring are next | Built at sink/MCP boundary; Phase 5b agent wiring next |
 
 ---
 
