@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     repo_root: Path = REPO_ROOT
     slice_config_path: Path = REPO_ROOT / "configs" / "slice.yaml"
     series_graph_path: Path = REPO_ROOT / "knowledge" / "series.yaml"
+    synthetic_memos_dir: Path = REPO_ROOT / "knowledge" / "synthetic_memos"
     raw_dir: Path = REPO_ROOT / "data" / "raw"
     interim_dir: Path = REPO_ROOT / "data" / "interim"
 
@@ -47,6 +48,7 @@ class Settings(BaseSettings):
 
     qdrant_url: str = "http://localhost:6333"
     qdrant_collection: str = "regagent_kyc_v1"
+    rbac_memos_collection: str = "regagent_rbac_memos"
 
     gemini_api_key: str = Field(
         default="",
@@ -55,6 +57,14 @@ class Settings(BaseSettings):
     pii_audit_hmac_key: str = Field(
         default="",
         validation_alias=AliasChoices("REGAGENT_PII_AUDIT_HMAC_KEY", "PII_AUDIT_HMAC_KEY"),
+    )
+    mcp_jwt_secret: str = Field(
+        default="",
+        validation_alias=AliasChoices("REGAGENT_MCP_JWT_SECRET", "MCP_JWT_SECRET"),
+    )
+    mcp_tokens_json: str = Field(
+        default="",
+        validation_alias=AliasChoices("REGAGENT_MCP_TOKENS", "MCP_TOKENS"),
     )
 
 

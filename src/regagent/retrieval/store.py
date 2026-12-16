@@ -29,6 +29,8 @@ def derive_chunk_status(family: str) -> str:
         return "withdrawn"
     if family == "interim_circular":
         return "interim"
+    if family == "internal_memo":
+        return "current"
     return "current"
 
 

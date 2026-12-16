@@ -14,6 +14,7 @@ Family = Literal[
     "direction_2025",
     "amendment",
     "statute",
+    "internal_memo",
 ]
 
 Role = Literal["analyst", "compliance_officer"]
