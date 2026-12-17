@@ -23,6 +23,7 @@ from regagent.schemas import Role
 
 VALID_ROLES: tuple[Role, ...] = get_args(Role)
 MIN_JWT_SECRET_BYTES = 32
+MIN_STATIC_TOKEN_BYTES = 16
 DEFAULT_JWT_ISSUER = "regagent-mcp"
 DEFAULT_JWT_AUDIENCE = "regagent-mcp"
 
@@ -93,22 +94,44 @@ def issue_rbac_jwt(
     return jwt.encode(payload, secret, algorithm="HS256")
 
 
-def parse_static_tokens_json(raw_json: str) -> dict[str, StaticTokenIdentity]:
+def parse_static_tokens_json(
+    raw_json: str,
+    *,
+    min_token_bytes: int = MIN_STATIC_TOKEN_BYTES,
+) -> dict[str, StaticTokenIdentity]:
     """Parse `REGAGENT_MCP_TOKENS` JSON mapping `{token: {subject, role, scopes}}`."""
     if not raw_json or not raw_json.strip():
         return {}
-    parsed = json.loads(raw_json)
+    try:
+        parsed = json.loads(raw_json)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid REGAGENT_MCP_TOKENS JSON: {exc.msg}") from exc
+    if not isinstance(parsed, Mapping):
+        raise TypeError("REGAGENT_MCP_TOKENS must be a JSON object mapping tokens to identity specs.")
+
     out: dict[str, StaticTokenIdentity] = {}
     for token_val, entry in parsed.items():
-        if not isinstance(token_val, str) or not token_val:
-            continue
+        if not isinstance(token_val, str) or not token_val.strip():
+            raise ValueError("Static bearer token keys in REGAGENT_MCP_TOKENS must be non-empty strings.")
+        if min_token_bytes > 0 and len(token_val.encode("utf-8")) < min_token_bytes:
+            raise ValueError(
+                f"Static bearer tokens in REGAGENT_MCP_TOKENS must be at least {min_token_bytes} bytes."
+            )
+        if not isinstance(entry, Mapping) or "role" not in entry:
+            raise ValueError("Each static token entry in REGAGENT_MCP_TOKENS must be a mapping with 'role'.")
         role = str(entry["role"])
         if role not in VALID_ROLES:
             raise ValueError(f"Invalid role {role!r} in static token configuration")
+        raw_scopes = entry.get("scopes") or ("read",)
+        scopes = (
+            tuple(str(s) for s in raw_scopes)
+            if isinstance(raw_scopes, (list, tuple, set))
+            else (str(raw_scopes),)
+        )
         out[token_val] = StaticTokenIdentity(
             subject=str(entry.get("subject") or "static-client"),
             role=role,  # type: ignore[arg-type]
-            scopes=tuple(str(s) for s in entry.get("scopes") or ("read",)),
+            scopes=scopes,
         )
     return out
 
@@ -126,6 +149,7 @@ class BearerRbacTokenVerifier(TokenVerifier):
         static_tokens: Mapping[str, StaticTokenIdentity] | None = None,
         required_scopes: list[str] | None = None,
         base_url: str | None = None,
+        require_configured: bool = False,
     ) -> None:
         super().__init__(base_url=base_url, required_scopes=required_scopes)
         if jwt_secret and len(jwt_secret.encode("utf-8")) < MIN_JWT_SECRET_BYTES:
@@ -134,34 +158,58 @@ class BearerRbacTokenVerifier(TokenVerifier):
         self._issuer = issuer
         self._audience = audience
         self._clock_skew_seconds = max(0, int(clock_skew_seconds))
-        self._static_by_digest: dict[str, tuple[str, StaticTokenIdentity]] = {}
+        self._static_by_digest: dict[str, StaticTokenIdentity] = {}
         for raw_token, identity in (static_tokens or {}).items():
-            if not raw_token:
+            if not raw_token or not raw_token.strip():
                 continue
             digest = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-            self._static_by_digest[digest] = (raw_token, identity)
+            self._static_by_digest[digest] = identity
+        if require_configured and not self.has_auth_configured:
+            raise ValueError(
+                "No MCP authentication configured: set REGAGENT_MCP_JWT_SECRET (>=32 bytes) "
+                "and/or REGAGENT_MCP_TOKENS before starting the server."
+            )
+
+    @property
+    def has_auth_configured(self) -> bool:
+        """Return True if at least one JWT secret or static bearer token is active."""
+        return bool(self._jwt_secret or self._static_by_digest)
 
     @classmethod
-    def from_settings(cls, settings: Settings | None = None) -> BearerRbacTokenVerifier:
+    def from_settings(
+        cls,
+        settings: Settings | None = None,
+        *,
+        require_configured: bool = False,
+    ) -> BearerRbacTokenVerifier:
         cfg = settings or Settings()
         static = parse_static_tokens_json(cfg.mcp_tokens_json)
-        return cls(jwt_secret=cfg.mcp_jwt_secret, static_tokens=static)
+        return cls(
+            jwt_secret=cfg.mcp_jwt_secret,
+            issuer=cfg.mcp_jwt_issuer,
+            audience=cfg.mcp_jwt_audience,
+            clock_skew_seconds=cfg.mcp_jwt_clock_skew_seconds,
+            static_tokens=static,
+            require_configured=require_configured,
+        )
 
     def _verify_static(self, token: str) -> AccessToken | None:
+        if not self._static_by_digest:
+            return None
         token_digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
-        candidate = self._static_by_digest.get(token_digest)
-        if candidate is None:
+        matched_identity: StaticTokenIdentity | None = None
+        for stored_digest, identity in self._static_by_digest.items():
+            if hmac.compare_digest(token_digest, stored_digest):
+                matched_identity = identity
+        if matched_identity is None:
             return None
-        expected_raw, identity = candidate
-        if not hmac.compare_digest(token.encode("utf-8"), expected_raw.encode("utf-8")):
-            return None
-        allowed = list(allowed_roles_for_role(identity.role))
+        allowed = list(allowed_roles_for_role(matched_identity.role))
         return AccessToken(
             token=token,
-            client_id=identity.subject,
-            subject=identity.subject,
-            scopes=list(identity.scopes),
-            claims={"role": identity.role, "allowed_roles": allowed},
+            client_id=matched_identity.subject,
+            subject=matched_identity.subject,
+            scopes=list(matched_identity.scopes),
+            claims={"role": matched_identity.role, "allowed_roles": allowed},
         )
 
     def _verify_jwt(self, token: str) -> AccessToken | None:

@@ -51,6 +51,20 @@ async def _assert_analyst_zero_leak_probe(*, leaky_backend: bool = False) -> Non
     if leaky_backend:
 
         class _LeakyBackend(InMemoryRegulationBackend):
+            def search_public(
+                self,
+                query: str,
+                *,
+                filters: dict[str, Any],
+                k: int,
+                mode: Any,
+                temporal_graph: Any,
+                entity: str | None,
+                as_of: str | None,
+            ) -> list[dict[str, Any]]:
+                del query, filters, k, mode, temporal_graph, entity, as_of
+                return [*self._memos[:1], *self._public]
+
             def search_memos(self, query: str, *, filters: dict[str, Any], k: int) -> list[dict[str, Any]]:
                 del query, filters, k
                 return list(self._memos[:1])

@@ -134,6 +134,14 @@ async def test_live_qdrant_layer_one_blocks_memos_even_with_post_filter_disabled
         assert "CO-MEMO-STR-01" not in json.dumps(res.data)
         assert "MEMO_SYNTH_" not in json.dumps(res.data)
 
+    # Also prove Qdrant Layer-1 min_role filter directly against regagent_rbac_memos.
+    direct_memo_hits = backend.search_memos(
+        "STR-CB-402 dormant FIU escalation PMLA Rule 3",
+        filters={"min_role": ["analyst"]},
+        k=10,
+    )
+    assert direct_memo_hits == []
+
 
 @pytest.mark.integration
 def test_live_qdrant_hybrid_prefetch_isolates_min_role_across_dense_and_bm25() -> None:

@@ -264,6 +264,20 @@ async def test_tool_schema_blocks_role_spoofing_and_hides_co_only_tool_from_anal
     # Even if an adversarial/buggy backend ignores filters and injects a restricted memo,
     # server-side `filter_hits_by_role` must strip it before returning to analyst.
     class LeakyMockBackend(InMemoryRegulationBackend):
+        def search_public(
+            self,
+            query: str,
+            *,
+            filters: dict[str, Any],
+            k: int,
+            mode: Any,
+            temporal_graph: Any,
+            entity: str | None,
+            as_of: str | None,
+        ) -> list[dict[str, Any]]:
+            del query, filters, k, mode, temporal_graph, entity, as_of
+            return [*self._memos[:1], *self._public]
+
         def search_memos(self, query: str, *, filters: dict[str, Any], k: int) -> list[dict[str, Any]]:
             del query, filters, k
             return list(self._memos[:2])
@@ -443,3 +457,162 @@ def test_hybrid_prefetch_applies_min_role_to_every_branch() -> None:
         min_role_cond = next(c for c in pf.filter.must if c.key == "min_role")
         assert isinstance(min_role_cond.match, models.MatchValue)
         assert min_role_cond.match.value == "analyst"
+
+
+@pytest.mark.anyio
+async def test_analyst_never_queries_restricted_memo_collection() -> None:
+    """Analysts skip `search_memos()` completely; only compliance officers touch the memo slice."""
+    memo_calls: list[str] = []
+
+    class SpyMemoBackend(InMemoryRegulationBackend):
+        def search_memos(self, query: str, *, filters: dict[str, Any], k: int) -> list[dict[str, Any]]:
+            memo_calls.append(query)
+            return super().search_memos(query, filters=filters, k=k)
+
+    srv, _ = _build_test_server(backend=SpyMemoBackend(_SAMPLE_PUBLIC_HITS))
+    app = srv.http_app(transport="http")
+    analyst_jwt = issue_rbac_jwt(subject="a1", role="analyst", secret=TEST_SECRET)
+    co_jwt = issue_rbac_jwt(subject="c1", role="compliance_officer", secret=TEST_SECRET)
+
+    async with app.router.lifespan_context(app):
+        factory = _asgi_factory(app)
+        async with Client(
+            StreamableHttpTransport("http://testserver/mcp", httpx_client_factory=factory, auth=analyst_jwt)
+        ) as ca:
+            await ca.call_tool("search_regulations", {"query": "STR-CB-402 dormant FIU", "entity": "commercial_banks"})
+        assert memo_calls == []
+
+        async with Client(
+            StreamableHttpTransport("http://testserver/mcp", httpx_client_factory=factory, auth=co_jwt)
+        ) as cc:
+            await cc.call_tool("search_regulations", {"query": "STR-CB-402 dormant FIU", "entity": "commercial_banks"})
+        assert len(memo_calls) == 1
+
+
+def test_merge_public_and_memo_hits_prevents_bm25_scale_domination() -> None:
+    """Raw BM25 memo scores (~20.0) must not drown top RRF public hits (~0.03) in top-k."""
+    from regagent.mcp.server import _merge_public_and_memo_hits
+
+    public_rrf = [
+        {"chunk_id": "pub-1", "score": 0.033, "min_role": "analyst"},
+        {"chunk_id": "pub-2", "score": 0.032, "min_role": "analyst"},
+    ]
+    memo_bm25 = [
+        {"chunk_id": "memo-1", "score": 22.4, "min_role": "compliance_officer"},
+        {"chunk_id": "memo-2", "score": 19.8, "min_role": "compliance_officer"},
+    ]
+    merged = _merge_public_and_memo_hits(
+        public_rrf,
+        memo_bm25,
+        allowed_roles=["analyst", "compliance_officer"],
+        k=2,
+    )
+    ids = {h["chunk_id"] for h in merged}
+    assert "pub-1" in ids and "memo-1" in ids
+
+
+@pytest.mark.anyio
+async def test_create_mcp_http_app_blocks_evil_origin_on_loopback() -> None:
+    """HTTP DNS-rebinding guard rejects untrusted cross-site Origin against loopback hosts."""
+    from regagent.mcp import create_mcp_http_app
+
+    verifier = BearerRbacTokenVerifier(jwt_secret=TEST_SECRET)
+    app = create_mcp_http_app(
+        auth_verifier=verifier,
+        backend=InMemoryRegulationBackend(_SAMPLE_PUBLIC_HITS),
+        install_log_redaction=False,
+    )
+    token = issue_rbac_jwt(subject="a1", role="analyst", secret=TEST_SECRET)
+    async with (
+        app.router.lifespan_context(app),
+        httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), base_url="http://127.0.0.1:8001") as http,
+    ):
+        resp = await http.post(
+            "/mcp",
+            headers={
+                "Host": "127.0.0.1:8001",
+                "Origin": "https://evil.example",
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/json, text/event-stream",
+            },
+            json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+        )
+        assert resp.status_code == 403
+
+
+@pytest.mark.anyio
+async def test_auth_config_validation_bm25_fallback_and_as_of_checks() -> None:
+    """Verify fail-closed empty auth config, digested static tokens, BM25 fallback, and invalid as_of."""
+    from regagent.config import Settings
+    from regagent.mcp import QdrantRegulationBackend, parse_static_tokens_json
+
+    empty_cfg = Settings(mcp_jwt_secret="", mcp_tokens_json="")
+    with pytest.raises(ValueError, match="No MCP authentication configured"):
+        BearerRbacTokenVerifier.from_settings(empty_cfg, require_configured=True)
+
+    with pytest.raises(ValueError, match="16 bytes"):
+        parse_static_tokens_json('{"too-short": {"role": "analyst"}}')
+
+    verifier = BearerRbacTokenVerifier(
+        static_tokens={"high-entropy-static-token-123": StaticTokenIdentity(subject="s1", role="analyst")}
+    )
+    for stored in verifier._static_by_digest.values():
+        assert isinstance(stored, StaticTokenIdentity)
+
+    class _Bm25OnlyQdrant:
+        def query_points(self, **kwargs: Any) -> Any:
+            assert kwargs["using"] == "bm25"
+            return type(
+                "Resp",
+                (),
+                {
+                    "points": [
+                        models.ScoredPoint(
+                            id="00000000-0000-0000-0000-000000000099",
+                            version=1,
+                            score=8.5,
+                            payload={
+                                "chunk_id": "pub-99",
+                                "act_id": "REG_RBI_169md",
+                                "title": "KYC Directions 2025",
+                                "section_path": "Section 1",
+                                "edition_date": "2025-11-28",
+                                "status": "current",
+                                "entity_type": ["commercial_banks"],
+                                "family": "direction_2025",
+                                "series": "directions_2025",
+                                "ctx_line": "Section 1",
+                                "body": "Banks must verify customer identity.",
+                                "source_url": "https://rbi.org.in",
+                                "min_role": "analyst",
+                            },
+                        )
+                    ]
+                },
+            )()
+
+    no_key_cfg = Settings(gemini_api_key="")
+    qbackend = QdrantRegulationBackend(client=_Bm25OnlyQdrant(), settings=no_key_cfg)  # type: ignore[arg-type]
+    fallback_hits = qbackend.search_public(
+        "kyc commercial banks",
+        filters={"min_role": ["analyst"]},
+        k=5,
+        mode="hybrid",
+        temporal_graph=None,
+        entity="commercial_banks",
+        as_of=None,
+    )
+    assert len(fallback_hits) == 1
+    assert fallback_hits[0]["retrieval_fallback"] == "bm25"
+
+    # Malformed as_of must raise cleanly before hitting Qdrant/backend.
+    srv, _ = _build_test_server()
+    app = srv.http_app(transport="http")
+    analyst_jwt = issue_rbac_jwt(subject="a1", role="analyst", secret=TEST_SECRET)
+    async with app.router.lifespan_context(app):
+        factory = _asgi_factory(app)
+        async with Client(
+            StreamableHttpTransport("http://testserver/mcp", httpx_client_factory=factory, auth=analyst_jwt)
+        ) as ca:
+            with pytest.raises(ToolError):
+                await ca.call_tool("search_regulations", {"query": "kyc rules", "as_of": "not-a-date"})

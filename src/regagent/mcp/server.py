@@ -5,9 +5,10 @@ import logging
 import re
 from collections.abc import Sequence
 from datetime import date
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from fastmcp import FastMCP
+from google.genai import errors as genai_errors
 from qdrant_client import QdrantClient
 
 from regagent.config import Settings
@@ -15,6 +16,7 @@ from regagent.guardrails import (
     PiiGuard,
     SafeSinkDispatcher,
     SanitizedSinkError,
+    install_handler_log_redaction,
     sanitize_error_message,
 )
 from regagent.ingest.embed import EmbedClient
@@ -29,7 +31,9 @@ from regagent.retrieval.extract import extract_query_filters
 from regagent.retrieval.hybrid import SearchMode, build_filter
 from regagent.retrieval.hybrid import search as hybrid_search
 from regagent.temporal.check import TemporalCheckResult, check_temporal
-from regagent.temporal.graph import TemporalGraph
+from regagent.temporal.graph import TemporalGraph, parse_as_of
+
+_mcp_logger = logging.getLogger("regagent.mcp")
 
 
 class RegulationBackend(Protocol):
@@ -186,7 +190,10 @@ class QdrantRegulationBackend:
         precomputed_query_vectors: dict[str, list[float]] | None = None,
     ) -> None:
         self._settings = settings or Settings()
-        self._client = client or QdrantClient(url=self._settings.qdrant_url)
+        self._client = client or QdrantClient(
+            url=self._settings.qdrant_url,
+            timeout=self._settings.qdrant_timeout_seconds,
+        )
         self._embed_client = embed_client
         self._precomputed = precomputed_query_vectors
 
@@ -201,19 +208,42 @@ class QdrantRegulationBackend:
         entity: str | None,
         as_of: str | None,
     ) -> list[dict[str, Any]]:
-        return hybrid_search(
-            query,
-            mode=mode,
-            filters=filters,
-            k=k,
-            client=self._client,
-            embed_client=self._embed_client,
-            precomputed_query_vectors=self._precomputed,
-            settings=self._settings,
-            temporal_graph=temporal_graph,
-            entity=entity,
-            as_of=as_of,
-        )
+        try:
+            return hybrid_search(
+                query,
+                mode=mode,
+                filters=filters,
+                k=k,
+                client=self._client,
+                embed_client=self._embed_client,
+                precomputed_query_vectors=self._precomputed,
+                settings=self._settings,
+                temporal_graph=temporal_graph,
+                entity=entity,
+                as_of=as_of,
+            )
+        except (ValueError, genai_errors.APIError) as exc:
+            if mode == "bm25":
+                raise
+            _mcp_logger.warning(
+                "Dense/hybrid retrieval mode=%s unavailable (%s); falling back to filtered BM25.",
+                mode,
+                type(exc).__name__,
+            )
+            hits = hybrid_search(
+                query,
+                mode="bm25",
+                filters=filters,
+                k=k,
+                client=self._client,
+                settings=self._settings,
+                temporal_graph=temporal_graph,
+                entity=entity,
+                as_of=as_of,
+            )
+            for item in hits:
+                item["retrieval_fallback"] = "bm25"
+            return hits
 
     def search_memos(
         self,
@@ -310,18 +340,33 @@ def _merge_public_and_memo_hits(
     allowed_roles: Sequence[str],
     k: int,
 ) -> list[dict[str, Any]]:
+    public_sorted = sorted(public_hits, key=lambda r: -float(r.get("score") or 0.0))
+    memo_sorted = sorted(memo_hits, key=lambda r: -float(r.get("score") or 0.0))
+
     combined: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
-    for item in (*public_hits, *memo_hits):
-        cid = str(item.get("chunk_id") or "")
-        if cid and cid in seen_ids:
-            continue
-        if cid:
-            seen_ids.add(cid)
-        combined.append(dict(item))
+    use_rrf = bool(memo_sorted)
+    for stream in (public_sorted, memo_sorted):
+        for idx, item in enumerate(stream):
+            cid = str(item.get("chunk_id") or "")
+            if cid and cid in seen_ids:
+                continue
+            if cid:
+                seen_ids.add(cid)
+            copied = dict(item)
+            raw_score = float(copied.get("score") or 0.0)
+            copied["_merge_rank_score"] = (1.0 / (60.0 + idx + 1)) if use_rrf else raw_score
+            combined.append(copied)
+
     # Belt-and-suspenders post-filter enforcing server-side role clearance.
     role_checked = filter_hits_by_role(combined, allowed_roles)
-    role_checked.sort(key=lambda r: -float(r.get("score") or 0.0))
+    # Use per-stream reciprocal-rank fusion when memos are merged so raw BM25 IDF scores
+    # never crowd out lower-scale RRF public regulation hits.
+    role_checked.sort(
+        key=lambda r: (-float(r.get("_merge_rank_score") or 0.0), -float(r.get("score") or 0.0))
+    )
+    for item in role_checked:
+        item.pop("_merge_rank_score", None)
     return role_checked[:k]
 
 
@@ -335,6 +380,7 @@ def create_mcp_server(
     settings: Settings | None = None,
     today: date | str | None = None,
     name: str = "regagent-rbac-mcp",
+    install_log_redaction: bool = True,
 ) -> FastMCP:
     """Construct a FastMCP server enforcing server-side RBAC and PII-scrubbed audit sinks."""
     cfg = settings or Settings()
@@ -342,8 +388,10 @@ def create_mcp_server(
     active_guard = guard or PiiGuard(audit_hmac_key=cfg.pii_audit_hmac_key or None)
     active_sinks = sinks or SafeSinkDispatcher(
         guard=active_guard,
-        logger=logging.getLogger("regagent.mcp"),
+        logger=_mcp_logger,
     )
+    if install_log_redaction:
+        install_handler_log_redaction(_mcp_logger, guard=active_guard, include_root_handlers=True)
     tg = graph or TemporalGraph.from_yaml(
         series_path=cfg.series_graph_path,
         slice_path=cfg.slice_config_path,
@@ -375,32 +423,53 @@ def create_mcp_server(
             raise SanitizedSinkError("PII ingress guard failed; search aborted safely.") from None
 
         extracted = extract_query_filters(safe_query)
-        eff_entity = entity or (
-            extracted.entities[0] if extracted.entities and extracted.entities[0] != "all_regulated_entities" else None
+        if entity and entity.strip():
+            target_entities = [entity.strip()] if entity.strip() != "all_regulated_entities" else []
+        else:
+            target_entities = [e for e in extracted.entities if e != "all_regulated_entities"]
+
+        eff_entity: str | None = (
+            target_entities[0]
+            if len(target_entities) == 1
+            else (",".join(target_entities) if target_entities else None)
         )
-        eff_as_of = as_of or extracted.as_of
+        raw_as_of = as_of.strip() if isinstance(as_of, str) and as_of.strip() else extracted.as_of
+        parsed_as_of = parse_as_of(raw_as_of) if raw_as_of else None
+        eff_as_of = parsed_as_of.isoformat() if parsed_as_of else None
 
         filters: dict[str, Any] = {"min_role": list(ctx.allowed_roles)}
-        if eff_entity and eff_entity != "all_regulated_entities":
-            filters["entity_type"] = [eff_entity, "all_regulated_entities"]
+        if target_entities:
+            filters["entity_type"] = [*target_entities, "all_regulated_entities"]
         elif extracted.filters and extracted.filters.get("entity_type"):
             filters["entity_type"] = extracted.filters["entity_type"]
+        if len(target_entities) > 1:
+            filters["act_id"] = sorted(
+                {
+                    aid
+                    for ent in target_entities
+                    for aid in tg.eligible_act_ids(entity=ent, as_of=parsed_as_of)
+                }
+            )
         if eff_as_of:
-            filters["edition_date_lte"] = f"{eff_as_of[:10]}T23:59:59Z"
+            filters["edition_date_lte"] = f"{eff_as_of}T23:59:59Z"
 
         top_k = max(1, min(int(k), 25))
+        backend_entity = target_entities[0] if len(target_entities) == 1 else None
         public_hits = active_backend.search_public(
             safe_query,
             filters=filters,
             k=top_k,
             mode=mode,
             temporal_graph=tg,
-            entity=eff_entity,
+            entity=backend_entity,
             as_of=eff_as_of,
         )
-        # Query synthetic memo store passing server-derived min_role regardless of caller tier;
-        # analysts get 0 memos from Qdrant AND pass through post-filter defense-in-depth.
-        memo_hits = active_backend.search_memos(safe_query, filters=filters, k=top_k)
+        # Skip querying regagent_rbac_memos completely unless caller clearance includes compliance_officer.
+        memo_hits = (
+            active_backend.search_memos(safe_query, filters=filters, k=top_k)
+            if "compliance_officer" in ctx.allowed_roles
+            else []
+        )
         merged_hits = _merge_public_and_memo_hits(
             public_hits,
             memo_hits,
@@ -412,7 +481,7 @@ def create_mcp_server(
             safe_query,
             as_of=eff_as_of,
             today=today,
-            entity=eff_entity or "all_regulated_entities",
+            entity=target_entities[0] if len(target_entities) == 1 else "all_regulated_entities",
             chunks=merged_hits,
             graph=tg,
         )
@@ -444,12 +513,18 @@ def create_mcp_server(
             for h in kept_hits
         ]
 
+        retrieval_mode = (
+            "bm25_fallback"
+            if any(h.get("retrieval_fallback") == "bm25" for h in public_hits)
+            else mode
+        )
         return {
             "caller_subject": ctx.subject,
             "caller_role": ctx.role,
             "allowed_roles": list(ctx.allowed_roles),
             "safe_query": safe_query,
             "effective_entity": eff_entity,
+            "retrieval_mode": retrieval_mode,
             "hits": kept_hits,
             "citations": citations,
             "temporal": _format_temporal_summary(temporal),
@@ -471,8 +546,9 @@ def create_mcp_server(
             active_sinks.write_ledger({"tool": "check_temporal_status", "subject": ctx.subject, "status": "blocked_guard_error", "error": err_msg})
             raise SanitizedSinkError("PII ingress guard failed; temporal check aborted safely.") from None
         extracted = extract_query_filters(safe_query)
-        eff_entity = entity or (extracted.entities[0] if extracted.entities else None)
-        eff_as_of = as_of or extracted.as_of
+        eff_entity = entity.strip() if isinstance(entity, str) and entity.strip() else (extracted.entities[0] if extracted.entities else None)
+        raw_as_of = as_of.strip() if isinstance(as_of, str) and as_of.strip() else extracted.as_of
+        eff_as_of = parse_as_of(raw_as_of).isoformat() if raw_as_of else None
 
         temporal = check_temporal(
             safe_query,
@@ -550,14 +626,29 @@ def create_mcp_server(
     return mcp
 
 
-def create_mcp_http_app(**kwargs: Any) -> Any:
-    """Create the FastMCP Streamable HTTP ASGI application."""
+def create_mcp_http_app(
+    *,
+    host_origin_protection: bool | Literal["auto"] = "auto",
+    allowed_hosts: list[str] | None = None,
+    allowed_origins: list[str] | None = None,
+    **kwargs: Any,
+) -> Any:
+    """Create the FastMCP Streamable HTTP ASGI app with DNS-rebinding (`Origin`) protection."""
     server = create_mcp_server(**kwargs)
-    return server.http_app(transport="http")
+    return server.http_app(
+        transport="http",
+        host_origin_protection=host_origin_protection,
+        allowed_hosts=allowed_hosts,
+        allowed_origins=allowed_origins,
+    )
 
 
 if __name__ == "__main__":  # pragma: no cover
     import uvicorn
 
-    app = create_mcp_http_app()
-    uvicorn.run(app, host="127.0.0.1", port=8001)
+    cfg = Settings()
+    verifier = BearerRbacTokenVerifier.from_settings(cfg, require_configured=True)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    app = create_mcp_http_app(auth_verifier=verifier, settings=cfg)
+    # Keep root/library RedactingLoggingFilter intact instead of letting uvicorn overwrite dictConfig.
+    uvicorn.run(app, host="127.0.0.1", port=8001, log_config=None)

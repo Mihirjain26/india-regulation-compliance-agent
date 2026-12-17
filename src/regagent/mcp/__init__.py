@@ -8,6 +8,7 @@ from regagent.mcp.auth import (
     allowed_roles_for_role,
     filter_hits_by_role,
     issue_rbac_jwt,
+    parse_static_tokens_json,
     resolve_caller_rbac,
 )
 from regagent.mcp.server import (
@@ -32,5 +33,6 @@ __all__ = [
     "create_mcp_server",
     "filter_hits_by_role",
     "issue_rbac_jwt",
+    "parse_static_tokens_json",
     "resolve_caller_rbac",
 ]
