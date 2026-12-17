@@ -7,7 +7,9 @@ All sanitizer failures FAIL CLOSED — raw text is never passed through on guard
 """
 from __future__ import annotations
 
+import dataclasses
 import logging
+import re
 import threading
 import traceback
 from collections.abc import Mapping, Sequence
@@ -17,8 +19,21 @@ from typing import Any, Protocol
 from regagent.guardrails.pii import PiiGuard, get_default_guard
 
 _PRESERVED_FINGERPRINT_KEYS = frozenset({"value_hmac", "value_hmacs"})
+_HEX_64_RE = re.compile(r"^[0-9a-f]{64}$")
 _FAIL_CLOSED_TOKEN = "[REDACTED:pii_guard_failure]"
+_MAX_SANITIZE_DEPTH = 64
 _LOG_FILTER_STATE = threading.local()
+_DEFAULT_LIBRARY_LOGGER_NAMES: tuple[str, ...] = (
+    "uvicorn",
+    "uvicorn.error",
+    "uvicorn.access",
+    "httpx",
+    "httpcore",
+    "google_genai",
+    "fastmcp",
+    "mcp",
+    "qdrant_client",
+)
 
 
 class LlmClient(Protocol):
@@ -62,37 +77,98 @@ def _redact_fail_closed(text: str, guard: PiiGuard) -> tuple[str, dict[str, int]
         return _FAIL_CLOSED_TOKEN, {"GUARD_FAILURE": 1}, False
 
 
+def _is_valid_hmac_digest(value: Any) -> bool:
+    if isinstance(value, str):
+        return bool(_HEX_64_RE.match(value))
+    if isinstance(value, (list, tuple)):
+        return all(isinstance(item, str) and bool(_HEX_64_RE.match(item)) for item in value)
+    return False
+
+
 def sanitize_payload(
     value: Any,
     *,
     guard: PiiGuard | None = None,
 ) -> tuple[Any, dict[str, int]]:
-    """Recursively redact strings in nested containers, failing closed on guard errors."""
+    """Recursively redact strings in nested containers, keys, bytes, and models; fails closed."""
     active_guard = guard or get_default_guard()
     totals: dict[str, int] = {}
+    active_ids: set[int] = set()
 
     def _merge(counts: dict[str, int]) -> None:
         for ent, cnt in counts.items():
             totals[ent] = totals.get(ent, 0) + cnt
 
-    def _walk(node: Any, key_name: str | None = None) -> Any:
-        if key_name in _PRESERVED_FINGERPRINT_KEYS:
+    def _walk(node: Any, key_name: str | None = None, depth: int = 0) -> Any:
+        if key_name in _PRESERVED_FINGERPRINT_KEYS and _is_valid_hmac_digest(node):
+            return node
+        if node is None or isinstance(node, (bool, int, float)):
             return node
         if isinstance(node, str):
             scrubbed, counts, _ok = _redact_fail_closed(node, active_guard)
+            _merge(counts)
+            return scrubbed
+        if isinstance(node, (bytes, bytearray)):
+            decoded = bytes(node).decode("utf-8", errors="replace")
+            scrubbed, counts, _ok = _redact_fail_closed(decoded, active_guard)
             _merge(counts)
             return scrubbed
         if isinstance(node, BaseException):
             scrubbed, counts, _ok = _redact_fail_closed(str(node), active_guard)
             _merge(counts)
             return f"{type(node).__name__}: {scrubbed}"
-        if isinstance(node, Mapping):
-            return {k: _walk(v, str(k)) for k, v in node.items()}
-        if isinstance(node, list):
-            return [_walk(item) for item in node]
-        if isinstance(node, tuple):
-            return tuple(_walk(item) for item in node)
-        return node
+
+        if depth >= _MAX_SANITIZE_DEPTH:
+            _merge({"GUARD_FAILURE": 1})
+            return _FAIL_CLOSED_TOKEN
+
+        obj_id = id(node)
+        if obj_id in active_ids:
+            _merge({"GUARD_FAILURE": 1})
+            return _FAIL_CLOSED_TOKEN
+
+        active_ids.add(obj_id)
+        try:
+            if isinstance(node, Mapping):
+                out_map: dict[Any, Any] = {}
+                for raw_k, raw_v in node.items():
+                    if raw_k is None or isinstance(raw_k, (bool, int, float)):
+                        safe_k = raw_k
+                    elif isinstance(raw_k, (str, bytes, bytearray, BaseException)):
+                        safe_k = _walk(raw_k, depth=depth + 1)
+                    else:
+                        safe_k, k_counts, _ = _redact_fail_closed(str(raw_k), active_guard)
+                        _merge(k_counts)
+                    safe_v = _walk(raw_v, str(raw_k), depth=depth + 1)
+                    out_map[safe_k] = safe_v
+                return out_map
+            if isinstance(node, list):
+                return [_walk(item, depth=depth + 1) for item in node]
+            if isinstance(node, tuple):
+                return tuple(_walk(item, depth=depth + 1) for item in node)
+            if isinstance(node, (set, frozenset)):
+                scrubbed_items = [_walk(item, depth=depth + 1) for item in node]
+                try:
+                    return set(scrubbed_items) if isinstance(node, set) else frozenset(scrubbed_items)
+                except TypeError:
+                    return scrubbed_items
+            if hasattr(node, "model_dump") and callable(node.model_dump):
+                dumped = node.model_dump()
+                return _walk(dumped, depth=depth + 1)
+            if dataclasses.is_dataclass(node) and not isinstance(node, type):
+                field_map = {f.name: getattr(node, f.name) for f in dataclasses.fields(node)}
+                return _walk(field_map, depth=depth + 1)
+
+            try:
+                raw_repr = repr(node)
+            except Exception:  # noqa: BLE001 - fail closed if __repr__ raises
+                _merge({"GUARD_FAILURE": 1})
+                return _FAIL_CLOSED_TOKEN
+            scrubbed, counts, _ok = _redact_fail_closed(raw_repr, active_guard)
+            _merge(counts)
+            return scrubbed
+        finally:
+            active_ids.discard(obj_id)
 
     return _walk(value), dict(sorted(totals.items()))
 
@@ -119,13 +195,13 @@ def sanitize_error_message(
 
 
 def _scrub_record_arg(arg: Any, guard: PiiGuard) -> Any:
+    if arg is None or isinstance(arg, (bool, int, float)):
+        return arg
     if isinstance(arg, str):
         scrubbed, _c, _ok = _redact_fail_closed(arg, guard)
         return scrubbed
-    if isinstance(arg, (Mapping, list, tuple, BaseException)):
-        scrubbed, _c = sanitize_payload(arg, guard=guard)
-        return scrubbed
-    return arg
+    scrubbed, _c = sanitize_payload(arg, guard=guard)
+    return scrubbed
 
 
 class RedactingLoggingFilter(logging.Filter):
@@ -199,13 +275,18 @@ def install_handler_log_redaction(
     *,
     guard: PiiGuard | None = None,
     include_root_handlers: bool = True,
+    include_library_handlers: bool | None = None,
 ) -> RedactingLoggingFilter:
-    """Attach `RedactingLoggingFilter` to handlers (capturing third-party propagated logs)."""
+    """Attach `RedactingLoggingFilter` to root, target, and non-propagating library handlers."""
     filt = RedactingLoggingFilter(guard=guard)
     seen_handlers: set[int] = set()
     loggers: list[logging.Logger] = []
     if include_root_handlers:
         loggers.append(logging.getLogger())
+    attach_libs = include_root_handlers if include_library_handlers is None else include_library_handlers
+    if attach_libs:
+        for lib_name in _DEFAULT_LIBRARY_LOGGER_NAMES:
+            loggers.append(logging.getLogger(lib_name))
     if target_logger is not None:
         loggers.append(target_logger)
 
@@ -251,21 +332,36 @@ class SafeSinkDispatcher:
         *,
         roles: Sequence[str] | None = None,
     ) -> tuple[str, dict[str, Any]]:
-        """Redact single-turn or multi-turn input prior to downstream sinks."""
-        if isinstance(prompt_or_turns, str):
-            res = self.guard.redact(prompt_or_turns)
-            return res.redacted_text, res.to_audit_dict()
+        """Redact single-turn or multi-turn input prior to downstream sinks; fails closed on error."""
+        try:
+            if isinstance(prompt_or_turns, str):
+                res = self.guard.redact(prompt_or_turns)
+                return res.redacted_text, res.to_audit_dict()
 
-        conv = self.guard.redact_conversation(list(prompt_or_turns), roles=roles)
-        joined = "\n".join(conv.redacted_turns)
-        post = self.guard.redact(joined)
-        audit = conv.to_audit_dict()
-        audit["counts_by_entity"] = _merge_count_dicts(
-            audit.get("counts_by_entity", {}), post.counts_by_entity
-        )
-        audit["entity_types"] = sorted(audit["counts_by_entity"])
-        audit["has_pii"] = bool(audit["counts_by_entity"])
-        return post.redacted_text, audit
+            conv = self.guard.redact_conversation(list(prompt_or_turns), roles=roles)
+            joined = "\n".join(conv.redacted_turns)
+            post = self.guard.redact(joined)
+            audit = conv.to_audit_dict()
+            audit["counts_by_entity"] = _merge_count_dicts(
+                audit.get("counts_by_entity", {}), post.counts_by_entity
+            )
+            audit["entity_types"] = sorted(audit["counts_by_entity"])
+            audit["has_pii"] = bool(audit["counts_by_entity"])
+            return post.redacted_text, audit
+        except SanitizedSinkError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - fail closed if called directly outside call_llm()
+            safe_err = sanitize_error_message(exc, guard=self.guard)
+            self.write_trace(
+                "redact_input_guard_blocked",
+                {"status": "blocked_guard_error", "error": safe_err},
+            )
+            self.write_ledger(
+                {"status": "blocked_guard_error", "error": safe_err},
+            )
+            if self.logger is not None:
+                self.logger.error("Direct redact_input failed closed: %s", safe_err)
+            raise SanitizedSinkError("PII ingress guard failed; input aborted safely.") from None
 
     def write_trace(self, span_name: str, payload: dict[str, Any]) -> dict[str, Any]:
         """Sanitize and record an observability span without raw PII (fail-closed)."""

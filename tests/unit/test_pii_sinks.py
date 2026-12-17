@@ -301,7 +301,7 @@ def test_sinks_and_logging_filter_fail_closed_when_guard_raises() -> None:
         {"msg": "Aadhaar 3675-9834-6016", "nested": ["PAN ABCPE1234F"]},
         guard=broken,  # type: ignore[arg-type]
     )
-    assert counts["GUARD_FAILURE"] == 2
+    assert counts["GUARD_FAILURE"] == 4
     err_msg = sanitize_error_message(
         RuntimeError("Raw 3675-9834-6016 and ABCPE1234F"),
         guard=broken,  # type: ignore[arg-type]
@@ -335,3 +335,79 @@ def test_sinks_and_logging_filter_fail_closed_when_guard_raises() -> None:
     )
     _assert_no_raw_secrets(combined)
     assert "[REDACTED:pii_guard_failure]" in combined
+
+
+def test_sanitize_payload_scrubs_dict_keys_sets_bytes_models_and_breaks_cycles() -> None:
+    """Nested non-string keys, sets, bytes, Pydantic/dataclasses, and cycles must never leak or crash."""
+    from regagent.schemas import Chunk
+
+    guard = PiiGuard()
+    valid_hmac = "a" * 64
+    sample_chunk = Chunk(
+        chunk_id="cid-1",
+        source_chunk_id="src-1",
+        act_id="REG_RBI_169md",
+        family="direction_2025",
+        series="directions_2025",
+        entity_type=["commercial_banks"],
+        title="KYC Directions",
+        section_path="Section 1",
+        ctx_line="Section 1",
+        body="Aadhaar 3675-9834-6016 and PAN ABCPE1234F",
+        status_source="rbi",
+        source_url="https://rbi.org.in",
+    )
+
+    circ: dict[str, Any] = {"secret": "3675-9834-6016"}
+    circ["self"] = circ
+
+    payload = {
+        "3675-9834-6016": "PAN ABCPE1234F",
+        "tag_set": {"5432-1987-6545"},
+        "raw_bytes": b"UPI rahul.verma@okicici PAN ABCPE1234F",
+        "model": sample_chunk,
+        "fake_hmac": {"value_hmac": "3675-9834-6016"},
+        "real_hmac": {"value_hmac": valid_hmac},
+        "circular": circ,
+    }
+    scrubbed, counts = sanitize_payload(payload, guard=guard)
+    serialized = json.dumps(scrubbed, default=str)
+    _assert_no_raw_secrets(serialized)
+    assert scrubbed["real_hmac"]["value_hmac"] == valid_hmac
+    assert "<IN_AADHAAR>" in serialized
+    assert "<IN_PAN>" in serialized
+    assert "[REDACTED:pii_guard_failure]" in serialized
+    assert counts["GUARD_FAILURE"] >= 1
+
+
+def test_redact_input_and_non_propagating_uvicorn_handlers_fail_closed() -> None:
+    """Direct `redact_input()` fails closed and non-propagating uvicorn logs get redacted."""
+    broken = BrokenGuard(fail_on_call=1)
+    tracer = SpyTracer()
+    ledger = SpyLedger()
+    disp = SafeSinkDispatcher(guard=broken, tracer=tracer, ledger=ledger)  # type: ignore[arg-type]
+
+    with pytest.raises(SanitizedSinkError):
+        disp.redact_input("Customer Aadhaar 3675-9834-6016 PAN ABCPE1234F")
+    _assert_no_raw_secrets(json.dumps({"traces": tracer.spans, "ledger": ledger.rows}))
+
+    uvicorn_access = logging.getLogger("uvicorn.access")
+    orig_handlers = list(uvicorn_access.handlers)
+    orig_propagate = uvicorn_access.propagate
+    orig_level = uvicorn_access.level
+    handler = MemoryLogHandler()
+    handler.setFormatter(logging.Formatter("%(levelname)s:%(name)s:%(message)s"))
+    try:
+        uvicorn_access.handlers = [handler]
+        uvicorn_access.propagate = False
+        uvicorn_access.setLevel(logging.INFO)
+        install_handler_log_redaction(guard=PiiGuard(), include_root_handlers=False, include_library_handlers=True)
+        uvicorn_access.info("POST /mcp client=%s pan=%s", "3675-9834-6016", "ABCPE1234F")
+        emitted = "\n".join(handler.formatted_lines)
+        _assert_no_raw_secrets(emitted)
+        assert "<IN_AADHAAR>" in emitted
+        assert "<IN_PAN>" in emitted
+    finally:
+        uvicorn_access.handlers = orig_handlers
+        uvicorn_access.propagate = orig_propagate
+        uvicorn_access.setLevel(orig_level)
