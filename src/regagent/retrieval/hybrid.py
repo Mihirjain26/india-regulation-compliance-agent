@@ -132,7 +132,7 @@ def search(
 ) -> list[dict[str, Any]]:
     """Run dense, BM25, or hybrid (prefetch + RRF) search against Qdrant."""
     cfg = settings or Settings()
-    qdrant = client or QdrantClient(url=cfg.qdrant_url)
+    qdrant = client or QdrantClient(url=cfg.qdrant_url, timeout=cfg.qdrant_timeout_seconds)
     target_collection = collection_name or collection_name_for(
         cfg.qdrant_collection,
         variant or cfg.embedding_text_variant,

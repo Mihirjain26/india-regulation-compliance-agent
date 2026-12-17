@@ -34,6 +34,8 @@ def test_extract_as_of_handles_dates_and_avoids_statute_title_years() -> None:
     assert extract_as_of("What applied on 2014-05-10?") == "2014-05-10"
     assert extract_as_of("What was required in June 2019?") == "2019-06-30"
     assert extract_as_of("What applies as of June 1, 2027 (post-May 2027 commencement)?") == "2027-06-01"
+    assert extract_as_of("What applies as of 2027?") == "2027-12-31"
+    assert extract_as_of("What rules were in force in 2025?") == "2025-12-31"
     # Bare title references like "DPDP Rules, 2025" or historical inception clauses ("since ...") must not override as_of.
     assert extract_as_of("Under Rule 6 of the DPDP Rules, 2025, what safeguards apply?") is None
     assert extract_as_of("Is the 2014 Master Circular still in force today?") is None

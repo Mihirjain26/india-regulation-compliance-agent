@@ -341,3 +341,16 @@ def test_search_temporal_pre_filter_includes_consolidated_by_default():
     strict_filter = mock_client.query_points.call_args.kwargs["prefetch"][0].filter
     strict_cond = next(c for c in strict_filter.must if c.key == "act_id")
     assert "REG_RBI_up50060314ra" not in strict_cond.match.any
+
+
+def test_is_retryable_gemini_error_skips_client_4xx():
+    from google.genai import errors as genai_errors
+
+    from regagent.ingest.embed import _is_retryable_gemini_error
+
+    assert _is_retryable_gemini_error(ValueError("bad key")) is False
+    assert _is_retryable_gemini_error(genai_errors.ClientError(400, {"message": "bad"})) is False
+    assert _is_retryable_gemini_error(genai_errors.ClientError(401, {"message": "unauth"})) is False
+    assert _is_retryable_gemini_error(genai_errors.ClientError(429, {"message": "quota"})) is True
+    assert _is_retryable_gemini_error(genai_errors.ServerError(503, {"message": "unavailable"})) is True
+    assert _is_retryable_gemini_error(TimeoutError("timed out")) is True

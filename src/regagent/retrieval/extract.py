@@ -209,10 +209,9 @@ def extract_as_of(query: str) -> str | None:
     m_y = _TEMPORAL_YEAR_RE.search(query)
     if m_y:
         y = int(m_y.group("year"))
-        # For bare historical years like "in 2013", pick mid-year July 1 (Master Circular issue day)
-        # only when clearly framed as point-in-time applicability rather than a 2025/2023 statute title.
-        if y < 2025:
-            return date(y, 7, 1).isoformat()
+        # For pre-2025 Master Circular years ("in 2013"), use mid-year July 1 issue date;
+        # for explicit >=2025 queries ("as of 2027"), use Dec 31 so post-Nov directions & transitions apply.
+        return date(y, 7, 1).isoformat() if y < 2025 else date(y, 12, 31).isoformat()
     return None
 
 

@@ -10,10 +10,11 @@ from typing import Any, Protocol
 
 import pandas as pd
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
 from tenacity import (
     retry,
-    retry_if_exception_type,
+    retry_if_exception,
     stop_after_attempt,
     wait_exponential_jitter,
 )
@@ -23,6 +24,13 @@ from regagent.config import Settings
 logger = logging.getLogger(__name__)
 
 _TOKEN_PATTERN = re.compile(r"[A-Za-z]+|\d|[^\w\s]")
+
+
+def _is_retryable_gemini_error(exc: BaseException) -> bool:
+    """Retry transient Gemini 408/429/5xx and network errors; fail fast on 400/401/403."""
+    if isinstance(exc, genai_errors.APIError):
+        return int(getattr(exc, "code", 0) or 0) in (408, 429, 500, 502, 503, 504)
+    return isinstance(exc, (TimeoutError, ConnectionError, OSError))
 
 
 class EmbedClient(Protocol):
@@ -50,7 +58,7 @@ class GeminiEmbedClient:
         self._client = genai.Client(api_key=api_key)
 
     @retry(
-        retry=retry_if_exception_type(Exception),
+        retry=retry_if_exception(_is_retryable_gemini_error),
         wait=wait_exponential_jitter(initial=2.0, max=60.0),
         stop=stop_after_attempt(6),
         reraise=True,

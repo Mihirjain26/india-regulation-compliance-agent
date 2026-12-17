@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     judge_model: str = ""
 
     qdrant_url: str = "http://localhost:6333"
+    qdrant_timeout_seconds: float = 10.0
     qdrant_collection: str = "regagent_kyc_v1"
     rbac_memos_collection: str = "regagent_rbac_memos"
 
@@ -62,6 +63,9 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("REGAGENT_MCP_JWT_SECRET", "MCP_JWT_SECRET"),
     )
+    mcp_jwt_issuer: str = "regagent-mcp"
+    mcp_jwt_audience: str = "regagent-mcp"
+    mcp_jwt_clock_skew_seconds: int = 0
     mcp_tokens_json: str = Field(
         default="",
         validation_alias=AliasChoices("REGAGENT_MCP_TOKENS", "MCP_TOKENS"),
