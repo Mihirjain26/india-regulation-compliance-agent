@@ -1,0 +1,211 @@
+"""RBAC-scoped tool adapters binding FastMCP backend logic for LangGraph execution."""
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date
+from typing import Any
+
+from regagent.mcp.auth import CallerRbacContext, filter_hits_by_role
+from regagent.mcp.server import RegulationBackend, _merge_public_and_memo_hits
+from regagent.retrieval.hybrid import SearchMode
+from regagent.temporal.graph import DPDP_ACT_ID, DPDP_RULES_ID, TemporalGraph
+
+
+@dataclass(frozen=True)
+class RoutedSearchOutput:
+    """Merged RBAC-safe public + memo retrieval hits plus strategy metadata."""
+
+    hits: list[dict[str, Any]]
+    public_hits: list[dict[str, Any]]
+    memo_hits: list[dict[str, Any]]
+    retrieval_mode: str
+    retrieval_strategy: str
+
+
+def _interleave_dedup(
+    primary: Sequence[dict[str, Any]],
+    secondary: Sequence[dict[str, Any]],
+    *,
+    k: int,
+) -> list[dict[str, Any]]:
+    """Round-robin interleave two hit lists by `chunk_id` so secondary hops aren't crowded out."""
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    max_len = max(len(primary), len(secondary))
+    for i in range(max_len):
+        for stream in (primary, secondary):
+            if i >= len(stream):
+                continue
+            item = dict(stream[i])
+            cid = str(item.get("chunk_id") or f"anon_{len(out)}")
+            if cid in seen:
+                continue
+            seen.add(cid)
+            out.append(item)
+            if len(out) >= k:
+                return out
+    return out
+
+
+def _prepend_secondary(
+    primary: Sequence[dict[str, Any]],
+    boost_hits: Sequence[dict[str, Any]],
+    *,
+    k: int,
+    anchor_rank: int = 1,
+) -> list[dict[str, Any]]:
+    """Insert `boost_hits` cleanly near the top of `primary` without dropping top-1 context."""
+    head = [dict(h) for h in primary[:anchor_rank]]
+    tail = [dict(h) for h in primary[anchor_rank:]]
+    ordered = [*head, *(dict(h) for h in boost_hits), *tail]
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in ordered:
+        cid = str(item.get("chunk_id") or f"anon_{len(out)}")
+        if cid in seen:
+            continue
+        seen.add(cid)
+        out.append(item)
+        if len(out) >= k:
+            break
+    return out
+
+
+_MULTIHOP_SPLIT_RE = re.compile(
+    r"(?:\band\s+(?:how|what)\s+does\s+dpdp\b|\band\s+(?:how|what)\s+under\s+dpdp\b|,?\s+while\s+)",
+    re.IGNORECASE,
+)
+
+
+def _extract_dpdp_subquery(safe_query: str) -> str:
+    """Focus the DPDP retrieval leg on the DPDP clause when queries ask dual RBI+DPDP questions."""
+    parts = _MULTIHOP_SPLIT_RE.split(safe_query, maxsplit=1)
+    if len(parts) == 2 and parts[1].strip():
+        return f"DPDP {parts[1].strip()}"
+    return safe_query
+
+
+def run_routed_retrieval(
+    *,
+    backend: RegulationBackend,
+    temporal_graph: TemporalGraph,
+    caller_ctx: CallerRbacContext,
+    safe_query: str,
+    entities: Sequence[str],
+    as_of: str | None,
+    k: int,
+    mode: SearchMode,
+    multihop_dpdp: bool,
+    repeal_boost: bool,
+) -> RoutedSearchOutput:
+    """Execute server-RBAC retrieval with multi-hop DPDP splitting and repeal-clause boosting."""
+    top_k = max(1, min(int(k), 25))
+    target_entities = [e for e in entities if e != "all_regulated_entities"]
+    backend_entity = target_entities[0] if len(target_entities) == 1 else None
+
+    base_filters: dict[str, Any] = {"min_role": list(caller_ctx.allowed_roles)}
+    if target_entities:
+        base_filters["entity_type"] = [*target_entities, "all_regulated_entities"]
+    if len(target_entities) > 1:
+        base_filters["act_id"] = sorted(
+            {
+                aid
+                for ent in target_entities
+                for aid in temporal_graph.eligible_act_ids(entity=ent, as_of=as_of)
+            }
+        )
+    if as_of:
+        base_filters["edition_date_lte"] = f"{as_of}T23:59:59Z"
+
+    strategy = "single_hop"
+    if multihop_dpdp and target_entities:
+        # Split KYC entity leg vs DPDP statute leg so dense RBI section clusters never bury DPDP clauses.
+        rbi_filters = {**base_filters, "entity_type": list(target_entities)}
+        dpdp_filters: dict[str, Any] = {
+            "min_role": list(caller_ctx.allowed_roles),
+            "act_id": [DPDP_ACT_ID, DPDP_RULES_ID],
+        }
+        if as_of:
+            dpdp_filters["edition_date_lte"] = f"{as_of}T23:59:59Z"
+
+        rbi_hits = backend.search_public(
+            safe_query,
+            filters=rbi_filters,
+            k=max(4, top_k),
+            mode=mode,
+            temporal_graph=temporal_graph,
+            entity=backend_entity,
+            as_of=as_of,
+        )
+        dpdp_subquery = _extract_dpdp_subquery(safe_query)
+        dpdp_hits = backend.search_public(
+            dpdp_subquery,
+            filters=dpdp_filters,
+            k=max(4, (top_k + 1) // 2),
+            mode=mode,
+            temporal_graph=temporal_graph,
+            entity=None,
+            as_of=as_of,
+        )
+        public_hits = _interleave_dedup(rbi_hits, dpdp_hits, k=top_k)
+        strategy = "multihop_kyc_dpdp"
+    else:
+        public_hits = backend.search_public(
+            safe_query,
+            filters=base_filters,
+            k=top_k,
+            mode=mode,
+            temporal_graph=temporal_graph,
+            entity=backend_entity,
+            as_of=as_of,
+        )
+        if repeal_boost:
+            check_date: date | str | None = as_of
+            active_ed = (
+                temporal_graph.current_edition(backend_entity, check_date)
+                if backend_entity
+                else None
+            )
+            repeal_filters = dict(base_filters)
+            if active_ed is not None:
+                repeal_filters["act_id"] = [active_ed.act_id]
+            repeal_hits = backend.search_public(
+                "Repeal and saving stand repealed earlier existing KYC instructions circulars",
+                filters=repeal_filters,
+                k=3,
+                mode=mode,
+                temporal_graph=temporal_graph,
+                entity=backend_entity,
+                as_of=as_of,
+            )
+            if repeal_hits:
+                public_hits = _prepend_secondary(public_hits, repeal_hits, k=top_k, anchor_rank=1)
+                strategy = "repeal_boost"
+
+    # Analysts never query regagent_rbac_memos at all.
+    memo_hits = (
+        backend.search_memos(safe_query, filters=base_filters, k=top_k)
+        if "compliance_officer" in caller_ctx.allowed_roles
+        else []
+    )
+    merged = _merge_public_and_memo_hits(
+        public_hits,
+        memo_hits,
+        allowed_roles=caller_ctx.allowed_roles,
+        k=top_k,
+    )
+    merged = filter_hits_by_role(merged, caller_ctx.allowed_roles)
+    eff_mode = (
+        "bm25_fallback"
+        if any(h.get("retrieval_fallback") == "bm25" for h in public_hits)
+        else mode
+    )
+    return RoutedSearchOutput(
+        hits=merged,
+        public_hits=list(public_hits),
+        memo_hits=list(memo_hits),
+        retrieval_mode=eff_mode,
+        retrieval_strategy=strategy,
+    )
