@@ -103,7 +103,7 @@ def index_chunks(
         else:
             qwen3_by_id = {str(r.chunk_id): list(r.embedding) for r in qdf.itertuples(index=False)}
 
-    qdrant = client or QdrantClient(url=cfg.qdrant_url)
+    qdrant = client or QdrantClient(url=cfg.qdrant_url, timeout=cfg.qdrant_timeout_seconds)
     col_name = collection_name_for(cfg.qdrant_collection, active_variant)
     ensure_collection(
         qdrant,

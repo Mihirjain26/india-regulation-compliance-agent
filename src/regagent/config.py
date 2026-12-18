@@ -42,7 +42,8 @@ class Settings(BaseSettings):
     qwen3_embedding_dimensions: int = 1024
 
     llm_provider: str = "gemini"
-    llm_model: str = "gemini-2.5-flash"
+    llm_model: str = "gemini-3.5-flash-lite"
+    llm_timeout_seconds: float = 30.0
     judge_provider: str = "groq"
     judge_model: str = ""
 
@@ -51,9 +52,20 @@ class Settings(BaseSettings):
     qdrant_collection: str = "regagent_kyc_v1"
     rbac_memos_collection: str = "regagent_rbac_memos"
 
+    postgres_dsn: str = Field(
+        default="",
+        validation_alias=AliasChoices("REGAGENT_POSTGRES_DSN", "POSTGRES_DSN"),
+    )
+    api_host: str = "127.0.0.1"
+    api_port: int = 8000
+
     gemini_api_key: str = Field(
         default="",
         validation_alias=AliasChoices("REGAGENT_GEMINI_API_KEY", "GEMINI_API_KEY"),
+    )
+    groq_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("REGAGENT_GROQ_API_KEY", "GROQ_API_KEY"),
     )
     pii_audit_hmac_key: str = Field(
         default="",
