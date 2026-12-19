@@ -328,9 +328,9 @@ def check_temporal(
         flags.append("stale_source")
         flags.append("superseded")
 
-    repeal_context = bool(_REPEAL_QUERY_PAT.search(query)) or any(
-        _REPEAL_SECTION_TEXT_PAT.search(str(hit.get("body") or "")) for hit in kept_hits
-    )
+    # Only flag `superseded` from repeal wording when the *query* asks about repeal/validity,
+    # not merely because an in-force 2025 Direction contains its own Repeal and Saving section.
+    repeal_context = bool(_REPEAL_QUERY_PAT.search(query))
     if repeal_context and "superseded" not in flags:
         flags.append("superseded")
 
