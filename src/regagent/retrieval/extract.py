@@ -152,7 +152,7 @@ _TEMPORAL_MDY_RE = re.compile(
     re.IGNORECASE,
 )
 _TEMPORAL_MY_RE = re.compile(
-    rf"\b(?:as\s+of|as\s+on|in|during|in\s+force\s+(?:in|during)|post[- ]?)\s*"
+    rf"\b(?:as\s+of|as\s+on|by|in|during|in\s+force\s+(?:in|during)|post[- ]?)\s*"
     rf"(?P<month>{_MONTH_ALT}),?\s+(?P<year>(?:19|20)\d{{2}})\b",
     re.IGNORECASE,
 )
