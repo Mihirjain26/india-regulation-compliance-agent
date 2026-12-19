@@ -18,6 +18,7 @@ _OUT_OF_SCOPE_DOMAIN_PAT = re.compile(
     r"|upi\s+transaction\s+limit|rtgs\s+settlement\s+window|neft\s+batch"
     r"|basel\s+iii|capital\s+adequacy\s+ratio|crar|slr|crr\b"
     r"|virtual\s+digital\s+asset|cryptocurrency"
+    r"|sebi\b|irdai\b|cgst\b|gst\s+rules|companies\s+act"
     r")\b",
     re.IGNORECASE,
 )

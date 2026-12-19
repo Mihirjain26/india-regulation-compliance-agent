@@ -76,7 +76,7 @@ _CLARIFY_DIVERGENT_CAP_RE = re.compile(
 )
 # Bare retail "bank" phrasing (`tmp_04`, `tmp_05`, `kd_06`) excluding technical terms ("respondent bank", "shell bank", etc.).
 _GENERIC_BANK_RE = re.compile(
-    r"(?<!respondent\s)(?<!correspondent\s)(?<!shell\s)(?<!central\s)\b(?:retail\s+bank|banks?|bank\s+customer)\b",
+    r"(?<!respondent\s)(?<!correspondent\s)(?<!shell\s)(?<!central\s)(?<!co-operative\s)(?<!cooperative\s)\b(?:retail\s+bank|banks?|bank\s+customer)\b",
     re.IGNORECASE,
 )
 _ENTITY_SCOPED_HINT_RE = re.compile(
