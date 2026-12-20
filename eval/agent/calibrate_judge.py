@@ -217,7 +217,7 @@ def compute_calibration_report(
             qid = row["id"].strip()
             if qid not in scores:
                 continue
-            g_faith = int(round(float(scores[qid]["faithfulness"])))
+            g_faith = round(float(scores[qid]["faithfulness"]))
             g_bin = 1 if g_faith >= 4 else 0
 
             h_ord_raw = (row.get("human_faithfulness_1_to_5") or "").strip()
