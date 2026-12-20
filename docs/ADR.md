@@ -1,8 +1,8 @@
 # Architecture Decision Records (ADRs)
 
-> Architecture Decision Records for `regagent` covering all implemented subsystems across **Phases 1–5** (`2026-12-18`: Corpus Forensics, Ingestion & Chunking, Qdrant Store & Embeddings, Pre-Filtering & Hybrid Retrieval, Deterministic Temporal & Commencement Engine, Presidio India PII Guard & Fail-Closed Zero-Leak Sinks, FastMCP RBAC Server & Mutation Tests, Stateful LangGraph Agent & Quote Verifier, FastAPI & PostgreSQL 17 Persistence, Evaluation Harness, and Evidence Reporting). Each record documents **what was chosen**, **why**, **which alternatives were considered**, and **why those alternatives were rejected** — grounded in current source code, `288` passing offline `pytest` unit tests (`17` modules) + `7` live Docker Qdrant & PostgreSQL integration tests (`3` modules = `295 passed`), and measured benchmarks (`eval/results/ablation_dev.md`, `eval/results/ablation_dev_temporal.md`, `docs/pii_guard_eval.md`).
+> Architecture Decision Records for `regagent` covering all implemented subsystems across **Phases 1–6** (`2026-12-20`: Corpus Forensics, Ingestion & Chunking, Qdrant Store & Embeddings, Pre-Filtering & Hybrid Retrieval, Deterministic Temporal & Commencement Engine, Presidio India PII Guard & Fail-Closed Zero-Leak Sinks, FastMCP RBAC Server & Mutation Tests, Stateful LangGraph Agent & Quote Verifier, FastAPI Web UI & PostgreSQL 17 Persistence, GitHub Actions CI, Evaluation Harness & Frozen Held-Out Evaluation, and Evidence Reporting). Each record documents **what was chosen**, **why**, **which alternatives were considered**, and **why those alternatives were rejected** — grounded in current source code, `291` passing offline `pytest` unit tests (`18` modules) + `7` live Docker Qdrant & PostgreSQL integration tests (`3` modules), and measured benchmarks (`eval/results/ablation_dev.md`, `eval/results/ablation_dev_temporal.md`, `eval/results/agent_eval_heldout_gemini_frozen.md`, `docs/pii_guard_eval.md`).
 >
-> *(Remaining targets — Phase 6 Cross-Provider DeepEval Judge, CI, Cloud Deployment & final `heldout` run — are listed in §7 as upcoming milestones.)*
+> *(Deferred `v1.1` items — calibrating the Groq `openai/gpt-oss-120b` judge via Cohen's kappa on the `39`-row blind `dev` CSV, replacing static out-of-scope regexes with a classifier/threshold, and scoping `not_yet_effective` to cited DPDP chunks — are tracked in `docs/failure_modes.md` `FM-23`.)*
 
 ---
 
@@ -257,7 +257,9 @@
 
 ---
 
-## 7. Remaining Planned Milestones (Not Yet Implemented)
+## 7. Deferred Future Work (`v1.1` Candidates)
 
-> Documented in `README.md` as **upcoming Phase 6 milestones** after Phases 1–5 (`288` offline unit tests + `7` live Docker Qdrant/Postgres integration tests = `295 passed`):
-- **Cross-Provider LLM Judge (`Phase 6`, `config.py: judge_provider = "groq"`):** Pair a distinct E2E DeepEval judge provider (`groq`) against live generator (`gemini-3.5-flash-lite`) alongside deterministic `answer_facts` / exact-quote substring verification, GitHub Actions CI, cloud deployment, and the single untouched final evaluation run over the locked `22`-query `heldout` split.
+> Phases 1–6 are complete (`291` offline unit tests across `18` modules + `7` live Docker Qdrant/Postgres integration tests; frozen `heldout` run recorded at tag `pre-heldout` / `f3e4762`):
+- **Groq Judge Calibration:** Hand-label the `39`-row blind `dev` CSV (`eval/results/judge_calibration_dev.csv`, gitignored) and run `eval.agent.calibrate_judge --compute-kappa` before enabling `--judge groq` (`openai/gpt-oss-120b`).
+- **Generalizable Out-of-Scope & DPDP Flagging:** Replace static regulator regexes in `verify.py` with a retrieval-score threshold or small classifier, and scope `not_yet_effective` strictly to cited/relevant DPDP provisions (`FM-23`).
+- **Optional Hosting / Observability:** Cloud deployment profile and live Langfuse `TraceSink` adapter.
