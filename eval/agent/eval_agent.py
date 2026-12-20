@@ -44,7 +44,7 @@ from regagent.schemas import FlagType, GoldenQuery
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_GOLDEN_PATH = REPO_ROOT / "eval" / "golden" / "golden_v1.jsonl"
 RESULTS_DIR = REPO_ROOT / "eval" / "results"
-DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 ALL_FLAG_TYPES: tuple[FlagType, ...] = (

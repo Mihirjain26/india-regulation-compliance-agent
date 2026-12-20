@@ -1,0 +1,285 @@
+{
+  "timestamp_utc": "2026-12-19T15:38:23.482754+00:00",
+  "split": "dev",
+  "generator_model": "gemini-3.5-flash-lite",
+  "judge_provider": "groq",
+  "judge_model": "openai/gpt-oss-120b",
+  "n_candidates": 39,
+  "n_errors": 0,
+  "errors": [],
+  "scores": {
+    "dl_01": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly states the \u20b950,000 cap and the exemption for government-related deposits, matching the verified quotes, and directly answers the asked question."
+    },
+    "dl_02": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer directly states the limit of one lakh rupees, matching the verified quote and directly answering the question."
+    },
+    "dl_04": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 4.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly notes that V\u2011CIP recordings must be stored in a system(s) located in India, matching the cited RBI sections. However, it adds an unsupported claim about safe storage and date\u2011time stamps, which is not present in the pro"
+    },
+    "dl_05": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly states the 10\u2011day requirement, matching the verified quote, and directly addresses the question about the timeframe for uploading KYC to CKYCR."
+    },
+    "dl_06": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "Answer accurately reflects the quoted requirement about DARPAN Portal registration and five\u2011year record retention, directly addressing the question."
+    },
+    "dl_07": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly states the five\u2011year retention period for banks, NBFCs and ARCs, matching all three verified quotes, and directly answers the question about record\u2011keeping duration."
+    },
+    "dl_09": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer precisely mirrors the verified quote, listing the author, trustee, qualifying beneficiaries, and any ultimate controlling natural person, directly answering the question."
+    },
+    "dl_11": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer accurately restates both quoted rules about Aadhaar redaction and the three\u2011day limit for XML/QR code age, directly addressing the question."
+    },
+    "dl_12": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 2.0,
+      "relevance": 5.0,
+      "rationale": "The answer covers the main rules but adds several details (e.g., specific data fields, execution prohibitions, monitoring duties) not present in the verified quotes, reducing faithfulness, while still directly addressing the question."
+    },
+    "dl_13": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer accurately restates the quoted regulation and directly addresses the timing condition for not issuing a UCIC."
+    },
+    "id_01": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 3.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly notes that the amendment clarifies the responsibility of entities uploading and downloading CKYCR records, but it adds unsupported specifics about the exact KYC Directions, which are not present in the verified quote."
+    },
+    "id_02": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer accurately reflects the verified quotes, describing the insertion of an Explanation that assigns verification responsibility to the RE and relieves downloading banks from re\u2011verification, matching the source text. It directly add"
+    },
+    "id_05": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly states that the AIFI must use UIDAI's e\u2011KYC authentication facility, matching the verified quote, and directly answers the question."
+    },
+    "id_06": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly states that CERSAI was authorised as CKYCR, matching the verified quote, and directly answers the asked registry."
+    },
+    "id_07": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 4.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly states the one\u2011year retention requirement as per Rule\u202f6(1)(e), but adds an unsupported claim about the rule\u2019s commencement date, which is not covered by the provided quote."
+    },
+    "ent_01": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly identifies the 2025 RBI KYC rulebook as the Reserve Bank of India (Commercial Banks \u2013 Know Your Customer) Directions, 2025, which is directly supported by the quoted circular and directly answers the user's question."
+    },
+    "ent_05": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 4.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly states that a 2025 RBI KYC Direction applies to UCBs and that previous KYC directions are repealed, which is supported by the quotes. However, the specific title and update date of the direction are not directly cited i"
+    },
+    "ent_06": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 3.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly identifies the 2025 RBI KYC Directions for Rural Co\u2011operative Banks and the amendment direction, matching the verified quotes. However, it adds a specific amendment date (December\u202f29\u202f2025) that is not supported by the p"
+    },
+    "ent_08": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 3.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly identifies the November\u202f28\u202f2025 Directions and notes an amendment exists, but it adds an unsupported December\u202f29\u202f2025 date for the amendment, which is not in the verified quotes."
+    },
+    "ent_09": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 3.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly notes that a 2025 RBI KYC Direction for ARCs repeals earlier guidance, matching the verified quote. However, it adds an unsupported specific title and an update date (December 29, 2025) not present in the quote, reducin"
+    },
+    "tmp_01": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly states the ten\u2011year retention period, directly matching the verified quote and fully addressing the question."
+    },
+    "tmp_05": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer exactly matches the verified quote, correctly stating the KYC refresh intervals for low (10\u202fyears), medium (8\u202fyears), and high-risk (2\u202fyears) customers, directly addressing the question."
+    },
+    "tmp_07": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "Answer accurately reflects the quoted RBI guidance and directly addresses the question."
+    },
+    "tmp_08": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly states the ten\u2011year retention period as specified in the quote and directly answers the asked timeframe."
+    },
+    "tmp_09": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly states the ten\u2011year retention period, which is directly supported by both quoted sections, and directly answers the question about storage duration."
+    },
+    "tmp_10": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 2.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly notes that AIFIs are not required to re\u2011verify identity/address if CKYCR records are current and compliant, matching the quote. However, it adds several extra conditions (change in info, incomplete record, document expi"
+    },
+    "stl_01": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly states the circular is repealed per the cited RBI direction, directly answering the question."
+    },
+    "stl_02": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly states that the 2015 circular is repealed per the 2025 RBI directions, matching the verified quote, and directly answers the user's question."
+    },
+    "stl_06": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly states that pre\u2011Nov\u202f2025 KYC directions for Rural Co\u2011operative Banks are repealed, matching the verified quote, and directly answers the user\u2019s question."
+    },
+    "gap_04": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer correctly reflects the quoted extension of the relaxation to March\u202f31\u202f2022 and infers that entities could not restrict KYC\u2011related operations in January\u202f2022, directly answering the question."
+    },
+    "kd_01": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 4.0,
+      "relevance": 5.0,
+      "rationale": "Core claim that retention law overrides DPDP erasure is supported by the quotes, but the added detail about the rule's commencement date and its not\u2011yet\u2011in\u2011force status is not covered by the provided sources."
+    },
+    "kd_02": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 3.0,
+      "relevance": 5.0,
+      "rationale": "Core requirements (storage in India, date\u2011time stamp, activity\u2011log with official credentials, end\u2011to\u2011end encryption, DPDP encryption/obfuscation, log visibility and one\u2011year retention) are supported by the quotes, but the answer adds unsupp"
+    },
+    "kd_04": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 2.0,
+      "relevance": 5.0,
+      "rationale": "Core claim that banks can withhold risk rating is supported by the quote, but the answer adds unsupported details about IND_central_22037 sections and dates, reducing faithfulness."
+    },
+    "kd_06": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 3.0,
+      "relevance": 5.0,
+      "rationale": "Correctly cites the 30\u2011day KYC update requirement and DPDP correction/updating rights, but adds an unsupported claim about the act's commencement date that is not in the verified quotes, lowering faithfulness."
+    },
+    "clr_01": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 4.0,
+      "relevance": 5.0,
+      "rationale": "Answer correctly states the CDD and ongoing due\u2011diligence requirement supported by all quotes, but adds an unsourced claim about the 2025 KYC Directions year, which isn\u2019t directly verified."
+    },
+    "clr_02": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "Answer matches the quoted requirement exactly and directly answers the question."
+    },
+    "clr_03": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 3.0,
+      "relevance": 5.0,
+      "rationale": "Core claim about using debit/cheque and PAN verification matches the quotes, but the answer adds unsupported details about specific bank categories and a 2025 KYC direction not present in the provided citations."
+    },
+    "clr_04": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 3.0,
+      "relevance": 5.0,
+      "rationale": "Core answer correctly states the purchaser's name must appear, matching the quote, but adds unsupported claims about 2025 RBI directions, reducing overall faithfulness."
+    },
+    "tmp_11": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "faithfulness": 5.0,
+      "relevance": 5.0,
+      "rationale": "The answer accurately restates the verified Rule\u202f10 requirement\u2014obtain verifiable parental consent and perform due\u2011diligence checks\u2014without adding unsupported claims, directly addressing the asked obligation."
+    }
+  }
+}
