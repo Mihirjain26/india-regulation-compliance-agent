@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>India Regulatory KYC &amp; DPDP Compliance Agent</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dfe4ec;
+      --text: #172033;
+      --muted: #5a657a;
+      --navy: #0f1f3d;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --green-bg: #e7f6ec;
+      --green-fg: #146c2e;
+      --amber-bg: #fef3c7;
+      --amber-fg: #92400e;
+      --red-bg: #fee2e2;
+      --red-fg: #991b1b;
+      --slate-bg: #eef2ff;
+      --slate-fg: #3730a3;
+      --shadow: 0 2px 10px rgba(15, 31, 61, 0.06);
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+
+    .status-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .dot.ok { background: #22c55e; }
+    .dot.warn { background: #f59e0b; }
+
+    .layout {
+      max-width: 1260px;
+      margin: 20px auto;
+      padding: 0 20px 28px;
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-title {
+      margin: 0 0 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin: 10px 0 4px;
+      color: #334155;
+    }
+
+    label:first-of-type { margin-top: 0; }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font: inherit;
+      font-size: 0.85rem;
+      color: var(--text);
+      background: var(--surface);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(29, 78, 216, 0.25);
+      border-color: var(--accent);
+    }
+
+    .hint {
+      margin: 6px 0 0;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .token-cmd {
+      margin-top: 8px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.68rem;
+      word-break: break-all;
+      color: #334155;
+    }
+
+    .examples {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .example-btn {
+      text-align: left;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .example-btn:hover {
+      background: var(--slate-bg);
+      border-color: #c7d2fe;
+    }
+
+    .example-btn strong {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+
+    .hidden { display: none !important; }
+
+    .feed {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 360px;
+      max-height: 62vh;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin-bottom: 14px;
+    }
+
+    .empty {
+      margin: auto;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      max-width: 440px;
+      padding: 36px 12px;
+    }
+
+    .msg {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 13px 14px;
+      background: var(--surface);
+    }
+
+    .msg.user {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      align-self: flex-end;
+      max-width: 85%;
+    }
+
+    .msg-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .badge.answer { background: var(--green-bg); color: var(--green-fg); }
+    .badge.clarify { background: var(--amber-bg); color: var(--amber-fg); }
+    .badge.refuse { background: var(--red-bg); color: var(--red-fg); }
+    .badge.flag { background: var(--amber-bg); color: var(--amber-fg); text-transform: none; }
+    .badge.pii { background: var(--slate-bg); color: var(--slate-fg); text-transform: none; }
+    .badge.strategy { background: #f1f5f9; color: #475569; text-transform: none; }
+
+    .answer-text {
+      margin: 0;
+      white-space: pre-wrap;
+      font-size: 0.92rem;
+    }
+
+    .hitl-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+    }
+
+    .hitl-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .hitl-btn {
+      border: 1px solid #d97706;
+      background: #fff;
+      color: #92400e;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .hitl-btn:hover { background: #fef3c7; }
+
+    details {
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .quote-item {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-left: 3px solid var(--accent);
+      background: var(--surface-alt);
+      border-radius: 0 6px 6px 0;
+      font-size: 0.8rem;
+    }
+
+    .quote-item cite {
+      display: block;
+      font-style: normal;
+      font-weight: 650;
+      font-size: 0.74rem;
+      color: var(--navy);
+      margin-bottom: 3px;
+    }
+
+    .composer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .composer-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 9px 18px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .error-banner {
+      padding: 9px 12px;
+      border-radius: 7px;
+      background: var(--red-bg);
+      color: var(--red-fg);
+      font-size: 0.82rem;
+      margin-bottom: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: var(--surface-alt);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--muted);
+      padding: 0 20px 24px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>India Regulatory KYC &amp; DPDP Compliance Agent</h1>
+      <p>Entity- &amp; temporal-aware RAG · Verbatim quote verification · Not legal advice</p>
+    </div>
+    <div class="status-row">
+      <span class="pill"><span id="healthDot" class="dot"></span><span id="healthText">Checking API…</span></span>
+      <span class="pill" id="snapshotPill">Snapshot: —</span>
+      <span class="pill" id="pgPill">Storage: —</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <section class="card">
+        <h2 class="section-title">Authentication</h2>
+        <label for="tokenInput">Bearer JWT Token</label>
+        <input id="tokenInput" type="password" placeholder="Paste JWT (stored in sessionStorage only)" autocomplete="off" />
+        <p class="hint">Generate an <strong>analyst</strong> token in PowerShell:</p>
+        <div class="token-cmd">uv run python -c "from regagent.config import Settings; from regagent.mcp.auth import issue_rbac_jwt; print(issue_rbac_jwt(subject='demo', role='analyst', secret=Settings().mcp_jwt_secret))"</div>
+        <p class="hint">For the <strong>Audit Ledger</strong> tab, pass <code>role='compliance_officer', scopes=('read','audit')</code>.</p>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">Query Controls (Optional)</h2>
+        <label for="entitySelect">Entity Type</label>
+        <select id="entitySelect">
+          <option value="">Auto-detect from query</option>
+          <option value="commercial_banks">Commercial Banks</option>
+          <option value="small_finance_banks">Small Finance Banks</option>
+          <option value="payments_banks">Payments Banks</option>
+          <option value="local_area_banks">Local Area Banks</option>
+          <option value="regional_rural_banks">Regional Rural Banks</option>
+          <option value="urban_cooperative_banks">Urban Co-operative Banks</option>
+          <option value="rural_cooperative_banks">Rural Co-operative Banks</option>
+          <option value="all_india_financial_institutions">All India Financial Institutions</option>
+          <option value="nbfcs">NBFCs</option>
+          <option value="asset_reconstruction_companies">Asset Reconstruction Companies</option>
+          <option value="authorised_persons">Authorised Persons</option>
+        </select>
+
+        <label for="asOfInput">As-Of Date</label>
+        <input id="asOfInput" type="date" />
+
+        <label for="modeSelect">Retrieval Mode</label>
+        <select id="modeSelect">
+          <option value="hybrid" selected>Hybrid (Gemini + BM25 RRF)</option>
+          <option value="bm25">BM25 Only (Offline)</option>
+          <option value="dense">Dense Gemini Only</option>
+        </select>
+
+        <label for="kInput">Top-K Chunks (<span id="kVal">5</span>)</label>
+        <input id="kInput" type="range" min="1" max="15" value="5" />
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">Try Example Queries</h2>
+        <div class="examples">
+          <button class="example-btn" data-q="Under RBI Commercial Banks KYC Directions, within how many days must updated KYC documents be submitted?">
+            <strong>Active Rule (30-Day Update)</strong>
+            Commercial Banks periodic KYC update deadline
+          </button>
+          <button class="example-btn" data-q="My Aadhaar is 3675 9834 6012. What was the RBI KYC rule in August 2019?">
+            <strong>PII Mask + 2016–2025 Gap</strong>
+            Redacts Aadhaar and refuses missing 2019 edition
+          </button>
+          <button class="example-btn" data-q="Under DPDP Rules 2025 Rule 6, what reasonable security safeguards apply?">
+            <strong>Future Commencement Flag</strong>
+            Triggers not_yet_effective (~May 2027)
+          </button>
+          <button class="example-btn" data-q="What is the maximum balance and aggregate credit limit for Aadhaar OTP-based e-KYC accounts?">
+            <strong>Human-in-the-Loop (HITL)</strong>
+            Pauses to ask which bank category applies
+          </button>
+          <button class="example-btn" data-q="Within how many days must a commercial bank customer submit updated KYC documents, and how does DPDP guarantee their right to update personal records?">
+            <strong>Multi-Hop KYC × DPDP</strong>
+            Splits RBI and DPDP statute retrieval cleanly
+          </button>
+        </div>
+      </section>
+    </aside>
+
+    <section>
+      <div class="tabs">
+        <button id="tabChat" class="tab-btn active" type="button">Compliance Chat</button>
+        <button id="tabAudit" class="tab-btn" type="button">Audit Ledger</button>
+        <a href="/docs" target="_blank" rel="noopener" class="tab-btn" style="text-decoration:none; margin-left:auto;">API Docs (/docs)</a>
+      </div>
+
+      <div id="panelChat" class="card">
+        <div id="chatError" class="error-banner hidden"></div>
+        <div id="feed" class="feed">
+          <div class="empty">
+            Paste your Bearer JWT on the left, then ask an RBI KYC or DPDP Act/Rules question — or pick an example query to see PII masking, temporal flags, HITL clarification, and verbatim quote checks live.
+          </div>
+        </div>
+
+        <form id="queryForm" class="composer">
+          <textarea id="queryInput" rows="3" placeholder="Ask a question about RBI KYC Directions or the DPDP Act/Rules…"></textarea>
+          <div class="composer-row">
+            <button id="clearBtn" class="btn-ghost" type="button">Clear Chat</button>
+            <button id="sendBtn" class="btn-primary" type="submit">Ask Compliance Agent</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="panelAudit" class="card hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h2 class="section-title" style="margin:0;">Sanitized Audit Ledger (compliance_officer only)</h2>
+          <button id="refreshAuditBtn" class="btn-ghost" type="button">Refresh</button>
+        </div>
+        <div id="auditError" class="error-banner hidden"></div>
+        <div id="auditWrap" style="overflow-x:auto;">
+          <p class="hint">Click Refresh (or open this tab with a compliance_officer JWT) to load recent ledger entries.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Informational regulatory research tool only — not legal advice. Built over RBI KYC snapshot v2026.08 &amp; DPDP Act 2023 / Rules 2025.
+  </footer>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const tokenInput = $("tokenInput");
+    const savedTok = sessionStorage.getItem("regagent_jwt");
+    if (savedTok) tokenInput.value = savedTok;
+    tokenInput.addEventListener("input", () => {
+      sessionStorage.setItem("regagent_jwt", tokenInput.value.trim());
+    });
+
+    $("kInput").addEventListener("input", (e) => { $("kVal").textContent = e.target.value; });
+
+    function escapeHtml(s) {
+      return String(s ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function showError(el, msg) {
+      if (!msg) { el.classList.add("hidden"); el.textContent = ""; return; }
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        $("healthDot").className = "dot " + (data.status === "ok" ? "ok" : "warn");
+        $("healthText").textContent = data.status === "ok" ? "API Live" : "Degraded";
+        $("snapshotPill").textContent = `Snapshot: ${data.snapshot_version || "—"}`;
+        $("pgPill").textContent = data.postgres_configured ? "Storage: PostgreSQL 17" : "Storage: In-Memory";
+      } catch {
+        $("healthDot").className = "dot warn";
+        $("healthText").textContent = "API Offline";
+      }
+    }
+
+    function clearEmpty() {
+      const empty = $("feed").querySelector(".empty");
+      if (empty) empty.remove();
+    }
+
+    function appendUserMessage(text) {
+      clearEmpty();
+      const div = document.createElement("div");
+      div.className = "msg user";
+      div.innerHTML = `<div class="answer-text">${escapeHtml(text)}</div>`;
+      $("feed").appendChild(div);
+      $("feed").scrollTop = $("feed").scrollHeight;
+    }
+
+    function appendAgentMessage(data) {
+      clearEmpty();
+      const div = document.createElement("div");
+      div.className = "msg";
+
+      const flagsHtml = (data.flags || [])
+        .map((f) => `<span class="badge flag">${escapeHtml(f)}</span>`)
+        .join("");
+
+      let piiHtml = "";
+      if (data.pii_audit && data.pii_audit.has_pii) {
+        const parts = Object.entries(data.pii_audit.counts_by_entity || {})
+          .map(([k, v]) => `${v}× ${k}`)
+          .join(", ");
+        piiHtml = `<span class="badge pii">PII Masked: ${escapeHtml(parts || data.pii_audit.total_detections)}</span>`;
+      }
+
+      const stratHtml = data.retrieval_strategy
+        ? `<span class="badge strategy">${escapeHtml(data.retrieval_strategy)}</span>`
+        : "";
+
+      let hitlHtml = "";
+      if (data.status === "interrupted" && data.interrupt_payload) {
+        const opts = (data.interrupt_payload.options || [])
+          .map((opt) => `<button type="button" class="hitl-btn" data-tid="${escapeHtml(data.thread_id)}" data-opt="${escapeHtml(opt)}">${escapeHtml(opt.replaceAll("_", " "))}</button>`)
+          .join("");
+        hitlHtml = `
+          <div class="hitl-box">
+            <strong style="font-size:0.78rem; color:#92400e;">Clarification needed before retrieving:</strong>
+            <div class="hitl-options">${opts}</div>
+          </div>`;
+      }
+
+      let quotesHtml = "";
+      if ((data.verified_quotes || []).length > 0) {
+        const items = data.verified_quotes
+          .map((q) => `
+            <div class="quote-item">
+              <cite>${escapeHtml(q.title || q.act_id)} · ${escapeHtml(q.section_path)} (${escapeHtml(q.act_id)})</cite>
+              "${escapeHtml(q.quote)}"
+            </div>`)
+          .join("");
+        quotesHtml = `<details open><summary>Verified Verbatim Quotes (${data.verified_quotes.length})</summary>${items}</details>`;
+      }
+
+      let citesHtml = "";
+      if ((data.citations || []).length > 0) {
+        const items = data.citations
+          .map((c) => `<li><code>${escapeHtml(c.act_id)}</code> · ${escapeHtml(c.section_path)} (${escapeHtml(c.min_role)})</li>`)
+          .join("");
+        citesHtml = `<details><summary>Retrieved Citations (${data.citations.length})</summary><ul style="font-size:0.78rem; margin:6px 0 0; padding-left:18px;">${items}</ul></details>`;
+      }
+
+      div.innerHTML = `
+        <div class="msg-meta">
+          <span class="badge ${escapeHtml(data.verdict)}">${escapeHtml(data.verdict)}</span>
+          ${flagsHtml}
+          ${piiHtml}
+          ${stratHtml}
+        </div>
+        <p class="answer-text">${escapeHtml(data.answer)}</p>
+        ${hitlHtml}
+        ${quotesHtml}
+        ${citesHtml}
+      `;
+
+      div.querySelectorAll(".hitl-btn").forEach((btn) => {
+        btn.addEventListener("click", () => resumeThread(btn.dataset.tid, btn.dataset.opt));
+      });
+
+      $("feed").appendChild(div);
+      $("feed").scrollTop = $("feed").scrollHeight;
+    }
+
+    function authHeaders() {
+      const tok = tokenInput.value.trim();
+      if (!tok) throw new Error("Paste a Bearer JWT token on the left first.");
+      return {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${tok}`,
+      };
+    }
+
+    async function sendQuery(queryText) {
+      showError($("chatError"), "");
+      let headers;
+      try { headers = authHeaders(); } catch (err) { showError($("chatError"), err.message); return; }
+
+      const payload = {
+        query: queryText,
+        mode: $("modeSelect").value,
+        k: Number($("kInput").value),
+        clarify_bare_bank: true,
+      };
+      if ($("entitySelect").value) payload.entity = $("entitySelect").value;
+      if ($("asOfInput").value) payload.as_of = $("asOfInput").value;
+
+      appendUserMessage(queryText);
+      $("sendBtn").disabled = true;
+      $("sendBtn").textContent = "Thinking…";
+      try {
+        const res = await fetch("/v1/query", { method: "POST", headers, body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (!res.ok) {
+          showError($("chatError"), `${res.status}: ${data.detail || JSON.stringify(data)}`);
+          return;
+        }
+        appendAgentMessage(data);
+        $("queryInput").value = "";
+      } catch (err) {
+        showError($("chatError"), `Request failed: ${err.message}`);
+      } finally {
+        $("sendBtn").disabled = false;
+        $("sendBtn").textContent = "Ask Compliance Agent";
+      }
+    }
+
+    async function resumeThread(threadId, option) {
+      showError($("chatError"), "");
+      let headers;
+      try { headers = authHeaders(); } catch (err) { showError($("chatError"), err.message); return; }
+      appendUserMessage(`Selected entity: ${option}`);
+      $("sendBtn").disabled = true;
+      try {
+        const res = await fetch("/v1/resume", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ thread_id: threadId, clarification: option }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError($("chatError"), `${res.status}: ${data.detail || JSON.stringify(data)}`);
+          return;
+        }
+        appendAgentMessage(data);
+      } catch (err) {
+        showError($("chatError"), `Resume failed: ${err.message}`);
+      } finally {
+        $("sendBtn").disabled = false;
+      }
+    }
+
+    async function loadAudit() {
+      showError($("auditError"), "");
+      let headers;
+      try { headers = authHeaders(); } catch (err) { showError($("auditError"), err.message); return; }
+      try {
+        const res = await fetch("/v1/audit?limit=30", { headers: { Authorization: headers.Authorization } });
+        const data = await res.json();
+        if (!res.ok) {
+          $("auditWrap").innerHTML = "";
+          showError($("auditError"), `${res.status}: ${data.detail || JSON.stringify(data)}`);
+          return;
+        }
+        const rows = (data.entries || []).map((e) => `
+          <tr>
+            <td>${escapeHtml(e.created_at || "—")}</td>
+            <td><code>${escapeHtml(e.caller_subject || "—")}</code><br><small>${escapeHtml(e.caller_role || "")}</small></td>
+            <td><span class="badge ${escapeHtml(e.verdict || "")}">${escapeHtml(e.verdict || "—")}</span></td>
+            <td>${(e.flags || []).map((f) => `<span class="badge flag">${escapeHtml(f)}</span>`).join(" ") || "—"}</td>
+            <td>${escapeHtml(e.safe_query || "—")}</td>
+            <td>${escapeHtml((e.hit_act_ids || []).join(", ") || "—")}</td>
+          </tr>`).join("");
+        $("auditWrap").innerHTML = rows
+          ? `<table><thead><tr><th>Time</th><th>Caller</th><th>Verdict</th><th>Flags</th><th>Redacted Query</th><th>Act IDs</th></tr></thead><tbody>${rows}</tbody></table>`
+          : `<p class="hint">No audit entries recorded yet.</p>`;
+      } catch (err) {
+        showError($("auditError"), `Failed to load audit log: ${err.message}`);
+      }
+    }
+
+    $("queryForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = $("queryInput").value.trim();
+      if (q) sendQuery(q);
+    });
+
+    $("clearBtn").addEventListener("click", () => {
+      $("feed").innerHTML = `<div class="empty">Chat cleared. Ask a new RBI KYC or DPDP question below.</div>`;
+      showError($("chatError"), "");
+    });
+
+    document.querySelectorAll(".example-btn").forEach((btn) => {
+      btn.addEventListener("click", () => { $("queryInput").value = btn.dataset.q; $("queryInput").focus(); });
+    });
+
+    $("tabChat").addEventListener("click", () => {
+      $("tabChat").classList.add("active");
+      $("tabAudit").classList.remove("active");
+      $("panelChat").classList.remove("hidden");
+      $("panelAudit").classList.add("hidden");
+    });
+
+    $("tabAudit").addEventListener("click", () => {
+      $("tabAudit").classList.add("active");
+      $("tabChat").classList.remove("active");
+      $("panelAudit").classList.remove("hidden");
+      $("panelChat").classList.add("hidden");
+      loadAudit();
+    });
+
+    $("refreshAuditBtn").addEventListener("click", loadAudit);
+    loadHealth();
+  </script>
+</body>
+</html>

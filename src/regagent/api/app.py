@@ -15,12 +15,14 @@ import logging
 import uuid
 from contextlib import asynccontextmanager, nullcontext
 from datetime import date
+from pathlib import Path
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
 import uvicorn
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
-from fastapi.responses import JSONResponse
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -58,6 +60,8 @@ from regagent.temporal.graph import TemporalGraph
 
 logger = logging.getLogger(__name__)
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+_STATIC_INDEX_PATH = Path(__file__).resolve().parent / "static" / "index.html"
+_bearer_scheme = HTTPBearer(auto_error=False)
 
 
 class QueryRequest(BaseModel):
@@ -149,11 +153,16 @@ def _extract_bearer_token(authorization: str | None) -> str:
 
 async def require_caller(
     request: Request,
-    authorization: Annotated[str | None, Header()] = None,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer_scheme)] = None,
 ) -> CallerRbacContext:
     """Verify server-side Bearer JWT/token from `app.state.verifier` on every HTTP call."""
     verifier: BearerRbacTokenVerifier = request.app.state.verifier
-    raw_token = _extract_bearer_token(authorization)
+    auth_header = (
+        f"{credentials.scheme} {credentials.credentials}"
+        if credentials is not None
+        else None
+    )
+    raw_token = _extract_bearer_token(auth_header)
     verified = await verifier.verify_token(raw_token)
     if verified is None:
         raise HTTPException(
@@ -340,6 +349,10 @@ def create_api_app(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={"detail": f"Internal error: {safe_detail}"},
         )
+
+    @app.get("/", include_in_schema=False)
+    def ui_home() -> FileResponse:
+        return FileResponse(_STATIC_INDEX_PATH, media_type="text/html")
 
     @app.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:

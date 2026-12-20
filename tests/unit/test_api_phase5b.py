@@ -92,6 +92,10 @@ def test_api_auth_origin_and_spoofed_role_rejection() -> None:
     """Missing/expired bearer fails 401; untrusted Origin fails 403; spoofed role in JSON fails 422."""
     client, _ledger, analyst_tok, _analyst_b, _officer_tok = _api_fixtures()
     with client:
+        home = client.get("/")
+        assert home.status_code == 200
+        assert "India Regulatory KYC" in home.text
+
         health = client.get("/health")
         assert health.status_code == 200
         assert health.json()["status"] == "ok"
