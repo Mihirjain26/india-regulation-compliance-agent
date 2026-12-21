@@ -1,17 +1,29 @@
-# Python-generated files
+# Python
 __pycache__/
-*.py[oc]
-build/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
 dist/
+build/
 wheels/
-*.egg-info
+.venv/
 
-# Virtual environments
-.venv
-
+# Secrets & local configs
 .env
+.env.*
+!.env.example
+*.key
+*.pem
+*.log
+
+# Local databases & gated data
+*.db
+*.sqlite*
 data/
 .vscode/
+
+# Local private/generated docs
 INTERVIEW_NOTES.md
 India_Regulatory_Agent_Complete_Technical_Interview_Guide.docx
 eval/results/judge_calibration_dev.csv

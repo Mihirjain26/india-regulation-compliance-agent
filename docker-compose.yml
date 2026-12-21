@@ -2,22 +2,32 @@ services:
   qdrant:
     image: qdrant/qdrant:v1.17.1
     container_name: regagent-qdrant
+    restart: unless-stopped
     ports:
       - "127.0.0.1:6333:6333"
       - "127.0.0.1:6334:6334"
+    environment:
+      # Set REGAGENT_QDRANT_API_KEY in .env for authenticated Qdrant access.
+      QDRANT__SERVICE__API_KEY: ${REGAGENT_QDRANT_API_KEY:-}
     volumes:
       - qdrant_storage:/qdrant/storage
-    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/6333'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   postgres:
     image: postgres:17-alpine
     container_name: regagent-postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
     environment:
+      # Override REGAGENT_POSTGRES_PASSWORD in .env outside local loopback dev.
       POSTGRES_USER: ${REGAGENT_POSTGRES_USER:-regagent}
       POSTGRES_PASSWORD: ${REGAGENT_POSTGRES_PASSWORD:-regagent}
       POSTGRES_DB: ${REGAGENT_POSTGRES_DB:-regagent}
-    ports:
-      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_storage:/var/lib/postgresql/data
     healthcheck:
@@ -25,7 +35,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-    restart: unless-stopped
 
 volumes:
   qdrant_storage:
