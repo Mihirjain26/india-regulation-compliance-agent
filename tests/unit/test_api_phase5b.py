@@ -84,7 +84,7 @@ def _api_fixtures() -> tuple[TestClient, InMemoryLedgerSink, str, str, str]:
         scopes=("read", "audit"),
         secret=TEST_JWT_SECRET,
     )
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1")
     return client, ledger, analyst_a, analyst_b, officer
 
 

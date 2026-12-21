@@ -220,7 +220,7 @@ def test_live_fastapi_postgres_rbac_and_zero_pii_in_sql_tables() -> None:
     )
 
     try:
-        with TestClient(app) as client:
+        with TestClient(app, base_url="http://127.0.0.1") as client:
             health = client.get("/health").json()
             assert health["postgres_configured"] is True
 
