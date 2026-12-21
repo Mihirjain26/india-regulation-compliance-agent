@@ -1,6 +1,7 @@
 """Grounded Gemini 3.5 Flash-Lite and offline deterministic LLM clients over SafeSinkDispatcher."""
 from __future__ import annotations
 
+import html
 import json
 import re
 from typing import Any
@@ -36,10 +37,12 @@ def build_synthesis_prompt(
 ) -> str:
     """Build strict JSON synthesis instructions isolating untrusted `<retrieved_evidence>` blocks."""
     flags = temporal_summary.get("flags") or []
-    as_of = temporal_summary.get("as_of", "")
     conflicts = temporal_summary.get("conflicts") or []
     conflict_notes = "; ".join(str(c.get("message") or "") for c in conflicts if c.get("message"))
 
+    safe_as_of = html.escape(str(temporal_summary.get("as_of", "")), quote=False)
+    safe_conflicts = html.escape(conflict_notes, quote=False)
+    safe_q_xml = html.escape(safe_query, quote=False)
     return (
         "You are an Indian RBI KYC and DPDP regulatory research assistant (informational only, not legal advice).\n"
         "STRICT RULES:\n"
@@ -48,10 +51,10 @@ def build_synthesis_prompt(
         "3. Every cited_quote MUST be copied VERBATIM from a single <retrieved_evidence> block with matching act_id and section_path.\n"
         "4. Preserve all temporal disclosures (e.g., if `not_yet_effective` appears, state the rule commences on or about 2027-05-13; if `corpus_gap`, disclose the 2016-2025 gap caveat; if `stale_source`/`superseded`, note withdrawal/repeal).\n"
         f"5. Entity-scoped rule hint: {entity_scoped_hint}. If True, state which entity directions contain the provision and note it is absent elsewhere.\n\n"
-        f"<as_of>{as_of}</as_of>\n"
-        f"<temporal_flags>{json.dumps(flags)}</temporal_flags>\n"
-        f"<temporal_conflicts>{conflict_notes}</temporal_conflicts>\n"
-        f"<user_question>{safe_query}</user_question>\n\n"
+        f"<as_of>{safe_as_of}</as_of>\n"
+        f"<temporal_flags>{html.escape(json.dumps(flags), quote=False)}</temporal_flags>\n"
+        f"<temporal_conflicts>{safe_conflicts}</temporal_conflicts>\n"
+        f"<user_question>{safe_q_xml}</user_question>\n\n"
         f"{quarantined_xml}\n\n"
         "Respond with valid JSON ONLY matching schema:\n"
         '{"verdict": "answer|refuse", "answer": "<concise grounded explanation>", '
@@ -68,20 +71,31 @@ class GeminiLlmClient:
         *,
         model: str = "gemini-3.5-flash-lite",
         temperature: float = 0.0,
+        timeout_seconds: float = 30.0,
+        max_output_tokens: int = 2048,
     ) -> None:
         if not api_key:
             raise ValueError(
                 "Gemini API key is required for GeminiLlmClient. "
                 "Set GEMINI_API_KEY or REGAGENT_GEMINI_API_KEY in .env."
             )
-        self._client = genai.Client(api_key=api_key)
+        timeout_ms = max(1000, int(float(timeout_seconds) * 1000))
+        self._client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(timeout=timeout_ms),
+        )
         self._model = model
         self._temperature = float(temperature)
+        self._max_output_tokens = max(128, int(max_output_tokens))
 
     @classmethod
     def from_settings(cls, settings: Settings | None = None) -> GeminiLlmClient:
         cfg = settings or Settings()
-        return cls(cfg.gemini_api_key, model=cfg.llm_model)
+        return cls(
+            cfg.gemini_api_key,
+            model=cfg.llm_model,
+            timeout_seconds=cfg.llm_timeout_seconds,
+        )
 
     @retry(
         retry=retry_if_exception(_is_retryable_gemini_error),
@@ -98,6 +112,7 @@ class GeminiLlmClient:
             config=types.GenerateContentConfig(
                 temperature=temperature,
                 response_mime_type="application/json",
+                max_output_tokens=self._max_output_tokens,
             ),
         )
         return str(resp.text or "")
@@ -134,10 +149,10 @@ class DeterministicExtractiveLlmClient:
         cited_quotes: list[dict[str, str]] = []
         summary_lines: list[str] = []
         for m in selected:
-            act_id = m.group("act_id")
-            sec = m.group("section_path")
-            title = m.group("title")
-            body = " ".join(m.group("body").split())
+            act_id = html.unescape(m.group("act_id"))
+            sec = html.unescape(m.group("section_path"))
+            title = html.unescape(m.group("title"))
+            body = " ".join(html.unescape(m.group("body")).split())
             if not body:
                 continue
             # Pick sentence with strongest lexical overlap with user question for high-signal verbatim quotes.

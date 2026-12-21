@@ -2,6 +2,7 @@
 from regagent.agent.graph import (
     VALID_ENTITY_OPTIONS,
     RegAgentState,
+    ThreadConflictError,
     build_compliance_graph,
     resume_agent_query,
     run_agent_query,
@@ -35,6 +36,7 @@ __all__ = [
     "QuarantinedContext",
     "RegAgentState",
     "RoutedSearchOutput",
+    "ThreadConflictError",
     "VerificationOutcome",
     "VerifiedQuote",
     "adjudicate_response",

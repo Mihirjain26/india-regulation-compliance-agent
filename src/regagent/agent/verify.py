@@ -72,6 +72,9 @@ def verify_quotes_against_hits(
     seen: set[tuple[str, str, str]] = set()
 
     for q_item in proposed_quotes:
+        if not isinstance(q_item, dict):
+            rejected.append({"act_id": "", "section_path": "", "quote": str(q_item)[:80], "reason": "invalid_quote_entry"})
+            continue
         act_id = str(q_item.get("act_id") or "").strip()
         sec_path = str(q_item.get("section_path") or "").strip()
         quote = str(q_item.get("quote") or "").strip()

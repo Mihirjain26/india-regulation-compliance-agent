@@ -33,6 +33,7 @@ from regagent.guardrails import (
     SafeSinkDispatcher,
     SanitizedSinkError,
     sanitize_error_message,
+    sanitize_payload,
 )
 from regagent.mcp.auth import CallerRbacContext, filter_hits_by_role
 from regagent.mcp.server import RegulationBackend, _format_temporal_summary
@@ -85,6 +86,14 @@ _ENTITY_SCOPED_HINT_RE = re.compile(
 )
 
 
+class ThreadConflictError(RuntimeError):
+    """Raised when starting a query on a paused thread or resuming a non-interrupted thread."""
+
+
+_SAFE_THREAD_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+_ALLOWED_EXPLICIT_ENTITIES = frozenset({*VALID_ENTITY_OPTIONS, "all_regulated_entities"})
+
+
 class RegAgentState(TypedDict, total=False):
     """Typed state carried across LangGraph routing, retrieval, verification, and HITL nodes."""
 
@@ -92,6 +101,7 @@ class RegAgentState(TypedDict, total=False):
     caller_subject: str
     caller_role: str
     allowed_roles: tuple[str, ...]
+    caller_scopes: tuple[str, ...]
 
     # Request parameters
     thread_id: str
@@ -215,8 +225,30 @@ def build_compliance_graph(
 
         merged_audit = pii_audit
         pre_audit = state.get("pre_pii_audit")
-        if isinstance(pre_audit, dict) and pre_audit.get("pii_redacted"):
-            merged_audit = pre_audit
+        if isinstance(pre_audit, dict) and pre_audit.get("has_pii"):
+            if pii_audit.get("has_pii"):
+                counts = dict(pre_audit.get("counts_by_entity") or {})
+                for ent, cnt in (pii_audit.get("counts_by_entity") or {}).items():
+                    counts[ent] = counts.get(ent, 0) + cnt
+                hmacs = list(
+                    dict.fromkeys(
+                        [*(pre_audit.get("value_hmacs") or ()), *(pii_audit.get("value_hmacs") or ())]
+                    )
+                )
+                merged_audit = {
+                    "has_pii": True,
+                    "total_detections": int(pre_audit.get("total_detections") or 0)
+                    + int(pii_audit.get("total_detections") or 0),
+                    "counts_by_entity": dict(sorted(counts.items())),
+                    "entity_types": sorted(counts),
+                    "had_obfuscation": bool(
+                        pre_audit.get("had_obfuscation") or pii_audit.get("had_obfuscation")
+                    ),
+                }
+                if hmacs:
+                    merged_audit["value_hmacs"] = hmacs
+            else:
+                merged_audit = pre_audit
 
         inj = detect_prompt_injection(safe_query)
         if inj.is_injection:
@@ -349,6 +381,9 @@ def build_compliance_graph(
             "entities": [resolved],
             "clarify_reason": None,
             "needs_multihop": multihop,
+            "verdict": None,
+            "answer": "",
+            "gate_reason": None,
         }
 
     def route_after_clarify(state: RegAgentState) -> Literal["emit_clarify", "retrieve_evidence"]:
@@ -361,7 +396,7 @@ def build_compliance_graph(
             subject=str(state["caller_subject"]),
             role=state["caller_role"],  # type: ignore[arg-type]
             allowed_roles=tuple(state["allowed_roles"]),  # type: ignore[arg-type]
-            scopes=("read",),
+            scopes=tuple(state.get("caller_scopes") or ("read",)),
         )
         routed = run_routed_retrieval(
             backend=backend,
@@ -455,8 +490,11 @@ def build_compliance_graph(
                 temporal_summary=state.get("temporal_summary") or {},
                 entity_scoped_hint="entity_scoped" in extra_flags,
             )
+            # safe_query is already scrubbed by ingress_guard; avoid running PiiGuard over
+            # <retrieved_evidence> corpus passages where circular numbers trigger IN_PHONE FPs.
             llm_res = active_sinks.call_llm(
                 prompt,
+                redact_prompt=False,
                 metadata={
                     "thread_id": state.get("thread_id"),
                     "caller_subject": state.get("caller_subject"),
@@ -619,10 +657,18 @@ def build_compliance_graph(
     builder.add_edge("emit_refusal", END)
     builder.add_edge("emit_clarify", END)
 
+    def _validate_thread_id(raw_tid: str | None) -> str:
+        tid = (raw_tid or "").strip() or str(uuid.uuid4())
+        if not _SAFE_THREAD_ID_RE.match(tid):
+            raise ValueError("Invalid thread_id; must match ^[A-Za-z0-9._-]{1,128}$.")
+        return tid
+
     active_saver = checkpointer if checkpointer is not None else MemorySaver()
     compiled = builder.compile(checkpointer=active_saver)
-    # Attach sink dispatcher so entrypoints scrub inputs prior to checkpoint persistence.
+    # Attach sink dispatcher & config helpers so entrypoints validate/scrub pre-checkpoint.
     compiled._regagent_sinks = active_sinks  # type: ignore[attr-defined]
+    compiled._regagent_hmac_key = cfg.pii_audit_hmac_key or None  # type: ignore[attr-defined]
+    compiled._validate_thread_id = _validate_thread_id  # type: ignore[attr-defined]
     return compiled
 
 
@@ -639,28 +685,86 @@ def run_agent_query(
     clarify_bare_bank: bool = True,
 ) -> dict[str, Any]:
     """Invoke the compiled LangGraph compliance graph with server-verified RBAC identity."""
-    tid = (thread_id or "").strip() or str(uuid.uuid4())
+    raw_tid = (thread_id or "").strip() or str(uuid.uuid4())
+    if not _SAFE_THREAD_ID_RE.match(raw_tid):
+        raise ValueError("Invalid thread_id; must match ^[A-Za-z0-9._-]{1,128}$.")
+
+    clean_entity = (entity or "").strip() or None
+    if clean_entity is not None and clean_entity not in _ALLOWED_EXPLICIT_ENTITIES:
+        raise ValueError(f"Unsupported entity_type {clean_entity!r}.")
+
+    clean_as_of = (as_of or "").strip() or None
+    if clean_as_of is not None:
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", clean_as_of):
+            raise ValueError("as_of must be an exact ISO date (YYYY-MM-DD).")
+        # Validates calendar day (rejects 2025-02-30).
+        date.fromisoformat(clean_as_of)
+
+    config = {"configurable": {"thread_id": raw_tid}}
+    existing = compiled_graph.get_state(config)
+    if existing.values:
+        saved_subject = str(existing.values.get("caller_subject") or "")
+        if not saved_subject or saved_subject != caller_ctx.subject:
+            raise PermissionError("Cannot overwrite or reuse another caller's thread_id.")
+        if existing.next:
+            raise ThreadConflictError(
+                "Thread has a pending clarification interrupt; call resume_agent_query() instead."
+            )
+
     attached_sinks = getattr(compiled_graph, "_regagent_sinks", None)
     if attached_sinks is not None:
         safe_query, pre_pii_audit = attached_sinks.redact_input(query)
     else:
-        default_guard = PiiGuard()
-        safe_query = default_guard.redact(query).redacted_text
-        pre_pii_audit = {}
+        hmac_key = getattr(compiled_graph, "_regagent_hmac_key", None)
+        res = PiiGuard(audit_hmac_key=hmac_key).redact(query)
+        safe_query, pre_pii_audit = res.redacted_text, res.to_audit_dict()
+
+    # Explicitly reset every derived field so reusing a caller's own thread_id never carries
+    # stale hits, verdicts, flags, or refusal reasons from a prior turn.
     initial_state: RegAgentState = {
         "caller_subject": caller_ctx.subject,
         "caller_role": caller_ctx.role,
         "allowed_roles": caller_ctx.allowed_roles,
-        "thread_id": tid,
+        "caller_scopes": caller_ctx.scopes,
+        "thread_id": raw_tid,
         "raw_query": safe_query,
-        "pre_pii_audit": pre_pii_audit,
-        "explicit_entity": entity,
-        "explicit_as_of": as_of,
+        "explicit_entity": clean_entity,
+        "explicit_as_of": clean_as_of,
         "retrieval_mode": mode,
         "k": k,
         "clarify_bare_bank": clarify_bare_bank,
+        "safe_query": "",
+        "pre_pii_audit": pre_pii_audit,
+        "pii_audit": {},
+        "injection_detected": False,
+        "injection_reason": None,
+        "out_of_scope_reason": None,
+        "entities": [],
+        "as_of": None,
+        "mentions_dpdp": False,
+        "clarify_reason": None,
+        "clarify_options": [],
+        "clarify_question": None,
+        "extra_flags": [],
+        "needs_multihop": False,
+        "needs_repeal_boost": False,
+        "public_hits": [],
+        "memo_hits": [],
+        "kept_hits": [],
+        "retrieval_mode_used": "",
+        "retrieval_strategy": "",
+        "temporal_summary": {},
+        "quarantined_xml": "",
+        "stripped_injection_chunks": [],
+        "verdict": None,  # type: ignore[typeddict-item]
+        "flags": [],
+        "answer": "",
+        "citations": [],
+        "verified_quotes": [],
+        "rejected_quotes": [],
+        "gate_reason": None,
     }
-    return compiled_graph.invoke(initial_state, config={"configurable": {"thread_id": tid}})
+    return compiled_graph.invoke(initial_state, config=config)
 
 
 def resume_agent_query(
@@ -670,19 +774,46 @@ def resume_agent_query(
     thread_id: str,
     resume_value: Any,
 ) -> dict[str, Any]:
-    """Resume an interrupted LangGraph HITL checkpoint under verified `caller_ctx` RBAC."""
-    config = {"configurable": {"thread_id": thread_id}}
+    """Resume an interrupted LangGraph HITL checkpoint with strict owner & fresh-RBAC enforcement."""
+    clean_tid = (thread_id or "").strip()
+    if not _SAFE_THREAD_ID_RE.match(clean_tid):
+        raise ValueError("Invalid thread_id; must match ^[A-Za-z0-9._-]{1,128}$.")
+
+    config = {"configurable": {"thread_id": clean_tid}}
     snapshot = compiled_graph.get_state(config)
-    saved_subject = (snapshot.values or {}).get("caller_subject")
     if not snapshot.values:
-        raise KeyError(f"Unknown or uninitialized thread_id {thread_id!r}.")
-    if saved_subject and saved_subject != caller_ctx.subject and caller_ctx.role != "compliance_officer":
+        raise KeyError(f"Unknown or uninitialized thread_id {clean_tid!r}.")
+    saved_subject = str(snapshot.values.get("caller_subject") or "")
+    # Fail closed on missing owner AND require exact subject equality so role downgrades and
+    # cross-subject attribution mismatches can never occur.
+    if not saved_subject or saved_subject != caller_ctx.subject:
         raise PermissionError("Caller subject mismatch on checkpoint thread resume.")
-    safe_resume = resume_value
+    if not snapshot.next:
+        raise ThreadConflictError(f"Thread {clean_tid!r} is not paused awaiting clarification.")
+
+    attached_sinks = getattr(compiled_graph, "_regagent_sinks", None)
+    guard = attached_sinks.guard if attached_sinks is not None else PiiGuard(
+        audit_hmac_key=getattr(compiled_graph, "_regagent_hmac_key", None)
+    )
     if isinstance(resume_value, str):
-        attached_sinks = getattr(compiled_graph, "_regagent_sinks", None)
-        if attached_sinks is not None:
-            safe_resume, _ = attached_sinks.redact_input(resume_value)
-        else:
-            safe_resume = PiiGuard().redact(resume_value).redacted_text
-    return compiled_graph.invoke(Command(resume=safe_resume), config=config)
+        safe_resume: Any = (
+            attached_sinks.redact_input(resume_value)[0]
+            if attached_sinks is not None
+            else guard.redact(resume_value).redacted_text
+        )
+    else:
+        safe_resume, _ = sanitize_payload(resume_value, guard=guard)
+
+    # Atomically refresh caller role/allowed_roles from the current bearer token so a role
+    # downgrade takes effect immediately on resume.
+    return compiled_graph.invoke(
+        Command(
+            resume=safe_resume,
+            update={
+                "caller_role": caller_ctx.role,
+                "allowed_roles": caller_ctx.allowed_roles,
+                "caller_scopes": caller_ctx.scopes,
+            },
+        ),
+        config=config,
+    )

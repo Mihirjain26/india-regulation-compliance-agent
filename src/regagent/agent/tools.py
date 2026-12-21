@@ -196,16 +196,18 @@ def run_routed_retrieval(
         allowed_roles=caller_ctx.allowed_roles,
         k=top_k,
     )
+    public_safe = filter_hits_by_role(public_hits, caller_ctx.allowed_roles)
+    memo_safe = filter_hits_by_role(memo_hits, caller_ctx.allowed_roles)
     merged = filter_hits_by_role(merged, caller_ctx.allowed_roles)
     eff_mode = (
         "bm25_fallback"
-        if any(h.get("retrieval_fallback") == "bm25" for h in public_hits)
+        if any(h.get("retrieval_fallback") == "bm25" for h in public_safe)
         else mode
     )
     return RoutedSearchOutput(
         hits=merged,
-        public_hits=list(public_hits),
-        memo_hits=list(memo_hits),
+        public_hits=public_safe,
+        memo_hits=memo_safe,
         retrieval_mode=eff_mode,
         retrieval_strategy=strategy,
     )
