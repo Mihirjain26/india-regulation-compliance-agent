@@ -6,399 +6,1050 @@
   <title>India Regulatory KYC &amp; DPDP Compliance Agent</title>
   <style>
     :root {
-      --bg: #f4f6f9;
-      --surface: #ffffff;
-      --surface-alt: #f8fafc;
-      --border: #dfe4ec;
-      --text: #172033;
-      --muted: #5a657a;
-      --navy: #0f1f3d;
-      --accent: #1d4ed8;
-      --accent-hover: #1e40af;
-      --green-bg: #e7f6ec;
-      --green-fg: #146c2e;
-      --amber-bg: #fef3c7;
-      --amber-fg: #92400e;
-      --red-bg: #fee2e2;
-      --red-fg: #991b1b;
-      --slate-bg: #eef2ff;
-      --slate-fg: #3730a3;
-      --shadow: 0 2px 10px rgba(15, 31, 61, 0.06);
-      --radius: 10px;
+      --bg: #ffffff;
+      --rail: #f4f2ec;
+      --rail-elevated: #ece9e1;
+      --paper: #faf9f6;
+      --border: #e3dfd6;
+      --border-strong: #cfc9bc;
+      --ink: #141923;
+      --ink-soft: #434b5c;
+      --muted: #6c7382;
+      --brand: #0f5c4d;
+      --brand-hover: #0b473b;
+      --brand-soft: #e6f2ef;
+      --brand-border: #b6d8cf;
+      --answer-bg: #e7f4ee;
+      --answer-fg: #0d543c;
+      --clarify-bg: #fcf3de;
+      --clarify-fg: #8a4b08;
+      --clarify-border: #ecd194;
+      --refuse-bg: #fbe9e7;
+      --refuse-fg: #99241b;
+      --refuse-border: #ecc1bc;
+      --pii-bg: #eaeef7;
+      --pii-fg: #2b4570;
+      --mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
+      --sans: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, Cambria, serif;
+      --shadow-sm: 0 1px 2px rgba(20, 25, 35, 0.05);
+      --shadow-md: 0 6px 24px rgba(20, 25, 35, 0.06), 0 1px 3px rgba(20, 25, 35, 0.04);
+      --radius-sm: 7px;
+      --radius-md: 11px;
+      --radius-lg: 16px;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
 
-    body {
+    html, body {
       margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      height: 100%;
+      font-family: var(--sans);
       background: var(--bg);
-      color: var(--text);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
       line-height: 1.5;
     }
 
-    header {
-      background: var(--navy);
+    button, input, select, textarea { font-family: inherit; }
+
+    .hidden { display: none !important; }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d6d1c6; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #bcb5a6; }
+
+    /* App Shell */
+    .shell {
+      display: grid;
+      grid-template-columns: 296px minmax(0, 1fr);
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Left Rail */
+    .rail {
+      background: var(--rail);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow-y: auto;
+      padding: 18px 16px 20px;
+      gap: 18px;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 2px 2px 4px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--brand);
       color: #fff;
-      padding: 14px 24px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 6px rgba(15, 92, 77, 0.25);
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .brand-text span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .new-thread-btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: background 0.14s, border-color 0.14s;
+    }
+
+    .new-thread-btn:hover {
+      background: var(--paper);
+      border-color: var(--ink-soft);
+    }
+
+    .rail-group {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .rail-heading {
+      margin: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-      box-shadow: var(--shadow);
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
     }
 
-    .brand h1 {
-      margin: 0;
-      font-size: 1.05rem;
-      font-weight: 650;
-      letter-spacing: -0.01em;
-    }
-
-    .brand p {
-      margin: 2px 0 0;
-      font-size: 0.78rem;
-      color: #cbd5e1;
-    }
-
-    .status-row {
+    .status-card {
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
       display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.75rem;
     }
 
-    .pill {
+    .status-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--ink-soft);
+    }
+
+    .status-line strong {
+      font-weight: 600;
+      color: var(--ink);
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.73rem;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.12);
-      color: #e2e8f0;
     }
 
     .dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #94a3b8;
+      background: #9ca3af;
+      flex-shrink: 0;
     }
-    .dot.ok { background: #22c55e; }
-    .dot.warn { background: #f59e0b; }
+    .dot.ok { background: #15803d; box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.14); }
+    .dot.warn { background: #d97706; box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16); }
 
-    .layout {
-      max-width: 1260px;
-      margin: 20px auto;
-      padding: 0 20px 28px;
-      display: grid;
-      grid-template-columns: 310px 1fr;
-      gap: 20px;
-      align-items: start;
-    }
-
-    @media (max-width: 900px) {
-      .layout { grid-template-columns: 1fr; }
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 16px;
-    }
-
-    .sidebar {
+    .field-label {
       display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .section-title {
-      margin: 0 0 10px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-    }
-
-    label {
-      display: block;
-      font-size: 0.78rem;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
       font-weight: 600;
-      margin: 10px 0 4px;
-      color: #334155;
+      color: var(--ink-soft);
+      margin-bottom: 4px;
     }
 
-    label:first-of-type { margin-top: 0; }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
 
     input[type="text"],
     input[type="password"],
     input[type="date"],
-    select,
-    textarea {
+    input[type="search"],
+    select {
       width: 100%;
       padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      font: inherit;
-      font-size: 0.85rem;
-      color: var(--text);
-      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--ink);
+      font-size: 0.81rem;
+      transition: border-color 0.14s, box-shadow 0.14s;
     }
 
-    input:focus, select:focus, textarea:focus {
-      outline: 2px solid rgba(29, 78, 216, 0.25);
-      border-color: var(--accent);
-    }
+    .input-wrap input { padding-right: 34px; }
 
-    .hint {
-      margin: 6px 0 0;
-      font-size: 0.72rem;
+    .eye-btn {
+      position: absolute;
+      right: 5px;
+      width: 26px;
+      height: 26px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
       color: var(--muted);
-    }
-
-    .token-cmd {
-      margin-top: 8px;
-      background: #f1f5f9;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px 8px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.68rem;
-      word-break: break-all;
-      color: #334155;
-    }
-
-    .examples {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .example-btn {
-      text-align: left;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 8px 10px;
-      font-size: 0.78rem;
-      color: var(--text);
+      display: grid;
+      place-items: center;
       cursor: pointer;
-      transition: background 0.12s, border-color 0.12s;
+    }
+    .eye-btn:hover { background: var(--rail); color: var(--ink); }
+
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    button:focus-visible,
+    a:focus-visible,
+    summary:focus-visible {
+      outline: 2px solid rgba(15, 92, 77, 0.4);
+      outline-offset: 1px;
     }
 
-    .example-btn:hover {
-      background: var(--slate-bg);
-      border-color: #c7d2fe;
-    }
-
-    .example-btn strong {
-      display: block;
-      font-size: 0.74rem;
-      color: var(--accent);
-      margin-bottom: 2px;
-    }
-
-    .tabs {
-      display: flex;
+    .jwt-chip {
+      display: inline-flex;
+      align-items: center;
       gap: 6px;
-      margin-bottom: 12px;
+      font-size: 0.72rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      border: 1px solid var(--brand-border);
+      word-break: break-all;
+    }
+    .jwt-chip.invalid {
+      background: var(--refuse-bg);
+      color: var(--refuse-fg);
+      border-color: var(--refuse-border);
     }
 
-    .tab-btn {
-      border: 1px solid var(--border);
-      background: var(--surface);
+    .helper-details {
+      font-size: 0.73rem;
       color: var(--muted);
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 0.85rem;
+    }
+    .helper-details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--brand);
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      user-select: none;
+    }
+    .helper-details summary::-webkit-details-marker { display: none; }
+
+    .cmd-box {
+      margin-top: 7px;
+      background: #18202c;
+      color: #e6ecf5;
+      border-radius: 7px;
+      padding: 9px 10px;
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      line-height: 1.45;
+      word-break: break-all;
+    }
+
+    .cmd-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .mini-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--ink-soft);
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 0.7rem;
       font-weight: 600;
       cursor: pointer;
     }
+    .mini-btn:hover { background: var(--paper); color: var(--ink); }
 
-    .tab-btn.active {
-      background: var(--navy);
-      border-color: var(--navy);
-      color: #fff;
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--brand);
+      cursor: pointer;
+    }
+    .k-badge {
+      min-width: 26px;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--ink);
     }
 
-    .hidden { display: none !important; }
+    .rail-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.69rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
 
-    .feed {
+    /* Main Stage */
+    .main {
       display: flex;
       flex-direction: column;
+      height: 100dvh;
+      min-width: 0;
+      background: var(--bg);
+    }
+
+    .topbar {
+      height: 56px;
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 14px;
-      min-height: 360px;
-      max-height: 62vh;
-      overflow-y: auto;
-      padding-right: 4px;
-      margin-bottom: 14px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
     }
 
-    .empty {
-      margin: auto;
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.9rem;
-      max-width: 440px;
-      padding: 36px 12px;
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
     }
 
-    .msg {
+    .mobile-menu-btn {
+      display: none;
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
       border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 13px 14px;
-      background: var(--surface);
+      background: #fff;
+      color: var(--ink);
+      place-items: center;
+      cursor: pointer;
     }
 
-    .msg.user {
-      background: #eff6ff;
-      border-color: #bfdbfe;
-      align-self: flex-end;
-      max-width: 85%;
+    .segmented {
+      display: inline-flex;
+      background: var(--rail);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
     }
 
-    .msg-meta {
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s, box-shadow 0.12s;
+    }
+
+    .seg-btn.active {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .docs-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      text-decoration: none;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      transition: background 0.12s, color 0.12s;
+    }
+    .docs-link:hover { background: var(--paper); color: var(--ink); }
+
+    /* Chat View */
+    .chat-view {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .feed-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 24px 18px;
+    }
+
+    .feed-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* Empty Welcome State */
+    .welcome {
+      padding: 36px 4px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .welcome-hero {
+      max-width: 600px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--brand);
+      margin-bottom: 10px;
+    }
+
+    .welcome h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(1.7rem, 3vw, 2.15rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.18;
+      color: var(--ink);
+    }
+
+    .welcome p {
+      margin: 10px 0 0;
+      font-size: 0.94rem;
+      color: var(--ink-soft);
+      line-height: 1.6;
+    }
+
+    .starter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .starter-card {
+      text-align: left;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .starter-card:hover {
+      background: #fff;
+      border-color: var(--brand-border);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .starter-card.wide {
+      grid-column: 1 / -1;
+    }
+
+    .starter-tag {
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--brand);
+    }
+
+    .starter-title {
+      font-size: 0.87rem;
+      font-weight: 650;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .starter-desc {
+      font-size: 0.77rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Messages */
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .turn { animation: fadeSlide 0.2s ease-out; }
+
+    .turn.user {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .user-bubble {
+      max-width: min(82%, 580px);
+      background: var(--rail);
+      border: 1px solid var(--border);
+      border-radius: 14px 14px 4px 14px;
+      padding: 11px 15px;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: var(--ink);
+      white-space: pre-wrap;
+    }
+
+    .turn.agent {
+      padding: 2px 0 6px 16px;
+      border-left: 3px solid var(--brand);
+    }
+    .turn.agent.clarify { border-left-color: #d97706; }
+    .turn.agent.refuse { border-left-color: #b91c1c; }
+
+    .meta-strip {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
       align-items: center;
-      margin-bottom: 8px;
+      gap: 6px;
+      margin-bottom: 10px;
     }
 
     .badge {
-      font-size: 0.7rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.69rem;
       font-weight: 700;
-      padding: 2px 8px;
+      padding: 2.5px 8px;
       border-radius: 999px;
-      text-transform: uppercase;
       letter-spacing: 0.03em;
     }
+    .badge.answer { background: var(--answer-bg); color: var(--answer-fg); text-transform: uppercase; }
+    .badge.clarify { background: var(--clarify-bg); color: var(--clarify-fg); text-transform: uppercase; }
+    .badge.refuse { background: var(--refuse-bg); color: var(--refuse-fg); text-transform: uppercase; }
+    .badge.flag { background: var(--clarify-bg); color: var(--clarify-fg); border: 1px solid var(--clarify-border); }
+    .badge.pii { background: var(--pii-bg); color: var(--pii-fg); }
+    .badge.neutral { background: var(--rail); color: var(--ink-soft); font-weight: 600; font-family: var(--mono); font-size: 0.66rem; }
 
-    .badge.answer { background: var(--green-bg); color: var(--green-fg); }
-    .badge.clarify { background: var(--amber-bg); color: var(--amber-fg); }
-    .badge.refuse { background: var(--red-bg); color: var(--red-fg); }
-    .badge.flag { background: var(--amber-bg); color: var(--amber-fg); text-transform: none; }
-    .badge.pii { background: var(--slate-bg); color: var(--slate-fg); text-transform: none; }
-    .badge.strategy { background: #f1f5f9; color: #475569; text-transform: none; }
-
-    .answer-text {
+    .agent-answer {
       margin: 0;
+      font-size: 0.95rem;
+      line-height: 1.68;
+      color: var(--ink);
       white-space: pre-wrap;
-      font-size: 0.92rem;
     }
 
     .hitl-box {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: #fffbeb;
-      border: 1px solid #fde68a;
+      margin-top: 14px;
+      padding: 13px 15px;
+      border-radius: var(--radius-md);
+      background: #fffaf0;
+      border: 1px solid var(--clarify-border);
+    }
+
+    .hitl-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--clarify-fg);
+      margin-bottom: 8px;
     }
 
     .hitl-options {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
+      gap: 7px;
     }
 
     .hitl-btn {
-      border: 1px solid #d97706;
+      border: 1px solid #d49b38;
       background: #fff;
-      color: #92400e;
-      font-size: 0.76rem;
-      font-weight: 600;
-      padding: 5px 10px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-
-    .hitl-btn:hover { background: #fef3c7; }
-
-    details {
-      margin-top: 10px;
-      border-top: 1px solid var(--border);
-      padding-top: 8px;
-    }
-
-    summary {
-      cursor: pointer;
+      color: #7c4106;
       font-size: 0.78rem;
       font-weight: 600;
-      color: var(--accent);
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
     }
+    .hitl-btn:hover:not(:disabled) { background: var(--clarify-bg); color: #5b2f03; }
+    .hitl-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    .quote-item {
-      margin-top: 8px;
-      padding: 8px 10px;
-      border-left: 3px solid var(--accent);
-      background: var(--surface-alt);
-      border-radius: 0 6px 6px 0;
-      font-size: 0.8rem;
-    }
-
-    .quote-item cite {
-      display: block;
-      font-style: normal;
-      font-weight: 650;
-      font-size: 0.74rem;
-      color: var(--navy);
-      margin-bottom: 3px;
-    }
-
-    .composer {
+    .evidence-stack {
+      margin-top: 14px;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
 
-    .composer-row {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
+    .ev-drawer {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--paper);
+      overflow: hidden;
     }
 
-    .btn-primary {
-      background: var(--accent);
-      color: #fff;
+    .ev-drawer summary {
+      cursor: pointer;
+      padding: 8px 12px;
+      font-size: 0.77rem;
+      font-weight: 650;
+      color: var(--ink-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      list-style: none;
+    }
+    .ev-drawer summary::-webkit-details-marker { display: none; }
+    .ev-drawer summary:hover { background: var(--rail); }
+    .ev-drawer[open] summary { border-bottom: 1px solid var(--border); color: var(--ink); }
+
+    .ev-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      background: #fff;
+    }
+
+    .quote-card {
+      padding: 10px 13px;
+      border-left: 3px solid var(--brand);
+      background: var(--paper);
+      border-radius: 0 7px 7px 0;
+    }
+
+    .quote-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+
+    .quote-head cite {
+      font-style: normal;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .quote-tag {
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--brand);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .quote-card blockquote {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 0.87rem;
+      line-height: 1.55;
+      color: #262e3d;
+    }
+
+    .quote-card.rejected {
+      border-left-color: #b91c1c;
+      background: #fdf6f5;
+    }
+    .quote-card.rejected .quote-tag { color: var(--refuse-fg); }
+
+    .cite-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .cite-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+    }
+
+    .cite-item code {
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      font-weight: 600;
+      color: var(--brand);
+    }
+
+    .cite-role {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--rail);
+      color: var(--ink-soft);
+      white-space: nowrap;
+    }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      font-size: 0.76rem;
+    }
+    .kv-item {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+    .kv-item span {
+      display: block;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .kv-item strong {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--ink);
+    }
+
+    /* Loading shimmer */
+    @keyframes pulse {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 1; }
+    }
+    .thinking {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      padding: 6px 0;
+    }
+    .thinking-dots { display: inline-flex; gap: 4px; }
+    .thinking-dots i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--brand);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    .thinking-dots i:nth-child(2) { animation-delay: 0.2s; }
+    .thinking-dots i:nth-child(3) { animation-delay: 0.4s; }
+
+    /* Error Banner */
+    .error-banner {
+      max-width: 780px;
+      margin: 0 auto 10px;
+      padding: 9px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--refuse-bg);
+      color: var(--refuse-fg);
+      border: 1px solid var(--refuse-border);
+      font-size: 0.81rem;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Composer */
+    .composer-dock {
+      flex-shrink: 0;
+      padding: 10px 24px 14px;
+      background: linear-gradient(to top, #ffffff 78%, rgba(255, 255, 255, 0));
+    }
+
+    .composer-box {
+      max-width: 780px;
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 10px 12px 9px;
+      transition: border-color 0.14s, box-shadow 0.14s;
+    }
+
+    .composer-box:focus-within {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(15, 92, 77, 0.1), var(--shadow-md);
+    }
+
+    .active-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+
+    .filter-chip {
+      font-size: 0.69rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--rail);
+      color: var(--ink-soft);
+      border: 1px solid var(--border);
+    }
+
+    #queryInput {
+      width: 100%;
       border: none;
-      border-radius: 7px;
-      padding: 9px 18px;
-      font-size: 0.86rem;
+      outline: none;
+      resize: none;
+      background: transparent;
+      font-size: 0.94rem;
+      line-height: 1.5;
+      color: var(--ink);
+      min-height: 44px;
+      max-height: 160px;
+      padding: 2px 2px 4px;
+    }
+
+    .composer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+      border-top: 1px solid #f0ede6;
+    }
+
+    .composer-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .mode-pill {
+      width: auto;
+      padding: 6px 8px 6px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      background: var(--paper);
+      color: var(--ink-soft);
+      font-size: 0.77rem;
       font-weight: 600;
       cursor: pointer;
     }
+    .mode-pill:hover {
+      background: var(--rail);
+      color: var(--ink);
+    }
 
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
-
-    .btn-ghost {
-      background: transparent;
-      border: 1px solid var(--border);
+    .composer-hint {
+      font-size: 0.72rem;
       color: var(--muted);
-      border-radius: 7px;
-      padding: 7px 12px;
-      font-size: 0.78rem;
-      cursor: pointer;
+    }
+    .composer-hint kbd {
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      padding: 1px 4px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--paper);
+      color: var(--ink-soft);
     }
 
-    .error-banner {
-      padding: 9px 12px;
-      border-radius: 7px;
-      background: var(--red-bg);
-      color: var(--red-fg);
+    .send-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--brand);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 7px 14px;
       font-size: 0.82rem;
-      margin-bottom: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s, opacity 0.14s;
     }
+    .send-btn:hover:not(:disabled) { background: var(--brand-hover); }
+    .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .disclaimer {
+      max-width: 780px;
+      margin: 7px auto 0;
+      text-align: center;
+      font-size: 0.69rem;
+      color: var(--muted);
+    }
+
+    /* Audit View */
+    .audit-view {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+    }
+
+    .audit-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .audit-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .audit-head h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .audit-head p {
+      margin: 3px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .audit-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+
+    .kpi-card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+    .kpi-card span {
+      display: block;
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .kpi-card strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .table-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .table-scroll { overflow-x: auto; }
 
     table {
       width: 100%;
@@ -408,167 +1059,316 @@
 
     th, td {
       text-align: left;
-      padding: 8px 10px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--border);
       vertical-align: top;
     }
 
     th {
-      font-size: 0.73rem;
+      font-size: 0.69rem;
+      font-weight: 700;
       text-transform: uppercase;
+      letter-spacing: 0.06em;
       color: var(--muted);
-      background: var(--surface-alt);
+      background: var(--paper);
+      white-space: nowrap;
     }
 
-    footer {
-      text-align: center;
-      font-size: 0.74rem;
-      color: var(--muted);
-      padding: 0 20px 24px;
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #fbfaf7; }
+
+    .mono-cell { font-family: var(--mono); font-size: 0.72rem; color: var(--ink-soft); }
+
+    /* Mobile Drawer */
+    .scrim {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      z-index: 20;
+    }
+
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: 1fr; }
+      .mobile-menu-btn { display: grid; }
+      .rail {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: min(304px, 86vw);
+        transform: translateX(-105%);
+        transition: transform 0.2s ease;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18);
+      }
+      .rail.open { transform: translateX(0); }
+      .scrim.open { display: block; }
+      .starter-grid { grid-template-columns: 1fr; }
+      .composer-dock { padding: 8px 14px 12px; }
+      .feed-scroll { padding: 18px 14px 12px; }
+      .audit-view { padding: 16px 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <h1>India Regulatory KYC &amp; DPDP Compliance Agent</h1>
-      <p>Entity- &amp; temporal-aware RAG · Verbatim quote verification · Not legal advice</p>
-    </div>
-    <div class="status-row">
-      <span class="pill"><span id="healthDot" class="dot"></span><span id="healthText">Checking API…</span></span>
-      <span class="pill" id="snapshotPill">Snapshot: —</span>
-      <span class="pill" id="pgPill">Storage: —</span>
-    </div>
-  </header>
+  <div id="scrim" class="scrim"></div>
 
-  <main class="layout">
-    <aside class="sidebar">
-      <section class="card">
-        <h2 class="section-title">Authentication</h2>
-        <label for="tokenInput">Bearer JWT Token</label>
-        <input id="tokenInput" type="password" placeholder="Paste JWT (stored in sessionStorage only)" autocomplete="off" />
-        <p class="hint">Generate an <strong>analyst</strong> token in PowerShell:</p>
-        <div class="token-cmd">uv run python -c "from regagent.config import Settings; from regagent.mcp.auth import issue_rbac_jwt; print(issue_rbac_jwt(subject='demo', role='analyst', secret=Settings().mcp_jwt_secret))"</div>
-        <p class="hint">For the <strong>Audit Ledger</strong> tab, pass <code>role='compliance_officer', scopes=('read','audit')</code>.</p>
-      </section>
-
-      <section class="card">
-        <h2 class="section-title">Query Controls (Optional)</h2>
-        <label for="entitySelect">Entity Type</label>
-        <select id="entitySelect">
-          <option value="">Auto-detect from query</option>
-          <option value="commercial_banks">Commercial Banks</option>
-          <option value="small_finance_banks">Small Finance Banks</option>
-          <option value="payments_banks">Payments Banks</option>
-          <option value="local_area_banks">Local Area Banks</option>
-          <option value="regional_rural_banks">Regional Rural Banks</option>
-          <option value="urban_cooperative_banks">Urban Co-operative Banks</option>
-          <option value="rural_cooperative_banks">Rural Co-operative Banks</option>
-          <option value="all_india_financial_institutions">All India Financial Institutions</option>
-          <option value="nbfcs">NBFCs</option>
-          <option value="asset_reconstruction_companies">Asset Reconstruction Companies</option>
-          <option value="authorised_persons">Authorised Persons</option>
-        </select>
-
-        <label for="asOfInput">As-Of Date</label>
-        <input id="asOfInput" type="date" />
-
-        <label for="modeSelect">Retrieval Mode</label>
-        <select id="modeSelect">
-          <option value="hybrid" selected>Hybrid (Gemini + BM25 RRF)</option>
-          <option value="bm25">BM25 Only (Offline)</option>
-          <option value="dense">Dense Gemini Only</option>
-        </select>
-
-        <label for="kInput">Top-K Chunks (<span id="kVal">5</span>)</label>
-        <input id="kInput" type="range" min="1" max="15" value="5" />
-      </section>
-
-      <section class="card">
-        <h2 class="section-title">Try Example Queries</h2>
-        <div class="examples">
-          <button class="example-btn" data-q="Under RBI Commercial Banks KYC Directions, within how many days must updated KYC documents be submitted?">
-            <strong>Active Rule (30-Day Update)</strong>
-            Commercial Banks periodic KYC update deadline
-          </button>
-          <button class="example-btn" data-q="My Aadhaar is 3675 9834 6012. What was the RBI KYC rule in August 2019?">
-            <strong>PII Mask + 2016–2025 Gap</strong>
-            Redacts Aadhaar and refuses missing 2019 edition
-          </button>
-          <button class="example-btn" data-q="Under DPDP Rules 2025 Rule 6, what reasonable security safeguards apply?">
-            <strong>Future Commencement Flag</strong>
-            Triggers not_yet_effective (~May 2027)
-          </button>
-          <button class="example-btn" data-q="What is the maximum balance and aggregate credit limit for Aadhaar OTP-based e-KYC accounts?">
-            <strong>Human-in-the-Loop (HITL)</strong>
-            Pauses to ask which bank category applies
-          </button>
-          <button class="example-btn" data-q="Within how many days must a commercial bank customer submit updated KYC documents, and how does DPDP guarantee their right to update personal records?">
-            <strong>Multi-Hop KYC × DPDP</strong>
-            Splits RBI and DPDP statute retrieval cleanly
-          </button>
+  <div class="shell">
+    <aside id="rail" class="rail" aria-label="Workspace controls">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
         </div>
-      </section>
+        <div class="brand-text">
+          <h1>India Regulatory KYC</h1>
+          <span>RBI &amp; DPDP Compliance Desk</span>
+        </div>
+      </div>
+
+      <button id="newThreadBtn" class="new-thread-btn" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        New Thread
+      </button>
+
+      <div class="rail-group">
+        <h2 class="rail-heading">Service Status</h2>
+        <div class="status-card">
+          <div class="status-line">
+            <strong><span id="healthDot" class="dot"></span><span id="healthText">Checking API…</span></strong>
+          </div>
+          <div class="status-line">
+            <span>Snapshot</span>
+            <span id="snapshotPill" class="mono-cell">—</span>
+          </div>
+          <div class="status-line">
+            <span>Storage</span>
+            <span id="pgPill" class="mono-cell">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="rail-group">
+        <h2 class="rail-heading">Session Auth</h2>
+        <div>
+          <label class="field-label" for="tokenInput">
+            <span>Bearer JWT</span>
+            <span style="font-weight:500; color:var(--muted);">sessionStorage only</span>
+          </label>
+          <div class="input-wrap">
+            <input id="tokenInput" type="password" placeholder="Paste JWT token…" autocomplete="off" spellcheck="false" />
+            <button id="toggleTokenBtn" class="eye-btn" type="button" title="Show or hide token" aria-label="Show or hide token">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="jwtStatus" class="jwt-chip hidden"></div>
+
+        <details class="helper-details">
+          <summary>Need a local Bearer JWT? ▸</summary>
+          <div class="cmd-box" id="jwtCmdText">uv run python -c "from regagent.config import Settings; from regagent.mcp.auth import issue_rbac_jwt; print(issue_rbac_jwt(subject='demo', role='analyst', secret=Settings().mcp_jwt_secret))"</div>
+          <div class="cmd-actions">
+            <span>Use <code>compliance_officer</code> + <code>audit</code> scope for ledger.</span>
+            <button id="copyCmdBtn" class="mini-btn" type="button">Copy</button>
+          </div>
+        </details>
+      </div>
+
+      <div class="rail-group">
+        <h2 class="rail-heading">Retrieval Filters</h2>
+
+        <div>
+          <label class="field-label" for="entitySelect">Entity Category</label>
+          <select id="entitySelect">
+            <option value="">Auto-detect from query</option>
+            <option value="commercial_banks">Commercial Banks</option>
+            <option value="small_finance_banks">Small Finance Banks</option>
+            <option value="payments_banks">Payments Banks</option>
+            <option value="local_area_banks">Local Area Banks</option>
+            <option value="regional_rural_banks">Regional Rural Banks</option>
+            <option value="urban_cooperative_banks">Urban Co-operative Banks</option>
+            <option value="rural_cooperative_banks">Rural Co-operative Banks</option>
+            <option value="all_india_financial_institutions">All India Financial Institutions</option>
+            <option value="nbfcs">NBFCs</option>
+            <option value="asset_reconstruction_companies">Asset Reconstruction Companies</option>
+            <option value="authorised_persons">Authorised Persons</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label" for="asOfInput">As-Of Date</label>
+          <input id="asOfInput" type="date" />
+        </div>
+
+        <div>
+          <label class="field-label" for="kInput"><span>Top-K Chunks</span></label>
+          <div class="range-wrap">
+            <input id="kInput" type="range" min="1" max="15" value="5" />
+            <span id="kVal" class="k-badge">5</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="rail-footer">
+        Deterministic temporal gating · Pre-checkpoint PII scrubbing · Substring quote verification.<br />
+        Research tool only — not legal advice.
+      </div>
     </aside>
 
-    <section>
-      <div class="tabs">
-        <button id="tabChat" class="tab-btn active" type="button">Compliance Chat</button>
-        <button id="tabAudit" class="tab-btn" type="button">Audit Ledger</button>
-        <a href="/docs" target="_blank" rel="noopener" class="tab-btn" style="text-decoration:none; margin-left:auto;">API Docs (/docs)</a>
-      </div>
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-label="Open controls">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="segmented" role="tablist">
+            <button id="tabChat" class="seg-btn active" type="button" role="tab" aria-selected="true">Compliance Chat</button>
+            <button id="tabAudit" class="seg-btn" type="button" role="tab" aria-selected="false">Audit Ledger</button>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <a href="/docs" target="_blank" rel="noopener" class="docs-link">
+            API Docs
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M7 7h10v10"/></svg>
+          </a>
+        </div>
+      </header>
 
-      <div id="panelChat" class="card">
-        <div id="chatError" class="error-banner hidden"></div>
-        <div id="feed" class="feed">
-          <div class="empty">
-            Paste your Bearer JWT on the left, then ask an RBI KYC or DPDP Act/Rules question — or pick an example query to see PII masking, temporal flags, HITL clarification, and verbatim quote checks live.
+      <section id="panelChat" class="chat-view">
+        <div id="feedScroll" class="feed-scroll">
+          <div id="feed" class="feed-inner">
+            <div class="welcome">
+              <div class="welcome-hero">
+                <span class="eyebrow">Temporal &amp; Entity-Aware Compliance RAG</span>
+                <h2>Ask verified RBI KYC &amp; DPDP questions with cited sources.</h2>
+                <p>Paste a Bearer JWT in the left rail to query the live index. Every answer checks entity scope, effective-date status, PII redaction, and verbatim quote substrings before rendering.</p>
+              </div>
+              <div class="starter-grid">
+                <button class="starter-card" type="button" data-q="Under RBI Commercial Banks KYC Directions, within how many days must updated KYC documents be submitted?">
+                  <span class="starter-tag">Active Rule</span>
+                  <span class="starter-title">30-day periodic KYC update deadline</span>
+                  <span class="starter-desc">Commercial Banks 2025 Directions with verbatim citation check.</span>
+                </button>
+                <button class="starter-card" type="button" data-q="My Aadhaar is 3675 9834 6012. What was the RBI KYC rule in August 2019?">
+                  <span class="starter-tag">PII Mask + Corpus Gap</span>
+                  <span class="starter-title">Redact Aadhaar &amp; refuse 2019 edition</span>
+                  <span class="starter-desc">Scrubs Aadhaar pre-checkpoint and flags the 2016–2025 gap.</span>
+                </button>
+                <button class="starter-card" type="button" data-q="Under DPDP Rules 2025 Rule 6, what reasonable security safeguards apply?">
+                  <span class="starter-tag">Future Commencement</span>
+                  <span class="starter-title">DPDP Rules 2025 security safeguards</span>
+                  <span class="starter-desc">Triggers the deterministic not_yet_effective (~May 2027) flag.</span>
+                </button>
+                <button class="starter-card" type="button" data-q="What is the maximum balance and aggregate credit limit for Aadhaar OTP-based e-KYC accounts?">
+                  <span class="starter-tag">Human-in-the-Loop</span>
+                  <span class="starter-title">Pause to clarify bank category</span>
+                  <span class="starter-desc">Triggers a LangGraph interrupt backed by PostgreSQL checkpoints.</span>
+                </button>
+                <button class="starter-card wide" type="button" data-q="Within how many days must a commercial bank customer submit updated KYC documents, and how does DPDP guarantee their right to update personal records?">
+                  <span class="starter-tag">Multi-Hop Retrieval</span>
+                  <span class="starter-title">Combine RBI KYC update duty with DPDP correction rights</span>
+                  <span class="starter-desc">Splits retrieval across RBI Directions and the DPDP Act 2023 in one grounded synthesis.</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
-        <form id="queryForm" class="composer">
-          <textarea id="queryInput" rows="3" placeholder="Ask a question about RBI KYC Directions or the DPDP Act/Rules…"></textarea>
-          <div class="composer-row">
-            <button id="clearBtn" class="btn-ghost" type="button">Clear Chat</button>
-            <button id="sendBtn" class="btn-primary" type="submit">Ask Compliance Agent</button>
+        <div class="composer-dock">
+          <div id="chatError" class="error-banner hidden" role="alert"></div>
+          <form id="queryForm" class="composer-box">
+            <div id="activeChips" class="active-chips hidden"></div>
+            <textarea id="queryInput" rows="2" placeholder="Ask an RBI KYC Directions or DPDP Act/Rules question…"></textarea>
+            <div class="composer-bar">
+              <span class="composer-hint"><kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> for newline</span>
+              <div class="composer-actions">
+                <select id="modeSelect" class="mode-pill" aria-label="Retrieval method" title="Retrieval method">
+                  <option value="hybrid" selected>Hybrid (RRF)</option>
+                  <option value="bm25">BM25 Only</option>
+                  <option value="dense">Dense (Gemini)</option>
+                </select>
+                <button id="sendBtn" class="send-btn" type="submit">
+                  <span>Ask Agent</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+          </form>
+          <div class="disclaimer">Informational regulatory research tool only — not legal advice.</div>
+        </div>
+      </section>
+
+      <section id="panelAudit" class="audit-view hidden">
+        <div class="audit-inner">
+          <div class="audit-head">
+            <div>
+              <h2>Sanitized Audit Ledger</h2>
+              <p>Requires a <code>compliance_officer</code> Bearer JWT with <code>audit</code> scope. PII digests are stripped server-side.</p>
+            </div>
+            <div class="audit-controls">
+              <input id="auditFilter" type="search" placeholder="Filter subject, verdict, act…" style="width:220px;" />
+              <button id="refreshAuditBtn" class="new-thread-btn" type="button" style="width:auto;">Refresh</button>
+            </div>
           </div>
-        </form>
-      </div>
 
-      <div id="panelAudit" class="card hidden">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-          <h2 class="section-title" style="margin:0;">Sanitized Audit Ledger (compliance_officer only)</h2>
-          <button id="refreshAuditBtn" class="btn-ghost" type="button">Refresh</button>
-        </div>
-        <div id="auditError" class="error-banner hidden"></div>
-        <div id="auditWrap" style="overflow-x:auto;">
-          <p class="hint">Click Refresh (or open this tab with a compliance_officer JWT) to load recent ledger entries.</p>
-        </div>
-      </div>
-    </section>
-  </main>
+          <div id="auditError" class="error-banner hidden" role="alert"></div>
 
-  <footer>
-    Informational regulatory research tool only — not legal advice. Built over RBI KYC snapshot v2026.08 &amp; DPDP Act 2023 / Rules 2025.
-  </footer>
+          <div id="auditKpis" class="kpi-row hidden">
+            <div class="kpi-card"><span>Entries Loaded</span><strong id="kpiTotal">0</strong></div>
+            <div class="kpi-card"><span>Answers</span><strong id="kpiAnswer">0</strong></div>
+            <div class="kpi-card"><span>Clarifications</span><strong id="kpiClarify">0</strong></div>
+            <div class="kpi-card"><span>Refusals</span><strong id="kpiRefuse">0</strong></div>
+            <div class="kpi-card"><span>PII Masked Turns</span><strong id="kpiPii">0</strong></div>
+          </div>
+
+          <div class="table-card">
+            <div id="auditWrap" class="table-scroll">
+              <p style="padding:20px; margin:0; font-size:0.84rem; color:var(--muted);">Open this tab or click Refresh with a <code>compliance_officer</code> JWT to inspect recent entries.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <script>
     const $ = (id) => document.getElementById(id);
     const tokenInput = $("tokenInput");
-    const savedTok = sessionStorage.getItem("regagent_jwt");
-    if (savedTok) tokenInput.value = savedTok;
-    tokenInput.addEventListener("input", () => {
-      sessionStorage.setItem("regagent_jwt", tokenInput.value.trim());
-    });
+    const feed = $("feed");
+    const feedScroll = $("feedScroll");
+    const rail = $("rail");
+    const scrim = $("scrim");
 
-    $("kInput").addEventListener("input", (e) => { $("kVal").textContent = e.target.value; });
+    const WELCOME_HTML = feed.innerHTML;
+    let chatEpoch = 0;
+    let auditEntries = [];
 
     function escapeHtml(s) {
       return String(s ?? "")
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;");
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function safeVerdictClass(v) {
+      return v === "answer" || v === "clarify" || v === "refuse" ? v : "refuse";
+    }
+
+    async function parseResponse(res) {
+      const text = await res.text();
+      if (!text) return {};
+      try {
+        return JSON.parse(text);
+      } catch {
+        return { detail: text.slice(0, 240) };
+      }
     }
 
     function showError(el, msg) {
@@ -577,38 +1377,166 @@
       el.classList.remove("hidden");
     }
 
-    async function loadHealth() {
+    function decodeJwtPreview(raw) {
+      const chip = $("jwtStatus");
+      const tok = raw.trim().replace(/^Bearer\s+/i, "");
+      if (!tok) { chip.classList.add("hidden"); chip.textContent = ""; return; }
+      const parts = tok.split(".");
+      if (parts.length !== 3) {
+        chip.className = "jwt-chip";
+        chip.textContent = "Static bearer token set";
+        return;
+      }
       try {
-        const res = await fetch("/health");
-        const data = await res.json();
-        $("healthDot").className = "dot " + (data.status === "ok" ? "ok" : "warn");
-        $("healthText").textContent = data.status === "ok" ? "API Live" : "Degraded";
-        $("snapshotPill").textContent = `Snapshot: ${data.snapshot_version || "—"}`;
-        $("pgPill").textContent = data.postgres_configured ? "Storage: PostgreSQL 17" : "Storage: In-Memory";
+        const b64 = parts[1].replaceAll("-", "+").replaceAll("_", "/");
+        const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+        const payload = JSON.parse(atob(padded));
+        const expMs = typeof payload.exp === "number" ? payload.exp * 1000 : null;
+        const expired = expMs !== null && Date.now() >= expMs;
+        const sub = payload.sub || "unknown";
+        const role = payload.role || "—";
+        chip.className = expired ? "jwt-chip invalid" : "jwt-chip";
+        chip.textContent = expired
+          ? `Expired token (${sub} · ${role})`
+          : `${sub} · ${role}`;
       } catch {
-        $("healthDot").className = "dot warn";
-        $("healthText").textContent = "API Offline";
+        chip.className = "jwt-chip invalid";
+        chip.textContent = "Token format looks invalid";
       }
     }
 
-    function clearEmpty() {
-      const empty = $("feed").querySelector(".empty");
-      if (empty) empty.remove();
+    try {
+      const savedTok = sessionStorage.getItem("regagent_jwt");
+      if (savedTok) {
+        tokenInput.value = savedTok;
+        decodeJwtPreview(savedTok);
+      }
+    } catch { /* Restricted storage */ }
+
+    tokenInput.addEventListener("input", () => {
+      const raw = tokenInput.value.trim().replace(/^Bearer\s+/i, "");
+      try {
+        if (raw) sessionStorage.setItem("regagent_jwt", raw);
+        else sessionStorage.removeItem("regagent_jwt");
+      } catch { /* Ignore quota/security errors */ }
+      decodeJwtPreview(raw);
+    });
+
+    $("toggleTokenBtn").addEventListener("click", () => {
+      tokenInput.type = tokenInput.type === "password" ? "text" : "password";
+    });
+
+    $("copyCmdBtn").addEventListener("click", async () => {
+      const btn = $("copyCmdBtn");
+      try {
+        await navigator.clipboard.writeText($("jwtCmdText").textContent.trim());
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = "Copy"; }, 1400);
+      } catch {
+        btn.textContent = "Select text";
+        setTimeout(() => { btn.textContent = "Copy"; }, 1400);
+      }
+    });
+
+    function toggleRail(open) {
+      rail.classList.toggle("open", open);
+      scrim.classList.toggle("open", open);
+    }
+    $("mobileMenuBtn").addEventListener("click", () => toggleRail(true));
+    scrim.addEventListener("click", () => toggleRail(false));
+
+    function updateFilterChips() {
+      const chips = [];
+      const ent = $("entitySelect");
+      if (ent.value) chips.push(`Entity: ${ent.options[ent.selectedIndex].text}`);
+      if ($("asOfInput").value) chips.push(`As of: ${$("asOfInput").value}`);
+      if (Number($("kInput").value) !== 5) chips.push(`Top-K: ${$("kInput").value}`);
+      const box = $("activeChips");
+      if (!chips.length) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+      box.innerHTML = chips.map((c) => `<span class="filter-chip">${escapeHtml(c)}</span>`).join("");
+      box.classList.remove("hidden");
+    }
+
+    $("kInput").addEventListener("input", (e) => { $("kVal").textContent = e.target.value; updateFilterChips(); });
+    $("entitySelect").addEventListener("change", updateFilterChips);
+    $("asOfInput").addEventListener("change", updateFilterChips);
+    $("modeSelect").addEventListener("change", updateFilterChips);
+
+    function autoGrow() {
+      const el = $("queryInput");
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 160) + "px";
+    }
+    $("queryInput").addEventListener("input", autoGrow);
+    $("queryInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        const q = $("queryInput").value.trim();
+        if (q && !$("sendBtn").disabled) sendQuery(q);
+      }
+    });
+
+    function bindStarters() {
+      feed.querySelectorAll(".starter-card").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          $("queryInput").value = btn.dataset.q || "";
+          autoGrow();
+          $("queryInput").focus();
+        });
+      });
+    }
+    bindStarters();
+
+    async function loadHealth() {
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await parseResponse(res);
+        $("healthDot").className = "dot " + (data.status === "ok" ? "ok" : "warn");
+        $("healthText").textContent = data.status === "ok" ? "API Live" : "Degraded";
+        $("snapshotPill").textContent = data.snapshot_version || "—";
+        $("pgPill").textContent = data.postgres_configured ? "PostgreSQL 17" : "In-Memory";
+      } catch {
+        $("healthDot").className = "dot warn";
+        $("healthText").textContent = "API Offline";
+        $("pgPill").textContent = "—";
+      }
+    }
+
+    function clearWelcome() {
+      const w = feed.querySelector(".welcome");
+      if (w) w.remove();
+    }
+
+    function scrollBottom() {
+      feedScroll.scrollTop = feedScroll.scrollHeight;
     }
 
     function appendUserMessage(text) {
-      clearEmpty();
-      const div = document.createElement("div");
-      div.className = "msg user";
-      div.innerHTML = `<div class="answer-text">${escapeHtml(text)}</div>`;
-      $("feed").appendChild(div);
-      $("feed").scrollTop = $("feed").scrollHeight;
+      clearWelcome();
+      const wrap = document.createElement("div");
+      wrap.className = "turn user";
+      wrap.innerHTML = `<div class="user-bubble">${escapeHtml(text)}</div>`;
+      feed.appendChild(wrap);
+      scrollBottom();
+      return wrap;
+    }
+
+    function appendThinking() {
+      clearWelcome();
+      const wrap = document.createElement("div");
+      wrap.className = "turn agent";
+      wrap.innerHTML = `<div class="thinking"><span class="thinking-dots"><i></i><i></i><i></i></span><span>Checking temporal rules, retrieving evidence &amp; verifying quotes…</span></div>`;
+      feed.appendChild(wrap);
+      scrollBottom();
+      return wrap;
     }
 
     function appendAgentMessage(data) {
-      clearEmpty();
+      clearWelcome();
+      const verdictClass = safeVerdictClass(data.verdict);
       const div = document.createElement("div");
-      div.className = "msg";
+      div.className = `turn agent ${verdictClass}`;
 
       const flagsHtml = (data.flags || [])
         .map((f) => `<span class="badge flag">${escapeHtml(f)}</span>`)
@@ -623,65 +1551,114 @@
       }
 
       const stratHtml = data.retrieval_strategy
-        ? `<span class="badge strategy">${escapeHtml(data.retrieval_strategy)}</span>`
+        ? `<span class="badge neutral">${escapeHtml(data.retrieval_strategy)}</span>`
+        : "";
+
+      const shortTid = data.thread_id ? String(data.thread_id).slice(0, 8) : "";
+      const tidHtml = shortTid
+        ? `<span class="badge neutral" title="Thread ID: ${escapeHtml(data.thread_id)}">thread:${escapeHtml(shortTid)}</span>`
         : "";
 
       let hitlHtml = "";
       if (data.status === "interrupted" && data.interrupt_payload) {
         const opts = (data.interrupt_payload.options || [])
-          .map((opt) => `<button type="button" class="hitl-btn" data-tid="${escapeHtml(data.thread_id)}" data-opt="${escapeHtml(opt)}">${escapeHtml(opt.replaceAll("_", " "))}</button>`)
+          .map((opt) => {
+            const label = String(opt ?? "");
+            return `<button type="button" class="hitl-btn" data-tid="${escapeHtml(data.thread_id)}" data-opt="${escapeHtml(label)}">${escapeHtml(label.replaceAll("_", " "))}</button>`;
+          })
           .join("");
         hitlHtml = `
           <div class="hitl-box">
-            <strong style="font-size:0.78rem; color:#92400e;">Clarification needed before retrieving:</strong>
+            <div class="hitl-title">Clarification required before retrieving</div>
             <div class="hitl-options">${opts}</div>
           </div>`;
       }
 
-      let quotesHtml = "";
+      const drawers = [];
+
       if ((data.verified_quotes || []).length > 0) {
         const items = data.verified_quotes
           .map((q) => `
-            <div class="quote-item">
-              <cite>${escapeHtml(q.title || q.act_id)} · ${escapeHtml(q.section_path)} (${escapeHtml(q.act_id)})</cite>
-              "${escapeHtml(q.quote)}"
+            <div class="quote-card">
+              <div class="quote-head">
+                <cite>${escapeHtml(q.title || q.act_id)} · ${escapeHtml(q.section_path)} (${escapeHtml(q.act_id)})</cite>
+                <span class="quote-tag">✓ Verbatim match</span>
+              </div>
+              <blockquote>“${escapeHtml(q.quote)}”</blockquote>
             </div>`)
           .join("");
-        quotesHtml = `<details open><summary>Verified Verbatim Quotes (${data.verified_quotes.length})</summary>${items}</details>`;
+        drawers.push(`<details class="ev-drawer" open><summary><span>Verified Verbatim Quotes (${data.verified_quotes.length})</span><span>▾</span></summary><div class="ev-body">${items}</div></details>`);
       }
 
-      let citesHtml = "";
+      if ((data.rejected_quotes || []).length > 0) {
+        const items = data.rejected_quotes
+          .map((q) => `
+            <div class="quote-card rejected">
+              <div class="quote-head">
+                <cite>${escapeHtml(q.act_id || "Unknown")} · ${escapeHtml(q.section_path || "—")}</cite>
+                <span class="quote-tag">Rejected (${escapeHtml(q.reason || "unverified")})</span>
+              </div>
+              <blockquote>“${escapeHtml(q.quote || "")}”</blockquote>
+            </div>`)
+          .join("");
+        drawers.push(`<details class="ev-drawer"><summary><span>Rejected Candidate Quotes (${data.rejected_quotes.length})</span><span>▾</span></summary><div class="ev-body">${items}</div></details>`);
+      }
+
       if ((data.citations || []).length > 0) {
         const items = data.citations
-          .map((c) => `<li><code>${escapeHtml(c.act_id)}</code> · ${escapeHtml(c.section_path)} (${escapeHtml(c.min_role)})</li>`)
+          .map((c) => `
+            <li class="cite-item">
+              <span><code>${escapeHtml(c.act_id)}</code> · ${escapeHtml(c.section_path)}</span>
+              <span class="cite-role">${escapeHtml(c.min_role || "analyst")}</span>
+            </li>`)
           .join("");
-        citesHtml = `<details><summary>Retrieved Citations (${data.citations.length})</summary><ul style="font-size:0.78rem; margin:6px 0 0; padding-left:18px;">${items}</ul></details>`;
+        drawers.push(`<details class="ev-drawer"><summary><span>Retrieved Citations (${data.citations.length})</span><span>▾</span></summary><div class="ev-body"><ul class="cite-list">${items}</ul></div></details>`);
+      }
+
+      const ts = data.temporal_summary || {};
+      if (ts.as_of || ts.snapshot_date || ts.active_edition) {
+        const activeTitle = ts.active_edition ? `${ts.active_edition.act_id || "—"} (${ts.active_edition.effective_date || "—"})` : "—";
+        const exclSup = (ts.excluded_superseded_ids || []).length;
+        const exclFut = (ts.excluded_future_ids || []).length;
+        drawers.push(`
+          <details class="ev-drawer">
+            <summary><span>Temporal Gate Summary</span><span>▾</span></summary>
+            <div class="ev-body">
+              <div class="kv-grid">
+                <div class="kv-item"><span>As-Of Date</span><strong>${escapeHtml(ts.as_of || "—")}</strong></div>
+                <div class="kv-item"><span>Snapshot Cutoff</span><strong>${escapeHtml(ts.snapshot_date || "—")}</strong></div>
+                <div class="kv-item"><span>Active Edition</span><strong>${escapeHtml(activeTitle)}</strong></div>
+                <div class="kv-item"><span>Excluded (Sup / Fut)</span><strong>${exclSup} / ${exclFut}</strong></div>
+              </div>
+            </div>
+          </details>`);
       }
 
       div.innerHTML = `
-        <div class="msg-meta">
-          <span class="badge ${escapeHtml(data.verdict)}">${escapeHtml(data.verdict)}</span>
+        <div class="meta-strip">
+          <span class="badge ${verdictClass}">${escapeHtml(data.verdict)}</span>
           ${flagsHtml}
           ${piiHtml}
           ${stratHtml}
+          ${tidHtml}
         </div>
-        <p class="answer-text">${escapeHtml(data.answer)}</p>
+        <p class="agent-answer">${escapeHtml(data.answer)}</p>
         ${hitlHtml}
-        ${quotesHtml}
-        ${citesHtml}
+        ${drawers.length ? `<div class="evidence-stack">${drawers.join("")}</div>` : ""}
       `;
 
-      div.querySelectorAll(".hitl-btn").forEach((btn) => {
-        btn.addEventListener("click", () => resumeThread(btn.dataset.tid, btn.dataset.opt));
+      const hitlBtns = Array.from(div.querySelectorAll(".hitl-btn"));
+      hitlBtns.forEach((btn) => {
+        btn.addEventListener("click", () => resumeThread(btn.dataset.tid, btn.dataset.opt, hitlBtns));
       });
 
-      $("feed").appendChild(div);
-      $("feed").scrollTop = $("feed").scrollHeight;
+      feed.appendChild(div);
+      scrollBottom();
     }
 
     function authHeaders() {
-      const tok = tokenInput.value.trim();
-      if (!tok) throw new Error("Paste a Bearer JWT token on the left first.");
+      const tok = tokenInput.value.trim().replace(/^Bearer\s+/i, "");
+      if (!tok) throw new Error("Paste a Bearer JWT token in the left rail first.");
       return {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${tok}`,
@@ -691,7 +1668,12 @@
     async function sendQuery(queryText) {
       showError($("chatError"), "");
       let headers;
-      try { headers = authHeaders(); } catch (err) { showError($("chatError"), err.message); return; }
+      try { headers = authHeaders(); } catch (err) {
+        showError($("chatError"), err.message);
+        toggleRail(true);
+        tokenInput.focus();
+        return;
+      }
 
       const payload = {
         query: queryText,
@@ -702,31 +1684,47 @@
       if ($("entitySelect").value) payload.entity = $("entitySelect").value;
       if ($("asOfInput").value) payload.as_of = $("asOfInput").value;
 
-      appendUserMessage(queryText);
+      const epoch = chatEpoch;
+      const userNode = appendUserMessage(queryText);
+      const thinkNode = appendThinking();
       $("sendBtn").disabled = true;
-      $("sendBtn").textContent = "Thinking…";
+      $("queryInput").value = "";
+      autoGrow();
+
       try {
         const res = await fetch("/v1/query", { method: "POST", headers, body: JSON.stringify(payload) });
-        const data = await res.json();
+        const data = await parseResponse(res);
+        if (epoch !== chatEpoch) return;
+        thinkNode.remove();
         if (!res.ok) {
+          userNode.remove();
+          $("queryInput").value = queryText;
+          autoGrow();
           showError($("chatError"), `${res.status}: ${data.detail || JSON.stringify(data)}`);
           return;
         }
         appendAgentMessage(data);
-        $("queryInput").value = "";
       } catch (err) {
-        showError($("chatError"), `Request failed: ${err.message}`);
+        if (epoch === chatEpoch) {
+          thinkNode.remove();
+          userNode.remove();
+          $("queryInput").value = queryText;
+          autoGrow();
+          showError($("chatError"), `Request failed: ${err.message}`);
+        }
       } finally {
         $("sendBtn").disabled = false;
-        $("sendBtn").textContent = "Ask Compliance Agent";
       }
     }
 
-    async function resumeThread(threadId, option) {
+    async function resumeThread(threadId, option, siblingButtons = []) {
       showError($("chatError"), "");
       let headers;
       try { headers = authHeaders(); } catch (err) { showError($("chatError"), err.message); return; }
-      appendUserMessage(`Selected entity: ${option}`);
+      const epoch = chatEpoch;
+      siblingButtons.forEach((b) => { b.disabled = true; });
+      const userNode = appendUserMessage(`Selected entity: ${option.replaceAll("_", " ")}`);
+      const thinkNode = appendThinking();
       $("sendBtn").disabled = true;
       try {
         const res = await fetch("/v1/resume", {
@@ -734,44 +1732,102 @@
           headers,
           body: JSON.stringify({ thread_id: threadId, clarification: option }),
         });
-        const data = await res.json();
+        const data = await parseResponse(res);
+        if (epoch !== chatEpoch) return;
+        thinkNode.remove();
         if (!res.ok) {
+          userNode.remove();
+          if (res.status >= 500) siblingButtons.forEach((b) => { b.disabled = false; });
           showError($("chatError"), `${res.status}: ${data.detail || JSON.stringify(data)}`);
           return;
         }
         appendAgentMessage(data);
       } catch (err) {
-        showError($("chatError"), `Resume failed: ${err.message}`);
+        if (epoch === chatEpoch) {
+          thinkNode.remove();
+          userNode.remove();
+          siblingButtons.forEach((b) => { b.disabled = false; });
+          showError($("chatError"), `Resume failed: ${err.message}`);
+        }
       } finally {
         $("sendBtn").disabled = false;
       }
     }
 
+    function formatTime(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleString();
+    }
+
+    function renderAuditTable() {
+      const term = $("auditFilter").value.trim().toLowerCase();
+      const filtered = term
+        ? auditEntries.filter((e) =>
+            [e.caller_subject, e.caller_role, e.verdict, e.safe_query, (e.flags || []).join(" "), (e.hit_act_ids || []).join(" ")]
+              .join(" ")
+              .toLowerCase()
+              .includes(term)
+          )
+        : auditEntries;
+
+      $("kpiTotal").textContent = String(auditEntries.length);
+      $("kpiAnswer").textContent = String(auditEntries.filter((e) => e.verdict === "answer").length);
+      $("kpiClarify").textContent = String(auditEntries.filter((e) => e.verdict === "clarify").length);
+      $("kpiRefuse").textContent = String(auditEntries.filter((e) => e.verdict === "refuse").length);
+      $("kpiPii").textContent = String(auditEntries.filter((e) => e.pii_audit && e.pii_audit.has_pii).length);
+      $("auditKpis").classList.toggle("hidden", auditEntries.length === 0);
+
+      if (!filtered.length) {
+        $("auditWrap").innerHTML = `<p style="padding:20px; margin:0; font-size:0.84rem; color:var(--muted);">${auditEntries.length ? "No entries match your filter." : "No audit entries recorded yet."}</p>`;
+        return;
+      }
+
+      const rows = filtered.map((e) => {
+        const flags = (e.flags || []).map((f) => `<span class="badge flag">${escapeHtml(f)}</span>`).join(" ");
+        const acts = (e.hit_act_ids || []).join(", ");
+        return `
+          <tr>
+            <td class="mono-cell" style="white-space:nowrap;">${escapeHtml(formatTime(e.created_at))}</td>
+            <td><strong>${escapeHtml(e.caller_subject || "—")}</strong><br><span style="font-size:0.71rem; color:var(--muted);">${escapeHtml(e.caller_role || "")}</span></td>
+            <td><span class="badge ${safeVerdictClass(e.verdict)}">${escapeHtml(e.verdict || "—")}</span></td>
+            <td>${flags || "—"}</td>
+            <td>${escapeHtml(e.safe_query || "—")}</td>
+            <td class="mono-cell">${escapeHtml(acts || "—")}</td>
+          </tr>`;
+      }).join("");
+
+      $("auditWrap").innerHTML = `<table><thead><tr><th>Time</th><th>Caller</th><th>Verdict</th><th>Flags</th><th>Redacted Query</th><th>Act IDs</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    $("auditFilter").addEventListener("input", renderAuditTable);
+
     async function loadAudit() {
       showError($("auditError"), "");
       let headers;
-      try { headers = authHeaders(); } catch (err) { showError($("auditError"), err.message); return; }
+      try { headers = authHeaders(); } catch (err) {
+        auditEntries = [];
+        $("auditKpis").classList.add("hidden");
+        $("auditWrap").innerHTML = "";
+        showError($("auditError"), err.message);
+        return;
+      }
       try {
-        const res = await fetch("/v1/audit?limit=30", { headers: { Authorization: headers.Authorization } });
-        const data = await res.json();
+        const res = await fetch("/v1/audit?limit=50", { headers: { Authorization: headers.Authorization } });
+        const data = await parseResponse(res);
         if (!res.ok) {
+          auditEntries = [];
+          $("auditKpis").classList.add("hidden");
           $("auditWrap").innerHTML = "";
           showError($("auditError"), `${res.status}: ${data.detail || JSON.stringify(data)}`);
           return;
         }
-        const rows = (data.entries || []).map((e) => `
-          <tr>
-            <td>${escapeHtml(e.created_at || "—")}</td>
-            <td><code>${escapeHtml(e.caller_subject || "—")}</code><br><small>${escapeHtml(e.caller_role || "")}</small></td>
-            <td><span class="badge ${escapeHtml(e.verdict || "")}">${escapeHtml(e.verdict || "—")}</span></td>
-            <td>${(e.flags || []).map((f) => `<span class="badge flag">${escapeHtml(f)}</span>`).join(" ") || "—"}</td>
-            <td>${escapeHtml(e.safe_query || "—")}</td>
-            <td>${escapeHtml((e.hit_act_ids || []).join(", ") || "—")}</td>
-          </tr>`).join("");
-        $("auditWrap").innerHTML = rows
-          ? `<table><thead><tr><th>Time</th><th>Caller</th><th>Verdict</th><th>Flags</th><th>Redacted Query</th><th>Act IDs</th></tr></thead><tbody>${rows}</tbody></table>`
-          : `<p class="hint">No audit entries recorded yet.</p>`;
+        auditEntries = data.entries || [];
+        renderAuditTable();
       } catch (err) {
+        auditEntries = [];
+        $("auditKpis").classList.add("hidden");
+        $("auditWrap").innerHTML = "";
         showError($("auditError"), `Failed to load audit log: ${err.message}`);
       }
     }
@@ -779,34 +1835,38 @@
     $("queryForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const q = $("queryInput").value.trim();
-      if (q) sendQuery(q);
+      if (q && !$("sendBtn").disabled) sendQuery(q);
     });
 
-    $("clearBtn").addEventListener("click", () => {
-      $("feed").innerHTML = `<div class="empty">Chat cleared. Ask a new RBI KYC or DPDP question below.</div>`;
+    $("newThreadBtn").addEventListener("click", () => {
+      chatEpoch += 1;
+      $("queryInput").value = "";
+      autoGrow();
+      $("entitySelect").value = "";
+      $("asOfInput").value = "";
+      updateFilterChips();
+      feed.innerHTML = WELCOME_HTML;
+      bindStarters();
       showError($("chatError"), "");
+      toggleRail(false);
     });
 
-    document.querySelectorAll(".example-btn").forEach((btn) => {
-      btn.addEventListener("click", () => { $("queryInput").value = btn.dataset.q; $("queryInput").focus(); });
-    });
+    function switchTab(tab) {
+      const isChat = tab === "chat";
+      $("tabChat").classList.toggle("active", isChat);
+      $("tabChat").setAttribute("aria-selected", String(isChat));
+      $("tabAudit").classList.toggle("active", !isChat);
+      $("tabAudit").setAttribute("aria-selected", String(!isChat));
+      $("panelChat").classList.toggle("hidden", !isChat);
+      $("panelAudit").classList.toggle("hidden", isChat);
+      if (!isChat) loadAudit();
+    }
 
-    $("tabChat").addEventListener("click", () => {
-      $("tabChat").classList.add("active");
-      $("tabAudit").classList.remove("active");
-      $("panelChat").classList.remove("hidden");
-      $("panelAudit").classList.add("hidden");
-    });
-
-    $("tabAudit").addEventListener("click", () => {
-      $("tabAudit").classList.add("active");
-      $("tabChat").classList.remove("active");
-      $("panelAudit").classList.remove("hidden");
-      $("panelChat").classList.add("hidden");
-      loadAudit();
-    });
-
+    $("tabChat").addEventListener("click", () => switchTab("chat"));
+    $("tabAudit").addEventListener("click", () => switchTab("audit"));
     $("refreshAuditBtn").addEventListener("click", loadAudit);
+
+    updateFilterChips();
     loadHealth();
   </script>
 </body>
