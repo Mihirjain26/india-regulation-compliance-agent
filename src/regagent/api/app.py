@@ -12,8 +12,12 @@ Security & persistence invariants:
   and closes pools cleanly on shutdown.
 """
 import logging
+import re
+import threading
+import time
 import uuid
-from contextlib import asynccontextmanager, nullcontext
+from collections import defaultdict, deque
+from contextlib import ExitStack, asynccontextmanager, nullcontext
 from datetime import date
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -24,11 +28,13 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from langgraph.checkpoint.base import BaseCheckpointSaver
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from regagent.agent import (
     DeterministicExtractiveLlmClient,
     GeminiLlmClient,
+    ThreadConflictError,
     build_compliance_graph,
     resume_agent_query,
     run_agent_query,
@@ -61,7 +67,65 @@ from regagent.temporal.graph import TemporalGraph
 logger = logging.getLogger(__name__)
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 _STATIC_INDEX_PATH = Path(__file__).resolve().parent / "static" / "index.html"
+_SAFE_THREAD_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_MAX_REQUEST_BODY_BYTES = 65_536
 _bearer_scheme = HTTPBearer(auto_error=False)
+
+EntityOption = Literal[
+    "commercial_banks",
+    "small_finance_banks",
+    "payments_banks",
+    "local_area_banks",
+    "regional_rural_banks",
+    "urban_cooperative_banks",
+    "rural_cooperative_banks",
+    "all_india_financial_institutions",
+    "nbfcs",
+    "asset_reconstruction_companies",
+    "authorised_persons",
+    "all_regulated_entities",
+]
+
+
+def _parse_csv_set(raw: str) -> set[str]:
+    return {item.strip() for item in (raw or "").split(",") if item.strip()}
+
+
+def _strip_value_hmacs(entry: dict[str, Any]) -> dict[str, Any]:
+    """Omit keyed PII HMAC fingerprints from `/v1/audit` HTTP responses by default."""
+    out: dict[str, Any] = {}
+    for k, v in entry.items():
+        if k in ("value_hmac", "value_hmacs"):
+            continue
+        if isinstance(v, dict):
+            out[k] = _strip_value_hmacs(v)
+        else:
+            out[k] = v
+    return out
+
+
+class _SlidingWindowRateLimiter:
+    """Thread-safe in-memory per-client sliding-window limiter (single-worker MVP)."""
+
+    def __init__(self, max_per_minute: int) -> None:
+        self._limit = max(0, int(max_per_minute))
+        self._buckets: dict[str, deque[float]] = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def allow(self, key: str) -> bool:
+        if self._limit <= 0:
+            return True
+        now = time.monotonic()
+        cutoff = now - 60.0
+        with self._lock:
+            dq = self._buckets[key]
+            while dq and dq[0] <= cutoff:
+                dq.popleft()
+            if len(dq) >= self._limit:
+                return False
+            dq.append(now)
+            return True
 
 
 class QueryRequest(BaseModel):
@@ -70,12 +134,45 @@ class QueryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     query: str = Field(..., min_length=1, max_length=4000)
-    entity: str | None = Field(default=None, max_length=80)
-    as_of: str | None = Field(default=None, max_length=32)
+    entity: EntityOption | None = None
+    as_of: str | None = Field(default=None, max_length=10)
     thread_id: str | None = Field(default=None, max_length=128)
     mode: SearchMode = "hybrid"
     k: int = Field(default=10, ge=1, le=25)
     clarify_bare_bank: bool = True
+
+    @field_validator("query")
+    @classmethod
+    def _non_blank_query(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("query must not be blank.")
+        return cleaned
+
+    @field_validator("as_of")
+    @classmethod
+    def _strict_iso_date(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        if not _ISO_DATE_RE.match(cleaned):
+            raise ValueError("as_of must be YYYY-MM-DD.")
+        date.fromisoformat(cleaned)
+        return cleaned
+
+    @field_validator("thread_id")
+    @classmethod
+    def _safe_thread_id(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        if not _SAFE_THREAD_ID_RE.match(cleaned):
+            raise ValueError("thread_id must match ^[A-Za-z0-9._-]{1,128}$.")
+        return cleaned
 
 
 class ResumeRequest(BaseModel):
@@ -85,6 +182,22 @@ class ResumeRequest(BaseModel):
 
     thread_id: str = Field(..., min_length=1, max_length=128)
     clarification: str = Field(..., min_length=1, max_length=256)
+
+    @field_validator("thread_id")
+    @classmethod
+    def _safe_thread_id(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not _SAFE_THREAD_ID_RE.match(cleaned):
+            raise ValueError("thread_id must match ^[A-Za-z0-9._-]{1,128}$.")
+        return cleaned
+
+    @field_validator("clarification")
+    @classmethod
+    def _non_blank_clarification(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("clarification must not be blank.")
+        return cleaned
 
 
 class HealthResponse(BaseModel):
@@ -126,12 +239,15 @@ class AuditQueryResponse(BaseModel):
     entries: list[dict[str, Any]]
 
 
-def _is_loopback_origin(origin: str) -> bool:
-    parsed = urlsplit(origin.strip())
+def _is_allowed_origin(origin: str, *, allow_loopback: bool, explicit_origins: set[str]) -> bool:
+    cleaned = origin.strip().rstrip("/")
+    parsed = urlsplit(cleaned)
     if parsed.scheme not in ("http", "https"):
         return False
+    if cleaned in explicit_origins:
+        return True
     host = (parsed.hostname or "").lower()
-    return host in _LOOPBACK_HOSTS
+    return allow_loopback and host in _LOOPBACK_HOSTS
 
 
 def _extract_bearer_token(authorization: str | None) -> str:
@@ -157,12 +273,11 @@ async def require_caller(
 ) -> CallerRbacContext:
     """Verify server-side Bearer JWT/token from `app.state.verifier` on every HTTP call."""
     verifier: BearerRbacTokenVerifier = request.app.state.verifier
-    auth_header = (
-        f"{credentials.scheme} {credentials.credentials}"
-        if credentials is not None
-        else None
-    )
-    raw_token = _extract_bearer_token(auth_header)
+    if credentials is None:
+        raw_auth = request.headers.get("authorization")
+        raw_token = _extract_bearer_token(raw_auth)
+    else:
+        raw_token = _extract_bearer_token(f"{credentials.scheme} {credentials.credentials}")
     verified = await verifier.verify_token(raw_token)
     if verified is None:
         raise HTTPException(
@@ -265,40 +380,56 @@ def create_api_app(
             series_path=cfg.series_graph_path,
             slice_path=cfg.slice_config_path,
         )
-        active_backend = backend or QdrantRegulationBackend(settings=cfg)
-        if llm_client is not None:
-            active_llm = llm_client
-        elif backend is None and cfg.gemini_api_key:
-            active_llm = GeminiLlmClient.from_settings(settings=cfg)
-        else:
-            active_llm = DeterministicExtractiveLlmClient()
+        with ExitStack() as stack:
+            active_backend = backend or QdrantRegulationBackend(settings=cfg)
+            if backend is None and hasattr(active_backend, "close"):
+                stack.callback(active_backend.close)
 
-        owns_ledger = False
-        if ledger is not None:
-            active_ledger: InMemoryLedgerSink | PostgresLedgerSink = ledger
-        elif cfg.postgres_dsn.strip():
-            active_ledger = PostgresLedgerSink(
-                cfg.postgres_dsn.strip(),
+            if llm_client is not None:
+                active_llm = llm_client
+            elif backend is None and cfg.gemini_api_key:
+                active_llm = GeminiLlmClient.from_settings(settings=cfg)
+            else:
+                if cfg.require_live_llm:
+                    raise RuntimeError(
+                        "REGAGENT_REQUIRE_LIVE_LLM=true but GEMINI_API_KEY is missing or no LLM client was provided."
+                    )
+                logger.warning(
+                    "Falling back to DeterministicExtractiveLlmClient (no live Gemini key configured)."
+                )
+                active_llm = DeterministicExtractiveLlmClient()
+
+            if ledger is not None:
+                active_ledger: InMemoryLedgerSink | PostgresLedgerSink = ledger
+            elif cfg.postgres_dsn.strip():
+                active_ledger = PostgresLedgerSink(
+                    cfg.postgres_dsn.strip(),
+                    guard=active_guard,
+                    min_size=cfg.postgres_pool_min,
+                    max_size=max(1, cfg.postgres_pool_max // 2),
+                    setup_schema=True,
+                )
+                stack.callback(active_ledger.close)
+            else:
+                active_ledger = InMemoryLedgerSink(guard=active_guard)
+
+            active_sinks = SafeSinkDispatcher(
                 guard=active_guard,
-                setup_schema=True,
+                llm_client=active_llm,
+                ledger=active_ledger,
+                logger=logger,
             )
-            owns_ledger = True
-        else:
-            active_ledger = InMemoryLedgerSink(guard=active_guard)
 
-        active_sinks = SafeSinkDispatcher(
-            guard=active_guard,
-            llm_client=active_llm,
-            ledger=active_ledger,
-            logger=logger,
-        )
-
-        saver_cm = (
-            nullcontext(checkpointer)
-            if checkpointer is not None
-            else open_checkpointer(cfg.postgres_dsn)
-        )
-        with saver_cm as active_saver:
+            saver_cm = (
+                nullcontext(checkpointer)
+                if checkpointer is not None
+                else open_checkpointer(
+                    cfg.postgres_dsn,
+                    min_size=cfg.postgres_pool_min,
+                    max_size=max(1, cfg.postgres_pool_max // 2),
+                )
+            )
+            active_saver = stack.enter_context(saver_cm)
             compiled = build_compliance_graph(
                 backend=active_backend,
                 temporal_graph=tg,
@@ -313,46 +444,137 @@ def create_api_app(
             app_instance.state.guard = active_guard
             app_instance.state.verifier = active_verifier
             app_instance.state.ledger = active_ledger
+            app_instance.state.backend = active_backend
             app_instance.state.graph = compiled
-            try:
-                yield
-            finally:
-                if owns_ledger and isinstance(active_ledger, PostgresLedgerSink):
-                    active_ledger.close()
+            yield
 
     app = FastAPI(
         title="India Regulatory Temporal & Entity-Aware KYC Agent",
-        version="0.5.0",
+        version="1.0.0",
         lifespan=lifespan,
+        docs_url="/docs" if cfg.expose_docs else None,
+        redoc_url="/redoc" if cfg.expose_docs else None,
+        openapi_url="/openapi.json" if cfg.expose_docs else None,
     )
 
+    allowed_hosts = sorted(_parse_csv_set(cfg.allowed_hosts))
+    if allowed_hosts:
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
+
+    explicit_origins = {o.rstrip("/") for o in _parse_csv_set(cfg.allowed_origins)}
+    allow_loopback_origins = cfg.api_host.strip().lower() in _LOOPBACK_HOSTS
+    limiter = _SlidingWindowRateLimiter(cfg.rate_limit_rpm)
+
     @app.middleware("http")
-    async def check_loopback_origin(request: Request, call_next: Any):
+    async def security_and_origin_middleware(request: Request, call_next: Any):
         origin = request.headers.get("origin")
-        if origin and cfg.api_host.strip().lower() in _LOOPBACK_HOSTS and not _is_loopback_origin(origin):
+        if origin and not _is_allowed_origin(
+            origin,
+            allow_loopback=allow_loopback_origins,
+            explicit_origins=explicit_origins,
+        ):
             return JSONResponse(
                 status_code=status.HTTP_403_FORBIDDEN,
-                content={"detail": "Cross-origin browser requests are forbidden on loopback server."},
+                content={"detail": "Cross-origin browser requests are forbidden."},
             )
-        return await call_next(request)
+
+        content_len = request.headers.get("content-length")
+        if content_len:
+            try:
+                if int(content_len) > _MAX_REQUEST_BODY_BYTES:
+                    return JSONResponse(
+                        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                        content={"detail": "Request payload exceeds maximum allowed size."},
+                    )
+            except ValueError:
+                return JSONResponse(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    content={"detail": "Invalid Content-Length header."},
+                )
+
+        if request.url.path.startswith("/v1/"):
+            client_key = request.client.host if request.client else "unknown"
+            if not limiter.allow(client_key):
+                return JSONResponse(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    content={"detail": "Rate limit exceeded; retry shortly."},
+                )
+
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        if request.url.path.startswith("/v1/"):
+            response.headers["Cache-Control"] = "no-store"
+        elif request.url.path == "/":
+            response.headers["Content-Security-Policy"] = (
+                "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+                "style-src 'self' 'unsafe-inline'; object-src 'none'; "
+                "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+            )
+        return response
 
     @app.exception_handler(Exception)
     async def handle_unhandled_exception(request: Request, exc: Exception):
+        req_id = str(uuid.uuid4())
         safe_detail = sanitize_error_message(exc, guard=active_guard, include_traceback=False)
-        logger.error("Unhandled API exception on %s: %s", request.url.path, safe_detail)
+        logger.error("Unhandled API exception req_id=%s path=%s: %s", req_id, request.url.path, safe_detail)
         if isinstance(exc, SanitizedSinkError):
             return JSONResponse(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                content={"detail": "Safety guard blocked downstream sink; try again without raw identifiers."},
+                content={
+                    "detail": "Safety guard blocked downstream sink; try again without raw identifiers.",
+                    "request_id": req_id,
+                },
             )
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content={"detail": f"Internal error: {safe_detail}"},
+            content={"detail": "Internal server error.", "request_id": req_id},
         )
 
     @app.get("/", include_in_schema=False)
     def ui_home() -> FileResponse:
+        if not _STATIC_INDEX_PATH.is_file():
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Web UI asset not found.",
+            )
         return FileResponse(_STATIC_INDEX_PATH, media_type="text/html")
+
+    @app.get("/healthz", include_in_schema=False)
+    def liveness() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get("/readyz", include_in_schema=False)
+    def readiness(request: Request) -> JSONResponse:
+        checks: dict[str, str] = {}
+        ok = True
+        active_backend = request.app.state.backend
+        if hasattr(active_backend, "ping"):
+            try:
+                active_backend.ping()
+                checks["qdrant"] = "ok"
+            except Exception:  # noqa: BLE001 - report dependency outage cleanly
+                checks["qdrant"] = "unavailable"
+                ok = False
+        else:
+            checks["qdrant"] = "in_memory"
+
+        active_ledger = request.app.state.ledger
+        if isinstance(active_ledger, PostgresLedgerSink):
+            try:
+                active_ledger.query_entries(limit=1)
+                checks["postgres"] = "ok"
+            except Exception:  # noqa: BLE001 - report dependency outage cleanly
+                checks["postgres"] = "unavailable"
+                ok = False
+        else:
+            checks["postgres"] = "in_memory"
+
+        return JSONResponse(
+            status_code=status.HTTP_200_OK if ok else status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"status": "ready" if ok else "degraded", "checks": checks},
+        )
 
     @app.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:
@@ -384,6 +606,21 @@ def create_api_app(
                 k=payload.k,
                 clarify_bare_bank=payload.clarify_bare_bank,
             )
+        except PermissionError:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Caller lacks permission to access this thread_id.",
+            ) from None
+        except ThreadConflictError:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Thread is paused awaiting clarification; use POST /v1/resume.",
+            ) from None
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=str(exc),
+            ) from None
         except SanitizedSinkError:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -424,6 +661,11 @@ def create_api_app(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Caller lacks permission to resume this thread.",
             ) from None
+        except ThreadConflictError:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Thread is not paused awaiting clarification.",
+            ) from None
         except SanitizedSinkError:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -444,17 +686,18 @@ def create_api_app(
         caller_subject: Annotated[str | None, Query(max_length=128)] = None,
         limit: Annotated[int, Query(ge=1, le=200)] = 50,
     ) -> AuditQueryResponse:
-        if caller_ctx.role != "compliance_officer":
+        if caller_ctx.role != "compliance_officer" or "audit" not in caller_ctx.scopes:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Audit ledger access requires compliance_officer clearance.",
+                detail="Audit ledger access requires compliance_officer role and 'audit' scope.",
             )
         active_ledger = request.app.state.ledger
-        entries = active_ledger.query_entries(
+        raw_entries = active_ledger.query_entries(
             thread_id=thread_id,
             caller_subject=caller_subject,
             limit=limit,
         )
+        entries = [_strip_value_hmacs(e) for e in raw_entries]
         return AuditQueryResponse(
             caller_subject=caller_ctx.subject,
             caller_role=caller_ctx.role,
@@ -472,6 +715,10 @@ def create_live_app() -> FastAPI:
 
 def main() -> None:
     """Run the Phase 5b FastAPI service on loopback host with preserved root redaction logging."""
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
     cfg = Settings()
     uvicorn.run(
         create_api_app(settings=cfg),

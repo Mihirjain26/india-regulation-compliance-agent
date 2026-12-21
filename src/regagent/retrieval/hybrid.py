@@ -132,77 +132,86 @@ def search(
 ) -> list[dict[str, Any]]:
     """Run dense, BM25, or hybrid (prefetch + RRF) search against Qdrant."""
     cfg = settings or Settings()
-    qdrant = client or QdrantClient(url=cfg.qdrant_url, timeout=cfg.qdrant_timeout_seconds)
-    target_collection = collection_name or collection_name_for(
-        cfg.qdrant_collection,
-        variant or cfg.embedding_text_variant,
+    owns_client = client is None
+    qdrant = client or QdrantClient(
+        url=cfg.qdrant_url,
+        api_key=cfg.qdrant_api_key or None,
+        timeout=cfg.qdrant_timeout_seconds,
     )
-    effective_filters = (
-        apply_temporal_pre_filter(
-            filters,
-            entity=entity,
-            as_of=as_of,
-            graph=temporal_graph,
-            include_consolidated=include_consolidated,
+    try:
+        target_collection = collection_name or collection_name_for(
+            cfg.qdrant_collection,
+            variant or cfg.embedding_text_variant,
         )
-        if temporal_graph is not None
-        else filters
-    )
-    if effective_filters is not None and effective_filters.get("act_id") == []:
-        return []
-    qfilter = build_filter(effective_filters)
+        effective_filters = (
+            apply_temporal_pre_filter(
+                filters,
+                entity=entity,
+                as_of=as_of,
+                graph=temporal_graph,
+                include_consolidated=include_consolidated,
+            )
+            if temporal_graph is not None
+            else filters
+        )
+        if effective_filters is not None and effective_filters.get("act_id") == []:
+            return []
+        qfilter = build_filter(effective_filters)
 
-    if mode == "bm25":
-        resp = qdrant.query_points(
-            collection_name=target_collection,
-            query=models.Document(text=query, model="Qdrant/bm25"),
-            using="bm25",
-            query_filter=qfilter,
-            limit=k,
-            with_payload=True,
-        )
-    elif mode in ("dense", "dense_qwen3", "hybrid", "hybrid_qwen3"):
-        query_vec = embed_query(
-            query,
-            client=embed_client,
-            settings=cfg,
-            precomputed=precomputed_query_vectors,
-        )
-        if mode in ("dense", "dense_qwen3"):
+        if mode == "bm25":
             resp = qdrant.query_points(
                 collection_name=target_collection,
-                query=query_vec,
-                using=mode,
+                query=models.Document(text=query, model="Qdrant/bm25"),
+                using="bm25",
                 query_filter=qfilter,
                 limit=k,
                 with_payload=True,
             )
-        else:
-            dense_slot = "dense" if mode == "hybrid" else "dense_qwen3"
-            resp = qdrant.query_points(
-                collection_name=target_collection,
-                prefetch=[
-                    models.Prefetch(
-                        query=query_vec,
-                        using=dense_slot,
-                        filter=qfilter,
-                        limit=prefetch_limit,
-                    ),
-                    models.Prefetch(
-                        query=models.Document(text=query, model="Qdrant/bm25"),
-                        using="bm25",
-                        filter=qfilter,
-                        limit=prefetch_limit,
-                    ),
-                ],
-                query=models.FusionQuery(fusion=models.Fusion.RRF),
-                limit=k,
-                with_payload=True,
+        elif mode in ("dense", "dense_qwen3", "hybrid", "hybrid_qwen3"):
+            query_vec = embed_query(
+                query,
+                client=embed_client,
+                settings=cfg,
+                precomputed=precomputed_query_vectors,
             )
-    else:
-        raise ValueError(f"Unsupported search mode: {mode!r}")
+            if mode in ("dense", "dense_qwen3"):
+                resp = qdrant.query_points(
+                    collection_name=target_collection,
+                    query=query_vec,
+                    using=mode,
+                    query_filter=qfilter,
+                    limit=k,
+                    with_payload=True,
+                )
+            else:
+                dense_slot = "dense" if mode == "hybrid" else "dense_qwen3"
+                resp = qdrant.query_points(
+                    collection_name=target_collection,
+                    prefetch=[
+                        models.Prefetch(
+                            query=query_vec,
+                            using=dense_slot,
+                            filter=qfilter,
+                            limit=prefetch_limit,
+                        ),
+                        models.Prefetch(
+                            query=models.Document(text=query, model="Qdrant/bm25"),
+                            using="bm25",
+                            filter=qfilter,
+                            limit=prefetch_limit,
+                        ),
+                    ],
+                    query=models.FusionQuery(fusion=models.Fusion.RRF),
+                    limit=k,
+                    with_payload=True,
+                )
+        else:
+            raise ValueError(f"Unsupported search mode: {mode!r}")
 
-    hits = _format_hits(resp.points)
-    if temporal_graph is not None:
-        hits, _, _ = exclude_superseded_chunks(hits, as_of=as_of, graph=temporal_graph)
-    return hits[:k]
+        hits = _format_hits(resp.points)
+        if temporal_graph is not None:
+            hits, _, _ = exclude_superseded_chunks(hits, as_of=as_of, graph=temporal_graph)
+        return hits[:k]
+    finally:
+        if owns_client:
+            qdrant.close()

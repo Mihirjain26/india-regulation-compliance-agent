@@ -190,12 +190,22 @@ class QdrantRegulationBackend:
         precomputed_query_vectors: dict[str, list[float]] | None = None,
     ) -> None:
         self._settings = settings or Settings()
+        self._owns_client = client is None
         self._client = client or QdrantClient(
             url=self._settings.qdrant_url,
+            api_key=self._settings.qdrant_api_key or None,
             timeout=self._settings.qdrant_timeout_seconds,
         )
         self._embed_client = embed_client
         self._precomputed = precomputed_query_vectors
+
+    def close(self) -> None:
+        if self._owns_client:
+            self._client.close()
+
+    def ping(self) -> bool:
+        self._client.get_collections()
+        return True
 
     def search_public(
         self,

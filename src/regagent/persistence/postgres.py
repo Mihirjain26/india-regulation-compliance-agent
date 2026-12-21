@@ -2,8 +2,12 @@
 from __future__ import annotations
 
 import json
+import logging
+import math
+import threading
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from typing import Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -14,6 +18,8 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
 from regagent.guardrails import PiiGuard, get_default_guard, sanitize_payload
+
+_logger = logging.getLogger(__name__)
 
 _CREATE_LEDGER_STMTS: tuple[str, ...] = (
     """
@@ -33,28 +39,48 @@ _CREATE_LEDGER_STMTS: tuple[str, ...] = (
     """,
     "CREATE INDEX IF NOT EXISTS idx_regagent_audit_thread ON regagent_audit_ledger (thread_id)",
     "CREATE INDEX IF NOT EXISTS idx_regagent_audit_subject ON regagent_audit_ledger (caller_subject)",
+    "CREATE INDEX IF NOT EXISTS idx_regagent_audit_created ON regagent_audit_ledger (created_at DESC)",
 )
 
 
+def _scrub_json_value(value: Any) -> Any:
+    """Strip NUL bytes and replace non-finite floats so Postgres `JSONB`/`TEXT` inserts never fail."""
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {_scrub_json_value(str(k)): _scrub_json_value(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_scrub_json_value(item) for item in value]
+    return value
+
+
+def _str_list_field(raw: Any) -> list[str]:
+    if raw is None or isinstance(raw, (str, bytes)):
+        return [str(raw).replace("\x00", "")] if raw else []
+    if isinstance(raw, (list, tuple, set, frozenset)):
+        return [str(x).replace("\x00", "") for x in raw]
+    return [str(raw).replace("\x00", "")]
+
+
 def _extract_ledger_columns(safe_entry: dict[str, Any]) -> dict[str, Any]:
-    flags = [str(f) for f in (safe_entry.get("flags") or [])]
-    act_ids = [str(a) for a in (safe_entry.get("hit_act_ids") or [])]
+    flags = _str_list_field(safe_entry.get("flags"))
+    act_ids = _str_list_field(safe_entry.get("hit_act_ids"))
+    raw_sub = safe_entry.get("caller_subject") or safe_entry.get("subject")
+    raw_role = safe_entry.get("caller_role") or safe_entry.get("role")
     return {
-        "thread_id": str(safe_entry["thread_id"]) if safe_entry.get("thread_id") else None,
-        "tool": str(safe_entry["tool"]) if safe_entry.get("tool") else None,
-        "caller_subject": (
-            str(safe_entry.get("caller_subject") or safe_entry.get("subject"))
-            if (safe_entry.get("caller_subject") or safe_entry.get("subject"))
-            else None
-        ),
-        "caller_role": (
-            str(safe_entry.get("caller_role") or safe_entry.get("role"))
-            if (safe_entry.get("caller_role") or safe_entry.get("role"))
-            else None
-        ),
-        "verdict": str(safe_entry["verdict"]) if safe_entry.get("verdict") else None,
+        "thread_id": str(safe_entry["thread_id"]).replace("\x00", "") if safe_entry.get("thread_id") else None,
+        "tool": str(safe_entry["tool"]).replace("\x00", "") if safe_entry.get("tool") else None,
+        "caller_subject": str(raw_sub).replace("\x00", "") if raw_sub else None,
+        "caller_role": str(raw_role).replace("\x00", "") if raw_role else None,
+        "verdict": str(safe_entry["verdict"]).replace("\x00", "") if safe_entry.get("verdict") else None,
         "flags": flags,
-        "safe_query": str(safe_entry["safe_query"]) if safe_entry.get("safe_query") is not None else None,
+        "safe_query": (
+            str(safe_entry["safe_query"]).replace("\x00", "")
+            if safe_entry.get("safe_query") is not None
+            else None
+        ),
         "hit_act_ids": act_ids,
         "payload": safe_entry,
     }
@@ -65,12 +91,18 @@ class InMemoryLedgerSink:
 
     def __init__(self, *, guard: PiiGuard | None = None) -> None:
         self._guard = guard
+        self._lock = threading.Lock()
         self.rows: list[dict[str, Any]] = []
 
     def append(self, entry: dict[str, Any]) -> None:
         # Scrub defensively even if caller bypassed SafeSinkDispatcher.
-        safe_entry, _counts = sanitize_payload(entry, guard=self._guard or get_default_guard())
-        self.rows.append(dict(safe_entry))
+        safe_entry, counts = sanitize_payload(entry, guard=self._guard or get_default_guard())
+        if "GUARD_FAILURE" in counts:
+            _logger.warning("InMemoryLedgerSink received fail-closed GUARD_FAILURE scrub.")
+        row = dict(safe_entry)
+        row.setdefault("created_at", datetime.now(UTC).isoformat())
+        with self._lock:
+            self.rows.append(row)
 
     def query_entries(
         self,
@@ -80,7 +112,9 @@ class InMemoryLedgerSink:
         limit: int = 50,
     ) -> list[dict[str, Any]]:
         matched: list[dict[str, Any]] = []
-        for row in reversed(self.rows):
+        with self._lock:
+            snapshot = list(reversed(self.rows))
+        for row in snapshot:
             if thread_id is not None and row.get("thread_id") != thread_id:
                 continue
             subj = row.get("caller_subject") or row.get("subject")
@@ -114,11 +148,16 @@ class PostgresLedgerSink:
             min_size=min_size,
             max_size=max_size,
             timeout=timeout,
+            check=ConnectionPool.check_connection,
             kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
             open=True,
         )
         if setup_schema:
-            self.setup()
+            try:
+                self.setup()
+            except Exception:
+                self._pool.close()
+                raise
 
     def setup(self) -> None:
         with self._pool.connection() as conn:
@@ -127,9 +166,12 @@ class PostgresLedgerSink:
 
     def append(self, entry: dict[str, Any]) -> None:
         # Never persist unverified payloads directly to PostgreSQL.
-        safe_entry, _counts = sanitize_payload(entry, guard=self._guard or get_default_guard())
+        safe_entry, counts = sanitize_payload(entry, guard=self._guard or get_default_guard())
+        if "GUARD_FAILURE" in counts:
+            _logger.warning("PostgresLedgerSink received fail-closed GUARD_FAILURE scrub.")
         cols = _extract_ledger_columns(safe_entry)
-        json_safe = json.loads(json.dumps(cols["payload"], default=str))
+        cleaned_payload = _scrub_json_value(cols["payload"])
+        json_safe = json.loads(json.dumps(cleaned_payload, default=str, allow_nan=False))
         with self._pool.connection() as conn:
             conn.execute(
                 """
@@ -189,7 +231,13 @@ class PostgresLedgerSink:
 
 
 @contextmanager
-def open_checkpointer(postgres_dsn: str | None = None) -> Iterator[BaseCheckpointSaver[Any]]:
+def open_checkpointer(
+    postgres_dsn: str | None = None,
+    *,
+    min_size: int = 1,
+    max_size: int = 5,
+    timeout: float = 5.0,
+) -> Iterator[BaseCheckpointSaver[Any]]:
     """Yield an initialized `PostgresSaver` when `postgres_dsn` is configured, else `MemorySaver`."""
     dsn = (postgres_dsn or "").strip()
     if not dsn:
@@ -198,9 +246,10 @@ def open_checkpointer(postgres_dsn: str | None = None) -> Iterator[BaseCheckpoin
 
     with ConnectionPool(
         conninfo=dsn,
-        min_size=1,
-        max_size=5,
-        timeout=5.0,
+        min_size=min_size,
+        max_size=max_size,
+        timeout=timeout,
+        check=ConnectionPool.check_connection,
         kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
         open=True,
     ) as pool:

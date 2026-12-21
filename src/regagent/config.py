@@ -13,7 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=REPO_ROOT / ".env",
         env_prefix="REGAGENT_",
         extra="ignore",
     )
@@ -47,7 +47,11 @@ class Settings(BaseSettings):
     judge_provider: str = "groq"
     judge_model: str = ""
 
-    qdrant_url: str = "http://localhost:6333"
+    qdrant_url: str = "http://127.0.0.1:6333"
+    qdrant_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("REGAGENT_QDRANT_API_KEY", "QDRANT_API_KEY"),
+    )
     qdrant_timeout_seconds: float = 10.0
     qdrant_collection: str = "regagent_kyc_v1"
     rbac_memos_collection: str = "regagent_rbac_memos"
@@ -56,8 +60,15 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("REGAGENT_POSTGRES_DSN", "POSTGRES_DSN"),
     )
+    postgres_pool_min: int = 1
+    postgres_pool_max: int = 10
     api_host: str = "127.0.0.1"
     api_port: int = 8000
+    allowed_hosts: str = "127.0.0.1,localhost,::1"
+    allowed_origins: str = ""
+    require_live_llm: bool = False
+    expose_docs: bool = True
+    rate_limit_rpm: int = 60
 
     gemini_api_key: str = Field(
         default="",

@@ -104,7 +104,11 @@ def index_synthetic_memos(
     """
     cfg = settings or Settings()
     memos = load_synthetic_memos(memos_dir or cfg.synthetic_memos_dir)
-    qdrant = client or QdrantClient(url=cfg.qdrant_url, timeout=cfg.qdrant_timeout_seconds)
+    qdrant = client or QdrantClient(
+        url=cfg.qdrant_url,
+        api_key=cfg.qdrant_api_key or None,
+        timeout=cfg.qdrant_timeout_seconds,
+    )
     col_name = cfg.rbac_memos_collection
 
     ensure_collection(
