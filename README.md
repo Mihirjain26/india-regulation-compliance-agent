@@ -39,7 +39,7 @@ flowchart TD
 - **Evaluation discipline:** Frozen 76-query golden set (54 dev / 22 held-out, SHA-256 recorded), `pre-heldout` git tag (`f3e4762`), pre-registered blind run 1 (plus 2 LLM-variance runs), Wilson CIs, and a 23-item failure log ([docs/failure_modes.md](docs/failure_modes.md)).
 - **Deterministic temporal truth outside the LLM:** Upstream `vaquill/open-india-law` tags all 2,640 RBI instruments `in_force` — including all 21 withdrawn pre-2016 Master Circulars. Hand-audited `knowledge/series.yaml` (48 edges) + `commencement.yaml` (`on or about 2027-05-13`) keeps legal flags deterministic even when `temperature=0.0` flips LLM verdicts.
 - **Error analysis & negative results:** Fixing one spurious `superseded` flag on in-force 2025 `Repeal and Saving` sections resolved 11 of 22 dev mismatches; `not_yet_effective` false positives (FP = 2) and the dropped FlashRank MiniLM reranker (`FM-20`) are logged directly.
-- **Safety and reliability measures:** FastMCP HTTP RBAC (verified with 7 hand-written mutations of the auth and filter code), pre-checkpoint PII scrubbing (verified zero raw PII in Postgres SQL tables/blobs), prompt-injection XML quarantine, **291 unit tests in GitHub Actions CI**, and **7 live Docker Qdrant/Postgres tests locally**.
+- **Safety and reliability measures:** FastMCP HTTP RBAC (verified with 7 hand-written mutations of the auth and filter code), pre-checkpoint PII scrubbing (verified zero raw PII in Postgres SQL tables/blobs), fail-closed sink/log redaction, XML-escaped prompt-injection quarantine, `TrustedHostMiddleware`/Origin/rate/body limits, **299 unit tests in GitHub Actions CI**, and **7 live Docker Qdrant/Postgres tests locally** (`306` total).
 
 ---
 
@@ -65,12 +65,23 @@ uv run python -m regagent.ingest.index --bm25-only
 uv run python -m regagent.ingest.index
 ```
 
-### 3. Launch FastAPI & Single-Page Web UI
+### 3. Launch FastAPI & Single-Page Web UI (Local or Docker)
 ```bash
+# Option A: Local uvicorn
 uv run uvicorn --factory regagent.api.app:create_live_app --host 127.0.0.1 --port 8000 --no-access-log
+
+# Option B: Dockerized API on the Compose network (keep .env values unquoted for --env-file)
+docker build -t regagent:v1 .
+docker run -d --name regagent-api --network india-regulation-compliance-agent_default \
+  -p 127.0.0.1:8000:8000 --env-file .env \
+  -e REGAGENT_QDRANT_URL=http://qdrant:6333 \
+  -e REGAGENT_POSTGRES_DSN=postgresql://regagent:regagent@postgres:5432/regagent \
+  -e REGAGENT_API_HOST=0.0.0.0 \
+  -e REGAGENT_ALLOWED_ORIGINS=http://127.0.0.1:8000,http://localhost:8000 \
+  -e REGAGENT_REQUIRE_LIVE_LLM=true regagent:v1
 ```
-- **Web UI:** `http://127.0.0.1:8000` (example queries, PII mask counts, clickable HITL buttons, verified quotes, `compliance_officer` Audit Ledger tab)
-- **Swagger UI:** `http://127.0.0.1:8000/docs` (`HTTPBearer` Authorize lock button)
+- **Web UI:** `http://127.0.0.1:8000` (starter prompts, inline retrieval method selector beside **Ask Agent**, PII mask counts, clickable HITL buttons, serif verbatim quotes + rejected-quote/citation/temporal drawers, `compliance_officer` Audit Ledger tab with `audit` scope)
+- **Health & Swagger UI:** `/healthz`, `/readyz`, `/health`, and `http://127.0.0.1:8000/docs` (`HTTPBearer` Authorize lock button)
 - **Generate a local JWT (1 hr):**
   ```bash
   uv run python -c "from regagent.config import Settings; from regagent.mcp.auth import issue_rbac_jwt; print(issue_rbac_jwt(subject='demo', role='analyst', secret=Settings().mcp_jwt_secret))"
@@ -78,7 +89,7 @@ uv run uvicorn --factory regagent.api.app:create_live_app --host 127.0.0.1 --por
 - **Checks (CI runs unit tests only; Docker tests run locally):**
   ```bash
   uv run ruff check src eval tests scripts/build_golden_refs.py
-  uv run pytest tests/unit -q   # 291 unit tests (runs in CI)
+  uv run pytest tests/unit -q   # 299 unit tests (runs in CI)
   uv run pytest -q              # adds 7 live Docker Qdrant/Postgres tests (local)
   ```
 
@@ -88,8 +99,9 @@ uv run uvicorn --factory regagent.api.app:create_live_app --host 127.0.0.1 --por
 
 ## Known Limitations & Next (v1.1)
 - **No public hosted demo or UI screenshot embedded yet**, and **no OpenTelemetry / Langfuse cost-token tracing yet**.
-- **CI runs 291 unit tests only** — the deterministic routing eval isn't wired as a CI regression gate yet.
+- **CI runs 299 unit tests only** — the deterministic routing eval isn't wired as a CI regression gate yet.
 - **No plain-RAG end-to-end baseline yet** (comparing plain hybrid RAG vs. + filters vs. + temporal gate on dev with the same LLM).
+- **Mid-synthesis retry wording:** if a live LLM call fails mid-graph (`503`), LangGraph leaves `existing.next` non-empty, so retrying the same `thread_id` returns `409` with the HITL clarification message.
 - **Evaluation gaps:** held-out is n = 22 (single annotator, now used up), `must_contain` coverage is 50%, 81.8% verdict accuracy is below the bar for a compliance product, and `not_yet_effective` has 66.7% precision (FP = 2 from stray DPDP chunks).
 - **Next fixes:** label 30–40 *new* queries before editing code for v1.1; replace static out-of-scope regexes with a classifier/threshold; finish hand-labeling `eval/results/judge_calibration_dev.csv` (gitignored) to compute Cohen's kappa for the Groq judge.
 
@@ -112,7 +124,7 @@ src/regagent/
   mcp/           # FastMCP 4.2.10 Streamable HTTP RBAC server (JWT + Qdrant Prefetch isolation)
   persistence/   # PostgresSaver checkpoints & append-only PostgresLedgerSink
   agent/         # LangGraph router, injection quarantine, multi-hop/repeal tools, HITL & quote verifier
-  api/           # FastAPI endpoints (/, /health, /v1/query, /v1/resume, /v1/audit) + static/index.html
+  api/           # FastAPI endpoints (/, /healthz, /readyz, /health, /v1/*) + static/index.html
 eval/            # Locked golden set, 16-variant ablation, E2E agent evaluator & blind judge calibration
-tests/           # 291 unit tests (CI) + 7 live Docker Qdrant/Postgres tests (local)
+tests/           # 299 unit tests (CI) + 7 live Docker Qdrant/Postgres tests (local)
 ```

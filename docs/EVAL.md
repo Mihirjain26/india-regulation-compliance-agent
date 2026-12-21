@@ -8,6 +8,7 @@ Full experimental tables, confidence intervals, and honest failure analysis move
 > - **Frozen `heldout` is burned:** Never tune against it. Any `v1.1` iteration should label 30–40 fresh queries first.
 > - **Deterministic mode ≠ answer quality:** `deterministic_extractive` measures routing & gating only; `quote_grounded` is suppressed because extractive substrings cannot fail.
 > - **LLM judge not reported:** A Groq `openai/gpt-oss-120b` calibration script exists (`eval/agent/calibrate_judge.py`), but the 39-row blind `dev` CSV (`judge_calibration_dev.csv`, gitignored) has not been hand-labeled yet (Cohen's kappa pending).
+> - **v1 hardening (`2026-12-21`):** Security, packaging, and UI hardening changes did not modify `eval/golden/`, `knowledge/commencement.yaml`, `eval/retrieval/`, or tag `pre-heldout` (`f3e4762`); all metrics below remain the frozen v1 baseline.
 
 ---
 

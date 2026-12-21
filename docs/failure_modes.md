@@ -1,6 +1,6 @@
 # Failure Modes Log (Corpus, Ingestion & Retrieval)
 
-Engineering log of data, ingestion, infrastructure, retrieval/evaluation, temporal, guardrail, and Phase 5b agent/persistence failures discovered across Phases 1–5 (`2026-12-18`), along with measured evidence and implemented or planned mitigations.
+Engineering log of data, ingestion, infrastructure, retrieval/evaluation, temporal, guardrail, and Phase 5b/6/v1 agent, persistence, and deployment failures discovered across Phases 1–6 and v1 pre-deployment hardening (`2026-12-21`), along with measured evidence and implemented or planned mitigations.
 
 > **Scope note:** Corpus facts come from `vaquill/open-india-law` snapshot `v2026.08` (frozen `2026-08-26T19:17:34Z`), the extracted Gazette PDF for DPDP Rules 2025 (`G.S.R. 846(E)`), and live Qdrant (`regagent_kyc_v1_ctx_body` / `regagent_kyc_v1_body`) ablations on the locked `76`-query golden benchmark (`54 dev`, `22 heldout`).
 
@@ -10,7 +10,7 @@ Engineering log of data, ingestion, infrastructure, retrieval/evaluation, tempor
 
 | ID | Phase | Failure Mode | Severity | Status |
 |---|---|---|---|---|
-| [FM-01](#fm-01-stale-act_status--in_force-across-all-rbi-instruments) | Corpus | Upstream `act_status` is `in_force` for withdrawn circulars | Critical | Mitigated (`series.yaml`, `temporal/check.py`); agent wiring next |
+| [FM-01](#fm-01-stale-act_status--in_force-across-all-rbi-instruments) | Corpus | Upstream `act_status` is `in_force` for withdrawn circulars | Critical | Mitigated (`series.yaml`, `temporal/check.py`, wired in `agent/`) |
 | [FM-02](#fm-02-missing-20162025-kyc-master-direction-chain) | Corpus | 2016 KYC Master Direction & 2016–2025 amendments missing from snapshot | Critical | Mitigated (`corpus_gap` refusal/partial check in `temporal/check.py`) |
 | [FM-03](#fm-03-missing-cover-letters-omitted-chapter-i-and-corrupted-metadata) | Corpus | Omitted RBI cover letters, missing Chapter I applicability, noisy `year`/`chapter` | High | Mitigated (`slice.py`, `gold_acts`) |
 | [FM-04](#fm-04-duplicate-twins-and-cross-entity-duplicate-directions-264-exact--348-norm) | Corpus | Duplicate URL twins & 26.4% exact / 34.8% normalized clones across 10 entity Directions | High | Mitigated (`clean.py`, `equivalents`, `ctx_line`) |
@@ -32,6 +32,7 @@ Engineering log of data, ingestion, infrastructure, retrieval/evaluation, tempor
 | [FM-20](#fm-20-off-the-shelf-ms-marco-minilm-reranker-regression-111-point-r5-drop) | Reranking | `ms-marco-MiniLM-L-12-v2` top-20 rerank dropped Hybrid R@5 by 11.1 percentage points | High | **Resolved** — rejected reranker via `ablation_dev.md` |
 | [FM-21](#fm-21-stock-presidio-india-behaviors-adapted-on-22366-blank-spacy-context-and-circular-fps) | Guardrails | Stock `2.2.366` `blank` spaCy lemmas, `PAN (Low)` digit hits, `tldextract` DNS, `163/03.10.042` FPs, single-policy Aadhaar traps | High | **Fixed** (`guardrails/`, `95.5%` R vs Presidio `34.2%` R across `150` cases, `85` PII tests) |
 | [FM-22](#fm-22-phase-5b-live-integration-findings-psycopg-ddl-pre-checkpoint-pii-leak-stringified-closure-depends-and-gemini-25-flash-404) | Agent / SQL | Pre-checkpoint `raw_query` PII leak, `psycopg` multi-DDL error, closure `Depends` `422`, `gemini-2.5-flash` `404` | High | **Fixed** (`agent/`, `persistence/`, `api/`, `config.py`; verified live against Docker Postgres & Gemini) |
+| [FM-23](#fm-23-frozen-heldout-e2e-findings-pre-heldout--f3e4762-n--22-zero-post-run-tuning) | Eval / Agent | `temp=0` verdict flips (`4`), paraphrased quote rejections (`3`), `not_yet_effective` FPs (`2`), bare-`"bank"` interrupts (`2/20`) | Medium | Logged honestly (frozen `pre-heldout`; fixes deferred to `v1.1`) |
 
 ---
 
@@ -220,7 +221,11 @@ Engineering log of data, ingestion, infrastructure, retrieval/evaluation, tempor
 
 ## Open Failure-Mitigation Backlog
 
+- **Resolved during v1 live Docker launch (`2026-12-20`):**
+  - `uv_build` failed inside `Dockerfile` because `.dockerignore` omitted `README.md` (`pyproject.toml` declares `readme = "README.md"`); fixed via `!README.md` and `COPY README.md ./`.
+  - Docker `--env-file .env` passed literal quotes around `GEMINI_API_KEY` (`API_KEY_INVALID`); unquoted `.env` cleanly and passed `REGAGENT_ALLOWED_ORIGINS` for `REGAGENT_API_HOST=0.0.0.0`.
 - **Deferred (`v1.1` candidates — do not tune on `heldout`):**
   - Calibrate the cross-provider Groq judge against 30–50 hand-labeled `dev` outputs (Cohen's kappa) before enabling `--judge groq`.
   - Replace static out-of-scope regulator regexes in `verify.py` with a retrieval-score threshold or small classifier.
   - Scope `not_yet_effective` flagging to cited/relevant DPDP provisions rather than any stray DPDP chunk in `kept_hits`.
+  - Distinguish mid-synthesis failure checkpoints (`503` leaving `existing.next` non-empty) from HITL interrupts on `409` responses.
