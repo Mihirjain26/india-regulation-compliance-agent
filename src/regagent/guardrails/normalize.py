@@ -128,7 +128,10 @@ def _is_invisible(ch: str) -> bool:
     code = ord(ch)
     if ch in _INVISIBLE_CHARS or 0xFE00 <= code <= 0xFE0F:
         return True
-    return unicodedata.category(ch) == "Cf"
+    cat = unicodedata.category(ch)
+    if cat == "Cf":
+        return True
+    return cat == "Cc" and ch not in ("\n", "\r", "\t")
 
 
 def _normalize_char(ch: str) -> tuple[str, bool]:

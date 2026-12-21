@@ -8,6 +8,7 @@ All sanitizer failures FAIL CLOSED — raw text is never passed through on guard
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import logging
 import re
 import threading
@@ -18,11 +19,38 @@ from typing import Any, Protocol
 
 from regagent.guardrails.pii import PiiGuard, get_default_guard
 
-_PRESERVED_FINGERPRINT_KEYS = frozenset({"value_hmac", "value_hmacs"})
+_PRESERVED_FINGERPRINT_KEYS = frozenset({"value_hmac", "value_hmacs", "prompt_sha256"})
 _HEX_64_RE = re.compile(r"^[0-9a-f]{64}$")
 _FAIL_CLOSED_TOKEN = "[REDACTED:pii_guard_failure]"
 _MAX_SANITIZE_DEPTH = 64
 _LOG_FILTER_STATE = threading.local()
+_STANDARD_LOG_ATTRS = frozenset(
+    {
+        "args",
+        "asctime",
+        "created",
+        "exc_info",
+        "exc_text",
+        "filename",
+        "funcName",
+        "levelname",
+        "levelno",
+        "lineno",
+        "module",
+        "msecs",
+        "message",
+        "msg",
+        "name",
+        "pathname",
+        "process",
+        "processName",
+        "relativeCreated",
+        "stack_info",
+        "thread",
+        "threadName",
+        "taskName",
+    }
+)
 _DEFAULT_LIBRARY_LOGGER_NAMES: tuple[str, ...] = (
     "uvicorn",
     "uvicorn.error",
@@ -85,6 +113,17 @@ def _is_valid_hmac_digest(value: Any) -> bool:
     return False
 
 
+def _decode_bytes_for_pii(raw: bytes) -> str:
+    """Decode UTF-8 or UTF-16 byte payloads cleanly so NUL padding cannot bypass redaction."""
+    if len(raw) >= 4 and len(raw) % 2 == 0 and raw.count(b"\x00") >= len(raw) // 4:
+        for enc in ("utf-16", "utf-16-le", "utf-16-be"):
+            try:
+                return raw.decode(enc)
+            except UnicodeDecodeError:
+                continue
+    return raw.decode("utf-8", errors="replace")
+
+
 def sanitize_payload(
     value: Any,
     *,
@@ -102,14 +141,21 @@ def sanitize_payload(
     def _walk(node: Any, key_name: str | None = None, depth: int = 0) -> Any:
         if key_name in _PRESERVED_FINGERPRINT_KEYS and _is_valid_hmac_digest(node):
             return node
-        if node is None or isinstance(node, (bool, int, float)):
+        if node is None or isinstance(node, (bool, float)):
+            return node
+        if isinstance(node, int):
+            if len(str(abs(node))) >= 10:
+                scrubbed, counts, ok = _redact_fail_closed(str(node), active_guard)
+                if not ok or counts:
+                    _merge(counts)
+                    return scrubbed
             return node
         if isinstance(node, str):
             scrubbed, counts, _ok = _redact_fail_closed(node, active_guard)
             _merge(counts)
             return scrubbed
         if isinstance(node, (bytes, bytearray)):
-            decoded = bytes(node).decode("utf-8", errors="replace")
+            decoded = _decode_bytes_for_pii(bytes(node))
             scrubbed, counts, _ok = _redact_fail_closed(decoded, active_guard)
             _merge(counts)
             return scrubbed
@@ -132,9 +178,9 @@ def sanitize_payload(
             if isinstance(node, Mapping):
                 out_map: dict[Any, Any] = {}
                 for raw_k, raw_v in node.items():
-                    if raw_k is None or isinstance(raw_k, (bool, int, float)):
+                    if raw_k is None or isinstance(raw_k, (bool, float)):
                         safe_k = raw_k
-                    elif isinstance(raw_k, (str, bytes, bytearray, BaseException)):
+                    elif isinstance(raw_k, (int, str, bytes, bytearray, BaseException)):
                         safe_k = _walk(raw_k, depth=depth + 1)
                     else:
                         safe_k, k_counts, _ = _redact_fail_closed(str(raw_k), active_guard)
@@ -153,10 +199,18 @@ def sanitize_payload(
                 except TypeError:
                     return scrubbed_items
             if hasattr(node, "model_dump") and callable(node.model_dump):
-                dumped = node.model_dump()
+                try:
+                    dumped = node.model_dump()
+                except Exception:  # noqa: BLE001 - fail closed on circular/broken Pydantic models
+                    _merge({"GUARD_FAILURE": 1})
+                    return _FAIL_CLOSED_TOKEN
                 return _walk(dumped, depth=depth + 1)
             if dataclasses.is_dataclass(node) and not isinstance(node, type):
-                field_map = {f.name: getattr(node, f.name) for f in dataclasses.fields(node)}
+                try:
+                    field_map = {f.name: getattr(node, f.name) for f in dataclasses.fields(node)}
+                except Exception:  # noqa: BLE001 - fail closed on raising dataclass getters
+                    _merge({"GUARD_FAILURE": 1})
+                    return _FAIL_CLOSED_TOKEN
                 return _walk(field_map, depth=depth + 1)
 
             try:
@@ -195,7 +249,9 @@ def sanitize_error_message(
 
 
 def _scrub_record_arg(arg: Any, guard: PiiGuard) -> Any:
-    if arg is None or isinstance(arg, (bool, int, float)):
+    if arg is None or isinstance(arg, (bool, float)):
+        return arg
+    if isinstance(arg, int) and len(str(abs(arg))) < 10:
         return arg
     if isinstance(arg, str):
         scrubbed, _c, _ok = _redact_fail_closed(arg, guard)
@@ -230,16 +286,26 @@ class RedactingLoggingFilter(logging.Filter):
         try:
             guard = self._guard or get_default_guard()
 
-            # Scrub `args` and `msg` cleanly before formatting so raw args never survive errors.
+            # Scrub `args` (including dict keys) and `msg` cleanly before formatting.
             if record.args:
                 if isinstance(record.args, Mapping):
-                    record.args = {k: _scrub_record_arg(v, guard) for k, v in record.args.items()}
+                    record.args = {
+                        _scrub_record_arg(k, guard): _scrub_record_arg(v, guard)
+                        for k, v in record.args.items()
+                    }
                 elif isinstance(record.args, tuple):
                     record.args = tuple(_scrub_record_arg(a, guard) for a in record.args)
                 else:
                     record.args = _scrub_record_arg(record.args, guard)
 
-            raw_msg = str(record.msg)
+            try:
+                if isinstance(record.msg, (bytes, bytearray)):
+                    raw_msg = _decode_bytes_for_pii(bytes(record.msg))
+                else:
+                    raw_msg = str(record.msg)
+            except Exception:  # noqa: BLE001 - fail closed if __str__ raises
+                raw_msg = _FAIL_CLOSED_TOKEN
+
             scrubbed_msg, _c, ok_msg = _redact_fail_closed(raw_msg, guard)
             record.msg = scrubbed_msg if ok_msg else _FAIL_CLOSED_TOKEN
 
@@ -258,13 +324,24 @@ class RedactingLoggingFilter(logging.Filter):
             if record.exc_info:
                 exc_type, exc_val, exc_tb = record.exc_info
                 if exc_val is not None:
-                    tb_str = "".join(traceback.format_exception(exc_type, exc_val, exc_tb))
-                    scrubbed_tb, _c3, ok_tb = _redact_fail_closed(tb_str, guard)
-                    record.exc_text = scrubbed_tb if ok_tb else _FAIL_CLOSED_TOKEN
+                    try:
+                        tb_str = "".join(traceback.format_exception(exc_type, exc_val, exc_tb))
+                        scrubbed_tb, _c3, ok_tb = _redact_fail_closed(tb_str, guard)
+                        record.exc_text = scrubbed_tb if ok_tb else _FAIL_CLOSED_TOKEN
+                    except Exception:  # noqa: BLE001 - fail closed on traceback formatting crash
+                        record.exc_text = _FAIL_CLOSED_TOKEN
                 record.exc_info = None
             elif record.exc_text:
                 scrubbed_et, _c4, ok_et = _redact_fail_closed(record.exc_text, guard)
                 record.exc_text = scrubbed_et if ok_et else _FAIL_CLOSED_TOKEN
+
+            if getattr(record, "stack_info", None):
+                scrubbed_si, _c5, ok_si = _redact_fail_closed(str(record.stack_info), guard)
+                record.stack_info = scrubbed_si if ok_si else _FAIL_CLOSED_TOKEN
+
+            for extra_k in list(record.__dict__.keys()):
+                if extra_k not in _STANDARD_LOG_ATTRS:
+                    record.__dict__[extra_k] = _scrub_record_arg(record.__dict__[extra_k], guard)
             return True
         finally:
             _LOG_FILTER_STATE.active = False
@@ -385,26 +462,38 @@ class SafeSinkDispatcher:
         *,
         roles: Sequence[str] | None = None,
         metadata: dict[str, Any] | None = None,
+        redact_prompt: bool = True,
         **llm_kwargs: Any,
     ) -> SafeLlmCallResult:
-        """Fail closed if PII redaction errors; otherwise scrub ingress, egress, traces & logs."""
+        """Fail closed if PII redaction errors; otherwise scrub ingress, egress, traces & logs.
+
+        Set `redact_prompt=False` ONLY when the caller has already redacted the user query
+        and embeds read-only regulatory corpus passages (`<retrieved_evidence>`) where
+        `PiiGuard` false positives (e.g., RBI circular numbers) would corrupt quotes.
+        """
         if self.llm_client is None:
             raise RuntimeError("SafeSinkDispatcher requires an `llm_client` for `call_llm()`.")
 
-        try:
-            safe_prompt, ingress_audit = self.redact_input(prompt_or_turns, roles=roles)
-        except Exception as exc:  # noqa: BLE001 - abort outbound call if ingress guard fails
-            safe_err = sanitize_error_message(exc, guard=self.guard)
-            self.write_trace(
-                "llm_call_guard_blocked",
-                {"status": "blocked_guard_error", "error": safe_err, "metadata": metadata or {}},
-            )
-            self.write_ledger(
-                {"status": "blocked_guard_error", "error": safe_err}
-            )
-            if self.logger is not None:
-                self.logger.error("Ingress PII guard failed closed: %s", safe_err)
-            raise SanitizedSinkError("Ingress PII guard failed; outbound LLM call aborted safely.") from None
+        if redact_prompt:
+            try:
+                safe_prompt, ingress_audit = self.redact_input(prompt_or_turns, roles=roles)
+            except Exception as exc:  # noqa: BLE001 - abort outbound call if ingress guard fails
+                safe_err = sanitize_error_message(exc, guard=self.guard)
+                self.write_trace(
+                    "llm_call_guard_blocked",
+                    {"status": "blocked_guard_error", "error": safe_err, "metadata": metadata or {}},
+                )
+                self.write_ledger(
+                    {"status": "blocked_guard_error", "error": safe_err}
+                )
+                if self.logger is not None:
+                    self.logger.error("Ingress PII guard failed closed: %s", safe_err)
+                raise SanitizedSinkError("Ingress PII guard failed; outbound LLM call aborted safely.") from None
+        else:
+            if not isinstance(prompt_or_turns, str):
+                raise TypeError("redact_prompt=False requires a single pre-sanitized string prompt.")
+            safe_prompt = prompt_or_turns
+            ingress_audit = {"has_pii": False, "counts_by_entity": {}, "pre_sanitized": True}
 
         ingress_counts = dict(ingress_audit.get("counts_by_entity", {}))
 
@@ -440,11 +529,19 @@ class SafeSinkDispatcher:
 
         safe_reply = egress_res.redacted_text
         egress_counts = dict(egress_res.counts_by_entity)
+        prompt_summary: dict[str, Any] = (
+            {"prompt": safe_prompt}
+            if redact_prompt
+            else {
+                "prompt_sha256": hashlib.sha256(safe_prompt.encode("utf-8")).hexdigest(),
+                "prompt_chars": len(safe_prompt),
+            }
+        )
 
         self.write_trace(
             "llm_call",
             {
-                "prompt": safe_prompt,
+                **prompt_summary,
                 "response": safe_reply,
                 "ingress_audit": ingress_audit,
                 "egress_counts": egress_counts,
@@ -454,7 +551,7 @@ class SafeSinkDispatcher:
         self.write_ledger(
             {
                 "status": "ok",
-                "prompt": safe_prompt,
+                **prompt_summary,
                 "response": safe_reply,
                 "ingress_audit": ingress_audit,
                 "egress_counts": egress_counts,

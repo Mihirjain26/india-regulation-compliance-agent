@@ -198,7 +198,8 @@ def _digits_only(raw: str) -> str:
 
 
 _LEFT_NUM_BOUNDARY = r"(?<![0-9A-Za-z/])(?<![0-9][.-])(?<!\d )"
-_RIGHT_NUM_BOUNDARY = r"(?![0-9A-Za-z/])(?![.-][0-9A-Za-z])(?! \d)"
+_RIGHT_NUM_BOUNDARY = r"(?![0-9A-Za-z/])(?![.-][0-9A-Za-z])"
+_SPACED_RIGHT_NUM_BOUNDARY = r"(?![0-9A-Za-z/])(?![.-][0-9A-Za-z])(?! \d)"
 
 
 class IndiaAadhaarRecognizer(EntityRecognizer):
@@ -209,7 +210,7 @@ class IndiaAadhaarRecognizer(EntityRecognizer):
         rf"{_LEFT_NUM_BOUNDARY}[2-9]\d{{3}}(?:(?:[ \t.:-]+|[ \t]*\r?\n[ \t]*)\d{{4}}(?:[ \t.:-]+|[ \t]*\r?\n[ \t]*)|/\d{{4}}/)\d{{4}}{_RIGHT_NUM_BOUNDARY}"
     )
     _SPACED_DIGITS_RE = re.compile(
-        rf"(?<!\+){_LEFT_NUM_BOUNDARY}[2-9](?:[ -]\d){{11}}{_RIGHT_NUM_BOUNDARY}"
+        rf"(?<!\+){_LEFT_NUM_BOUNDARY}[2-9](?:[ -]\d){{11}}{_SPACED_RIGHT_NUM_BOUNDARY}"
     )
 
     def __init__(self) -> None:
@@ -540,10 +541,15 @@ class IndiaBankAccountRecognizer(EntityRecognizer):
             if not has_acct_ctx:
                 continue
 
-            # Do not steal explicit Aadhaar numbers or immediate left phone labels.
-            near_phone = _has_left_context(text, s, _PHONE_CONTEXT_RE, window=28)
-            near_aadhaar = _has_left_context(text, s, _AADHAAR_CONTEXT_RE, window=36)
-            if near_phone or near_aadhaar:
+            # Only defer to Aadhaar/Phone recognizers when the number itself is preceded by an
+            # Aadhaar/Phone label without an intervening account label (avoid mutual exclusion).
+            acct_left = list(_ACCOUNT_CONTEXT_RE.finditer(text[max(0, s - 48) : s]))
+            phone_left = list(_PHONE_CONTEXT_RE.finditer(text[max(0, s - 28) : s]))
+            aadhaar_left = list(_AADHAAR_CONTEXT_RE.finditer(text[max(0, s - 36) : s]))
+            last_acct_pos = max((m.end() - 48 for m in acct_left), default=-999)
+            last_phone_pos = max((m.end() - 28 for m in phone_left), default=-999)
+            last_aadhaar_pos = max((m.end() - 36 for m in aadhaar_left), default=-999)
+            if max(last_phone_pos, last_aadhaar_pos) > last_acct_pos:
                 continue
 
             results.append(
