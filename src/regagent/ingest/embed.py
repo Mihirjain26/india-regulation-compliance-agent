@@ -8,7 +8,6 @@ import time
 from pathlib import Path
 from typing import Any, Protocol
 
-import pandas as pd
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
@@ -129,6 +128,8 @@ def load_vector_cache(cache_path: Path) -> dict[tuple[str, str], list[float]]:
     """Load cached embeddings keyed by `(chunk_id, text_hash)`."""
     if not cache_path.exists():
         return {}
+    import pandas as pd
+
     df = pd.read_parquet(cache_path)
     return {
         (str(row.chunk_id), str(row.text_hash)): list(row.embedding)
@@ -144,6 +145,8 @@ def save_vector_cache(
     variant: str,
 ) -> None:
     """Persist cached vectors to parquet atomically."""
+    import pandas as pd
+
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     rows = [
         {

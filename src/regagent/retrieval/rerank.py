@@ -5,8 +5,6 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Protocol
 
-from flashrank import Ranker, RerankRequest
-
 DEFAULT_RERANK_MODEL = "ms-marco-MiniLM-L-12-v2"
 
 
@@ -26,6 +24,13 @@ class FlashRankBackend:
         cache_dir: str | Path | None = None,
         max_length: int = 512,
     ) -> None:
+        try:
+            from flashrank import Ranker
+        except ImportError as exc:
+            raise ImportError(
+                "Optional dependency 'flashrank' is not installed (MiniLM reranker is disabled per FM-20)."
+            ) from exc
+
         resolved_cache = Path(cache_dir) if cache_dir is not None else Path.home() / ".cache" / "flashrank"
         resolved_cache.mkdir(parents=True, exist_ok=True)
         self.model_name = model_name
@@ -37,6 +42,8 @@ class FlashRankBackend:
         )
 
     def score_passages(self, query: str, passages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        from flashrank import RerankRequest
+
         req = RerankRequest(query=query, passages=passages)
         return self._ranker.rerank(req)
 

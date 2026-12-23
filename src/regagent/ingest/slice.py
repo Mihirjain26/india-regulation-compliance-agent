@@ -1,20 +1,16 @@
 """Slice the raw Vaquill parquets and DPDP Rules into the canonical KYC + DPDP corpus."""
 from __future__ import annotations
 
+import math
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import pandas as pd
 import yaml
 
 from regagent.config import Settings, load_slice_config
-from regagent.ingest.clean import (
-    clean_body,
-    clean_ctx_line,
-    clean_regulator,
-    split_header_body,
-)
-from regagent.ingest.dpdp_rules import extract_dpdp_rules_df
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 _MC_COVERAGE_CUTOFFS = {
     4354: "2008-06-30",
@@ -59,8 +55,13 @@ def resolve_edition_date(
     for candidate in (page_date, id_date):
         if candidate and str(candidate).strip() and str(candidate).lower() != "none":
             return str(candidate).strip()
-    if year_field is not None and not pd.isna(year_field):
-        return f"{int(year_field):04d}-01-01"
+    if year_field is not None:
+        try:
+            year_val = float(year_field)
+            if not math.isnan(year_val):
+                return f"{int(year_val):04d}-01-01"
+        except (TypeError, ValueError):
+            pass
     return None
 
 
@@ -140,6 +141,10 @@ def slice_rbi_kyc(
     repo_root: Path,
 ) -> pd.DataFrame:
     """Load, clean, and filter the 51 RBI KYC instruments without cross-entity deduplication."""
+    import pandas as pd
+
+    from regagent.ingest.clean import clean_regulator
+
     rbi_cfg = slice_cfg["sources"]["rbi_kyc"]
     raw_path = repo_root / rbi_cfg["path"]
     raw_df = pd.read_parquet(raw_path)
@@ -196,6 +201,10 @@ def slice_rbi_kyc(
 
 def slice_dpdp_act(slice_cfg: dict[str, Any], repo_root: Path) -> pd.DataFrame:
     """Load and clean the DPDP Act 2023 satellite from central legislation."""
+    import pandas as pd
+
+    from regagent.ingest.clean import clean_body, clean_ctx_line, split_header_body
+
     cfg = slice_cfg["sources"]["dpdp_act"]
     leg_df = pd.read_parquet(repo_root / cfg["path"])
     dp = leg_df[leg_df["act_id"].isin(cfg["act_ids"])].copy()
@@ -247,6 +256,10 @@ def slice_dpdp_act(slice_cfg: dict[str, Any], repo_root: Path) -> pd.DataFrame:
 
 def slice_dpdp_rules(slice_cfg: dict[str, Any], repo_root: Path) -> pd.DataFrame:
     """Load pre-cleaned DPDP Rules 2025 sections (or extract from PDF if interim file missing)."""
+    import pandas as pd
+
+    from regagent.ingest.dpdp_rules import extract_dpdp_rules_df
+
     cfg = slice_cfg["sources"]["dpdp_rules"]
     interim_path = repo_root / cfg["interim_path"]
     if interim_path.exists():
@@ -290,6 +303,8 @@ def slice_dpdp_rules(slice_cfg: dict[str, Any], repo_root: Path) -> pd.DataFrame
 
 def build_corpus_slice(settings: Settings | None = None) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Build the unified pre-split corpus slice (RBI KYC + DPDP Act + DPDP Rules)."""
+    import pandas as pd
+
     cfg_settings = settings or Settings()
     slice_cfg = load_slice_config(cfg_settings.slice_config_path)
     series_yaml = yaml.safe_load(cfg_settings.series_graph_path.read_text(encoding="utf-8"))

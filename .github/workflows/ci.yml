@@ -22,7 +22,7 @@ jobs:
           enable-cache: true
 
       - name: Sync locked dependencies
-        run: uv sync --frozen --dev
+        run: uv sync --frozen --dev --extra ingest
 
       - name: Run ruff lint
         run: uv run ruff check src eval tests scripts/build_golden_refs.py

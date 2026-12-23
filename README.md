@@ -48,7 +48,7 @@ flowchart TD
 ### 1. Start Services & Install Dependencies
 ```bash
 docker compose up -d
-uv sync
+uv sync --extra ingest   # add --extra ingest for corpus building & tests (API-only image skips pandas/pyarrow)
 ```
 Configure `.env` with `GEMINI_API_KEY` and `REGAGENT_MCP_JWT_SECRET` (≥32 bytes; optional `REGAGENT_POSTGRES_DSN` for Postgres persistence instead of in-memory storage).
 
