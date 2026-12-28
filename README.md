@@ -1,6 +1,9 @@
 # India Regulatory Temporal & Entity-Aware KYC Agent
 
 [![CI](https://github.com/Mihirjain26/india-regulation-compliance-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Mihirjain26/india-regulation-compliance-agent/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render%20%2B%20Neon%20pgvector-2ea44f)](https://india-regulation-compliance-agent.onrender.com)
+
+> **Live Demo:** **[india-regulation-compliance-agent.onrender.com](https://india-regulation-compliance-agent.onrender.com)** ([Swagger `/docs`](https://india-regulation-compliance-agent.onrender.com/docs)) — click **`Try Demo (Analyst JWT)`** to get a 15-minute read-only token and test live Hybrid RRF, temporal warnings, HITL clarification, and injection refusal. *(Hosted on Render Free + Neon Free: expect a ~60–90 s cold start after 15 min idle. Verified live `2026-12-28`: `200` on `/ready`, `1/0` verified/rejected quotes on lookup, `['stale_source', 'superseded']` on 2014 MC, `refuse` on injection, and HITL pause/resume.)*
 
 **Answers:** *"Which RBI KYC instruction applies to my entity type, and which edition was in force on date D?"*  
 **Stack:** Python 3.12 · LangGraph · FastMCP · FastAPI · Qdrant · PostgreSQL 17 · Presidio · Gemini · `uv`  
@@ -93,13 +96,13 @@ docker run -d --name regagent-api --network india-regulation-compliance-agent_de
   uv run pytest -q              # adds 7 live Docker Qdrant/Postgres tests (local)
   ```
 
-> **Zero-card cloud demo option:** For public hosting without a credit card, set `REGAGENT_RETRIEVAL_BACKEND=pgvector` to run on **Neon Free (`pgvector 0.8.7` `halfvec(3072)` + portable pure-SQL Okapi BM25, `79 MB` DB) + Render Free (`512 MiB`, `205.1 MiB` peak)** — see [DEPLOY.md](DEPLOY.md) and `ADR-26` (exact `92.22%` / `97.78%` dense parity; `90.00%` / `94.44%` hybrid R@5). Local Docker Compose continues to default to Qdrant. Raw `vaquill/open-india-law` corpus files are **not** committed to Git; `v2026.08` carries CC BY 4.0 attribution.
+> **Zero-cost cloud deployment:** Set `REGAGENT_RETRIEVAL_BACKEND=pgvector` to run on **Neon Free (`pgvector 0.8.7` `halfvec(3072)` + portable pure-SQL Okapi BM25, `79 MB` DB) + Render Free (`512 MiB`, `205.1 MiB` peak)** — see [DEPLOY.md](DEPLOY.md) and `ADR-26` (exact `92.22%` / `97.78%` dense parity; `90.00%` / `94.44%` hybrid R@5). Local Docker Compose continues to default to Qdrant. Raw `vaquill/open-india-law` corpus files are **not** committed to Git; `v2026.08` carries CC BY 4.0 attribution.
 
 ---
 
 ## Known Limitations & Next (v1.1)
-- **No public hosted demo or UI screenshot embedded yet**, and **no OpenTelemetry / Langfuse cost-token tracing yet**.
-- **CI runs 299 unit tests only** — the deterministic routing eval isn't wired as a CI regression gate yet.
+- **No UI screenshot embedded yet**, and **no OpenTelemetry / Langfuse cost-token tracing yet**.
+- **CI runs 305 unit tests only** — the deterministic routing eval isn't wired as a CI regression gate yet.
 - **No plain-RAG end-to-end baseline yet** (comparing plain hybrid RAG vs. + filters vs. + temporal gate on dev with the same LLM).
 - **Mid-synthesis retry wording:** if a live LLM call fails mid-graph (`503`), LangGraph leaves `existing.next` non-empty, so retrying the same `thread_id` returns `409` with the HITL clarification message.
 - **Evaluation gaps:** held-out is n = 22 (single annotator, now used up), `must_contain` coverage is 50%, 81.8% verdict accuracy is below the bar for a compliance product, and `not_yet_effective` has 66.7% precision (FP = 2 from stray DPDP chunks).
@@ -111,7 +114,7 @@ docker run -d --name regagent-api --network india-regulation-compliance-agent_de
 
 - **[docs/EVAL.md](docs/EVAL.md)** — Full 16-variant retrieval ablation, temporal pre-filter table, PII benchmark, and frozen held-out report
 - **[docs/ADR.md](docs/ADR.md)** — 26 Architecture Decision Records (`ADR-01`..`ADR-26`)
-- **[DEPLOY.md](DEPLOY.md)** — Zero-card Render Free + Neon `pgvector` deployment runbook & parity table
+- **[DEPLOY.md](DEPLOY.md)** — Zero-cost Render Free + Neon `pgvector` deployment runbook & parity table
 - **[docs/failure_modes.md](docs/failure_modes.md)** — Observed failure log (`FM-01`..`FM-23`)
 - **[docs/pii_guard_eval.md](docs/pii_guard_eval.md)** — Presidio 2.2.366 threat model & per-entity P/R
 - **[NOTES.md](NOTES.md)** · **[knowledge/withdrawn_evidence.md](knowledge/withdrawn_evidence.md)** · **[knowledge/series.yaml](knowledge/series.yaml)**
