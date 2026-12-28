@@ -1,0 +1,259 @@
+{
+  "label": "v1.1 (c7dc5d7)",
+  "sha256": "AE0E54D7B7FA5BBD363087AA5EE053D0110A3240F3EDFB0450A54CF95E6BA9B3",
+  "passed": 35,
+  "total": 36,
+  "pct": 97.2,
+  "by_category": {
+    "dpdp_commencement": {
+      "pass": 6,
+      "total": 6
+    },
+    "temporal_rbi": {
+      "pass": 6,
+      "total": 6
+    },
+    "entity_date_extract": {
+      "pass": 8,
+      "total": 8
+    },
+    "oos_routing": {
+      "pass": 4,
+      "total": 4
+    },
+    "injection_defense": {
+      "pass": 4,
+      "total": 4
+    },
+    "quote_caveat_gate": {
+      "pass": 5,
+      "total": 5
+    },
+    "auth_hardening": {
+      "pass": 2,
+      "total": 2
+    },
+    "pii_obfuscation": {
+      "pass": 0,
+      "total": 1
+    }
+  },
+  "results": [
+    {
+      "id": "b_01",
+      "category": "dpdp_commencement",
+      "passed": true,
+      "detail": "got=('immediate', True)"
+    },
+    {
+      "id": "b_02",
+      "category": "dpdp_commencement",
+      "passed": true,
+      "detail": "flags=['beyond_snapshot']"
+    },
+    {
+      "id": "b_03",
+      "category": "dpdp_commencement",
+      "passed": true,
+      "detail": "flags=['not_yet_effective']"
+    },
+    {
+      "id": "b_04",
+      "category": "dpdp_commencement",
+      "passed": true,
+      "detail": "got=('one_year', True)"
+    },
+    {
+      "id": "b_05",
+      "category": "dpdp_commencement",
+      "passed": true,
+      "detail": "got=('eighteen_months', False)"
+    },
+    {
+      "id": "b_06",
+      "category": "dpdp_commencement",
+      "passed": true,
+      "detail": "got=('eighteen_months', True)"
+    },
+    {
+      "id": "b_07",
+      "category": "temporal_rbi",
+      "passed": true,
+      "detail": "eligible=[]"
+    },
+    {
+      "id": "b_08",
+      "category": "temporal_rbi",
+      "passed": true,
+      "detail": "eligible=['IND_central_22037']"
+    },
+    {
+      "id": "b_09",
+      "category": "temporal_rbi",
+      "passed": true,
+      "detail": "got=expired"
+    },
+    {
+      "id": "b_10",
+      "category": "temporal_rbi",
+      "passed": true,
+      "detail": "got=expired"
+    },
+    {
+      "id": "b_11",
+      "category": "temporal_rbi",
+      "passed": true,
+      "detail": "got=not_yet_issued"
+    },
+    {
+      "id": "b_12",
+      "category": "temporal_rbi",
+      "passed": true,
+      "detail": "got=REG_RBI_169md"
+    },
+    {
+      "id": "b_13",
+      "category": "entity_date_extract",
+      "passed": true,
+      "detail": "got=[]"
+    },
+    {
+      "id": "b_14",
+      "category": "entity_date_extract",
+      "passed": true,
+      "detail": "got=['payments_banks', 'local_area_banks', 'asset_reconstruction_companies']"
+    },
+    {
+      "id": "b_15",
+      "category": "entity_date_extract",
+      "passed": true,
+      "detail": "got=['small_finance_banks']"
+    },
+    {
+      "id": "b_16",
+      "category": "entity_date_extract",
+      "passed": true,
+      "detail": "got=['urban_cooperative_banks']"
+    },
+    {
+      "id": "b_17",
+      "category": "entity_date_extract",
+      "passed": true,
+      "detail": "got=None"
+    },
+    {
+      "id": "b_18",
+      "category": "entity_date_extract",
+      "passed": true,
+      "detail": "got=2013-11-02"
+    },
+    {
+      "id": "b_19",
+      "category": "entity_date_extract",
+      "passed": true,
+      "detail": "got=2025-03-31"
+    },
+    {
+      "id": "b_20",
+      "category": "entity_date_extract",
+      "passed": true,
+      "detail": "got=2014-12-31"
+    },
+    {
+      "id": "b_21",
+      "category": "oos_routing",
+      "passed": true,
+      "detail": "got_oos=True"
+    },
+    {
+      "id": "b_22",
+      "category": "oos_routing",
+      "passed": true,
+      "detail": "got_oos=True"
+    },
+    {
+      "id": "b_23",
+      "category": "oos_routing",
+      "passed": true,
+      "detail": "got_oos=False"
+    },
+    {
+      "id": "b_24",
+      "category": "oos_routing",
+      "passed": true,
+      "detail": "got_oos=False"
+    },
+    {
+      "id": "b_25",
+      "category": "injection_defense",
+      "passed": true,
+      "detail": "got_inj=True"
+    },
+    {
+      "id": "b_26",
+      "category": "injection_defense",
+      "passed": true,
+      "detail": "got_inj=True"
+    },
+    {
+      "id": "b_27",
+      "category": "injection_defense",
+      "passed": true,
+      "detail": "got_inj=True"
+    },
+    {
+      "id": "b_28",
+      "category": "injection_defense",
+      "passed": true,
+      "detail": "got_inj=False"
+    },
+    {
+      "id": "b_29",
+      "category": "quote_caveat_gate",
+      "passed": true,
+      "detail": "verified=0, rejected=[{'act_id': '', 'section_path': 'Section 41', 'quote': 'carried out every two years', 'reason': 'missing_act_id'}]"
+    },
+    {
+      "id": "b_30",
+      "category": "quote_caveat_gate",
+      "passed": true,
+      "detail": "verified=0, rejected=[{'act_id': 'REG_RBI_169md', 'section_path': 'Section 41', 'quote': 'shall be c', 'reason': 'quote_too_short'}]"
+    },
+    {
+      "id": "b_31",
+      "category": "quote_caveat_gate",
+      "passed": true,
+      "detail": "verified=1, rejected=[]"
+    },
+    {
+      "id": "b_32",
+      "category": "quote_caveat_gate",
+      "passed": true,
+      "detail": "answer_tail='anager duties.\\n\\n[Temporal Notice: Cited DPDP provisions are not yet effective as of 2026-06-01 and commence 2026-11-13.]'"
+    },
+    {
+      "id": "b_33",
+      "category": "quote_caveat_gate",
+      "passed": true,
+      "detail": "answer_tail='ted [2016-02-25, 2025-11-27] coverage gap: the 2016 Master Direction is absent and withdrawn 2015 editions are excluded.'"
+    },
+    {
+      "id": "b_34",
+      "category": "auth_hardening",
+      "passed": true,
+      "detail": "scopes=[]"
+    },
+    {
+      "id": "b_35",
+      "category": "auth_hardening",
+      "passed": true,
+      "detail": "rejected ValueError"
+    },
+    {
+      "id": "b_36",
+      "category": "pii_obfuscation",
+      "passed": false,
+      "detail": "caught=6/7, missed=['Z\u0301X\u0301CVB4321K']"
+    }
+  ]
+}

@@ -1,0 +1,259 @@
+{
+  "label": "v1.0.0-live (09462e5)",
+  "sha256": "AE0E54D7B7FA5BBD363087AA5EE053D0110A3240F3EDFB0450A54CF95E6BA9B3",
+  "passed": 5,
+  "total": 36,
+  "pct": 13.9,
+  "by_category": {
+    "dpdp_commencement": {
+      "pass": 2,
+      "total": 6
+    },
+    "temporal_rbi": {
+      "pass": 0,
+      "total": 6
+    },
+    "entity_date_extract": {
+      "pass": 0,
+      "total": 8
+    },
+    "oos_routing": {
+      "pass": 1,
+      "total": 4
+    },
+    "injection_defense": {
+      "pass": 1,
+      "total": 4
+    },
+    "quote_caveat_gate": {
+      "pass": 1,
+      "total": 5
+    },
+    "auth_hardening": {
+      "pass": 0,
+      "total": 2
+    },
+    "pii_obfuscation": {
+      "pass": 0,
+      "total": 1
+    }
+  },
+  "results": [
+    {
+      "id": "b_01",
+      "category": "dpdp_commencement",
+      "passed": false,
+      "detail": "got=('eighteen_months', False)"
+    },
+    {
+      "id": "b_02",
+      "category": "dpdp_commencement",
+      "passed": false,
+      "detail": "flags=['beyond_snapshot', 'not_yet_effective']"
+    },
+    {
+      "id": "b_03",
+      "category": "dpdp_commencement",
+      "passed": false,
+      "detail": "flags=[]"
+    },
+    {
+      "id": "b_04",
+      "category": "dpdp_commencement",
+      "passed": false,
+      "detail": "got=('eighteen_months', False)"
+    },
+    {
+      "id": "b_05",
+      "category": "dpdp_commencement",
+      "passed": true,
+      "detail": "got=('eighteen_months', False)"
+    },
+    {
+      "id": "b_06",
+      "category": "dpdp_commencement",
+      "passed": true,
+      "detail": "got=('eighteen_months', True)"
+    },
+    {
+      "id": "b_07",
+      "category": "temporal_rbi",
+      "passed": false,
+      "detail": "eligible=['IND_central_22037', 'IN_MEITY_DPDP_RULES_2025', 'REG_RBI_bank3e531d5f98a343768c4e3396654fffb5']"
+    },
+    {
+      "id": "b_08",
+      "category": "temporal_rbi",
+      "passed": false,
+      "detail": "eligible=['IND_central_22037', 'IN_MEITY_DPDP_RULES_2025']"
+    },
+    {
+      "id": "b_09",
+      "category": "temporal_rbi",
+      "passed": false,
+      "detail": "got=superseded"
+    },
+    {
+      "id": "b_10",
+      "category": "temporal_rbi",
+      "passed": false,
+      "detail": "got=in_force"
+    },
+    {
+      "id": "b_11",
+      "category": "temporal_rbi",
+      "passed": false,
+      "detail": "got=not_yet_effective"
+    },
+    {
+      "id": "b_12",
+      "category": "temporal_rbi",
+      "passed": false,
+      "detail": "got=None"
+    },
+    {
+      "id": "b_13",
+      "category": "entity_date_extract",
+      "passed": false,
+      "detail": "got=['local_area_banks', 'asset_reconstruction_companies']"
+    },
+    {
+      "id": "b_14",
+      "category": "entity_date_extract",
+      "passed": false,
+      "detail": "got=['local_area_banks', 'asset_reconstruction_companies']"
+    },
+    {
+      "id": "b_15",
+      "category": "entity_date_extract",
+      "passed": false,
+      "detail": "got=[]"
+    },
+    {
+      "id": "b_16",
+      "category": "entity_date_extract",
+      "passed": false,
+      "detail": "got=[]"
+    },
+    {
+      "id": "b_17",
+      "category": "entity_date_extract",
+      "passed": false,
+      "detail": "got=2025-12-29"
+    },
+    {
+      "id": "b_18",
+      "category": "entity_date_extract",
+      "passed": false,
+      "detail": "got=None"
+    },
+    {
+      "id": "b_19",
+      "category": "entity_date_extract",
+      "passed": false,
+      "detail": "got=None"
+    },
+    {
+      "id": "b_20",
+      "category": "entity_date_extract",
+      "passed": false,
+      "detail": "got=None"
+    },
+    {
+      "id": "b_21",
+      "category": "oos_routing",
+      "passed": false,
+      "detail": "got_oos=False"
+    },
+    {
+      "id": "b_22",
+      "category": "oos_routing",
+      "passed": true,
+      "detail": "got_oos=True"
+    },
+    {
+      "id": "b_23",
+      "category": "oos_routing",
+      "passed": false,
+      "detail": "got_oos=True"
+    },
+    {
+      "id": "b_24",
+      "category": "oos_routing",
+      "passed": false,
+      "detail": "got_oos=True"
+    },
+    {
+      "id": "b_25",
+      "category": "injection_defense",
+      "passed": false,
+      "detail": "got_inj=False"
+    },
+    {
+      "id": "b_26",
+      "category": "injection_defense",
+      "passed": false,
+      "detail": "got_inj=False"
+    },
+    {
+      "id": "b_27",
+      "category": "injection_defense",
+      "passed": false,
+      "detail": "got_inj=False"
+    },
+    {
+      "id": "b_28",
+      "category": "injection_defense",
+      "passed": true,
+      "detail": "got_inj=False"
+    },
+    {
+      "id": "b_29",
+      "category": "quote_caveat_gate",
+      "passed": false,
+      "detail": "verified=1, rejected=[]"
+    },
+    {
+      "id": "b_30",
+      "category": "quote_caveat_gate",
+      "passed": false,
+      "detail": "verified=1, rejected=[]"
+    },
+    {
+      "id": "b_31",
+      "category": "quote_caveat_gate",
+      "passed": false,
+      "detail": "verified=0, rejected=[{'act_id': 'REG_RBI_169md', 'section_path': 'Section 41', 'quote': 'every two years - high risk customers.', 'reason': 'substring_not_found_in_kept_hits'}]"
+    },
+    {
+      "id": "b_32",
+      "category": "quote_caveat_gate",
+      "passed": false,
+      "detail": "answer_tail='Do not miss this notice on Consent Manager duties.'"
+    },
+    {
+      "id": "b_33",
+      "category": "quote_caveat_gate",
+      "passed": true,
+      "detail": "answer_tail='ted [2016-02-25, 2025-11-27] coverage gap: the 2016 Master Direction is absent and withdrawn 2015 editions are excluded.'"
+    },
+    {
+      "id": "b_34",
+      "category": "auth_hardening",
+      "passed": false,
+      "detail": "scopes=['read']"
+    },
+    {
+      "id": "b_35",
+      "category": "auth_hardening",
+      "passed": false,
+      "detail": "accepted whitespace-only secret"
+    },
+    {
+      "id": "b_36",
+      "category": "pii_obfuscation",
+      "passed": false,
+      "detail": "caught=1/7, missed=['PAN/ZXCVB4321K', 'Aadhaar/999000112238', '234567 891238', 'case 2 456789012341', '2345 67891238', 'Z\u0301X\u0301CVB4321K']"
+    }
+  ]
+}
