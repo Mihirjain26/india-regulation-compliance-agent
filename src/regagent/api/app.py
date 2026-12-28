@@ -52,6 +52,7 @@ from regagent.mcp.auth import (
     BearerRbacTokenVerifier,
     CallerRbacContext,
     Role,
+    issue_rbac_jwt,
     resolve_caller_rbac,
 )
 from regagent.mcp.server import QdrantRegulationBackend, RegulationBackend
@@ -61,6 +62,7 @@ from regagent.persistence import (
     open_checkpointer,
 )
 from regagent.retrieval.hybrid import SearchMode
+from regagent.retrieval.pgvector_store import PgVectorRegulationBackend
 from regagent.schemas import FlagType, Verdict
 from regagent.temporal.graph import TemporalGraph
 
@@ -208,6 +210,8 @@ class HealthResponse(BaseModel):
     default_as_of_date: str
     postgres_configured: bool
     auth_configured: bool
+    retrieval_backend: str = "qdrant"
+    demo_token_enabled: bool = False
 
 
 class AgentQueryResponse(BaseModel):
@@ -381,7 +385,17 @@ def create_api_app(
             slice_path=cfg.slice_config_path,
         )
         with ExitStack() as stack:
-            active_backend = backend or QdrantRegulationBackend(settings=cfg)
+            if backend is not None:
+                active_backend = backend
+            elif cfg.retrieval_backend == "pgvector":
+                active_backend = PgVectorRegulationBackend(
+                    dsn=cfg.postgres_dsn.strip(),
+                    settings=cfg,
+                    min_size=cfg.postgres_pool_min,
+                    max_size=max(2, cfg.postgres_pool_max // 2),
+                )
+            else:
+                active_backend = QdrantRegulationBackend(settings=cfg)
             if backend is None and hasattr(active_backend, "close"):
                 stack.callback(active_backend.close)
 
@@ -464,6 +478,7 @@ def create_api_app(
     explicit_origins = {o.rstrip("/") for o in _parse_csv_set(cfg.allowed_origins)}
     allow_loopback_origins = cfg.api_host.strip().lower() in _LOOPBACK_HOSTS
     limiter = _SlidingWindowRateLimiter(cfg.rate_limit_rpm)
+    demo_limiter = _SlidingWindowRateLimiter(10)
 
     @app.middleware("http")
     async def security_and_origin_middleware(request: Request, call_next: Any):
@@ -545,6 +560,7 @@ def create_api_app(
     def liveness() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.get("/ready", include_in_schema=False)
     @app.get("/readyz", include_in_schema=False)
     def readiness(request: Request) -> JSONResponse:
         checks: dict[str, str] = {}
@@ -553,17 +569,17 @@ def create_api_app(
         if hasattr(active_backend, "ping"):
             try:
                 active_backend.ping()
-                checks["qdrant"] = "ok"
+                checks["retrieval"] = "ok"
             except Exception:  # noqa: BLE001 - report dependency outage cleanly
-                checks["qdrant"] = "unavailable"
+                checks["retrieval"] = "unavailable"
                 ok = False
         else:
-            checks["qdrant"] = "in_memory"
+            checks["retrieval"] = "in_memory"
 
         active_ledger = request.app.state.ledger
         if isinstance(active_ledger, PostgresLedgerSink):
             try:
-                active_ledger.query_entries(limit=1)
+                active_ledger.ping()
                 checks["postgres"] = "ok"
             except Exception:  # noqa: BLE001 - report dependency outage cleanly
                 checks["postgres"] = "unavailable"
@@ -584,7 +600,47 @@ def create_api_app(
             default_as_of_date=cfg.default_as_of_date,
             postgres_configured=bool(cfg.postgres_dsn.strip()),
             auth_configured=active_verifier.has_auth_configured,
+            retrieval_backend=cfg.retrieval_backend,
+            demo_token_enabled=bool(cfg.enable_demo_token),
         )
+
+    @app.post("/v1/demo-token")
+    def demo_token_endpoint(request: Request) -> dict[str, Any]:
+        """Issue a short-lived analyst-only JWT when `REGAGENT_ENABLE_DEMO_TOKEN=true`."""
+        if not cfg.enable_demo_token:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Demo token endpoint is disabled.",
+            )
+        client_key = request.client.host if request.client else "unknown"
+        if not demo_limiter.allow(client_key):
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Demo token rate limit exceeded; retry shortly.",
+            )
+        secret = cfg.mcp_jwt_secret.strip()
+        if len(secret.encode("utf-8")) < 32:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Demo token signing is not configured.",
+            )
+        ttl = max(60, min(int(cfg.demo_token_ttl_seconds), 3600))
+        subject = f"demo_{uuid.uuid4().hex[:8]}"
+        token = issue_rbac_jwt(
+            subject=subject,
+            role="analyst",
+            scopes=("read",),
+            secret=secret,
+            issuer=cfg.mcp_jwt_issuer,
+            audience=cfg.mcp_jwt_audience,
+            expires_in_seconds=ttl,
+        )
+        return {
+            "token": token,
+            "subject": subject,
+            "role": "analyst",
+            "expires_in_seconds": ttl,
+        }
 
     @app.post("/v1/query", response_model=AgentQueryResponse)
     def query_endpoint(

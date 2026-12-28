@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: india-regulation-compliance-agent
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: REGAGENT_RETRIEVAL_BACKEND
+        value: pgvector
+      - key: REGAGENT_API_HOST
+        value: 0.0.0.0
+      - key: REGAGENT_REQUIRE_LIVE_LLM
+        value: "true"
+      - key: REGAGENT_EXPOSE_DOCS
+        value: "true"
+      - key: REGAGENT_ENABLE_DEMO_TOKEN
+        value: "true"
+      - key: REGAGENT_DEMO_TOKEN_TTL_SECONDS
+        value: "900"
+      - key: REGAGENT_RATE_LIMIT_RPM
+        value: "20"
+      - key: REGAGENT_ALLOWED_HOSTS
+        sync: false
+      - key: REGAGENT_ALLOWED_ORIGINS
+        sync: false
+      - key: REGAGENT_POSTGRES_DSN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: REGAGENT_MCP_JWT_SECRET
+        sync: false
+      - key: REGAGENT_PII_AUDIT_HMAC_KEY
+        sync: false

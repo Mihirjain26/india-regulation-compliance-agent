@@ -31,6 +31,6 @@ USER appuser
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD /app/.venv/bin/python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"
+    CMD /app/.venv/bin/python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('PORT', '8000') + '/healthz', timeout=3)"
 
-CMD ["/app/.venv/bin/uvicorn", "--factory", "regagent.api.app:create_live_app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+CMD ["sh", "-c", "exec /app/.venv/bin/uvicorn --factory regagent.api.app:create_live_app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --no-access-log"]

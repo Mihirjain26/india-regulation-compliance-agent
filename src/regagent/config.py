@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import AliasChoices, Field
@@ -55,6 +55,7 @@ class Settings(BaseSettings):
     qdrant_timeout_seconds: float = 10.0
     qdrant_collection: str = "regagent_kyc_v1"
     rbac_memos_collection: str = "regagent_rbac_memos"
+    retrieval_backend: Literal["qdrant", "pgvector"] = "qdrant"
 
     postgres_dsn: str = Field(
         default="",
@@ -69,6 +70,8 @@ class Settings(BaseSettings):
     require_live_llm: bool = False
     expose_docs: bool = True
     rate_limit_rpm: int = 60
+    enable_demo_token: bool = False
+    demo_token_ttl_seconds: int = 900
 
     gemini_api_key: str = Field(
         default="",

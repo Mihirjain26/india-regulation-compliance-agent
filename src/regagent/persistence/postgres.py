@@ -149,7 +149,7 @@ class PostgresLedgerSink:
             max_size=max_size,
             timeout=timeout,
             check=ConnectionPool.check_connection,
-            kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+            kwargs={"autocommit": True, "prepare_threshold": None, "row_factory": dict_row},
             open=True,
         )
         if setup_schema:
@@ -226,6 +226,12 @@ class PostgresLedgerSink:
             out.append(item)
         return out
 
+    def ping(self) -> bool:
+        """Execute a lightweight `SELECT 1` liveness query against PostgreSQL."""
+        with self._pool.connection() as conn:
+            conn.execute("SELECT 1").fetchone()
+        return True
+
     def close(self) -> None:
         self._pool.close()
 
@@ -250,7 +256,7 @@ def open_checkpointer(
         max_size=max_size,
         timeout=timeout,
         check=ConnectionPool.check_connection,
-        kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+        kwargs={"autocommit": True, "prepare_threshold": None, "row_factory": dict_row},
         open=True,
     ) as pool:
         saver = PostgresSaver(pool)

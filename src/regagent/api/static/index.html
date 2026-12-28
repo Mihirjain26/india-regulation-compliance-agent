@@ -1168,6 +1168,9 @@
           </div>
         </div>
         <div id="jwtStatus" class="jwt-chip hidden"></div>
+        <button id="demoTokenBtn" class="new-thread-btn hidden" type="button">
+          Try Demo (Analyst JWT)
+        </button>
 
         <details class="helper-details">
           <summary>Need a local Bearer JWT? ▸</summary>
@@ -1299,7 +1302,7 @@
               </div>
             </div>
           </form>
-          <div class="disclaimer">Informational regulatory research tool only — not legal advice.</div>
+          <div class="disclaimer">Informational regulatory research tool only — not legal advice. Data: <code>vaquill/open-india-law</code> (v2026.08, CC BY 4.0) · RBI · India Code · MeitY.</div>
         </div>
       </section>
 
@@ -1495,13 +1498,40 @@
         $("healthDot").className = "dot " + (data.status === "ok" ? "ok" : "warn");
         $("healthText").textContent = data.status === "ok" ? "API Live" : "Degraded";
         $("snapshotPill").textContent = data.snapshot_version || "—";
-        $("pgPill").textContent = data.postgres_configured ? "PostgreSQL 17" : "In-Memory";
+        const storeLabel = data.retrieval_backend === "pgvector"
+          ? "Neon pgvector"
+          : (data.postgres_configured ? "PostgreSQL 17" : "In-Memory");
+        $("pgPill").textContent = storeLabel;
+        $("demoTokenBtn").classList.toggle("hidden", !data.demo_token_enabled);
       } catch {
         $("healthDot").className = "dot warn";
         $("healthText").textContent = "API Offline";
         $("pgPill").textContent = "—";
+        $("demoTokenBtn").classList.add("hidden");
       }
     }
+
+    $("demoTokenBtn").addEventListener("click", async () => {
+      const btn = $("demoTokenBtn");
+      showError($("chatError"), "");
+      btn.disabled = true;
+      btn.textContent = "Issuing demo token…";
+      try {
+        const res = await fetch("/v1/demo-token", { method: "POST" });
+        const data = await parseResponse(res);
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        tokenInput.value = data.token;
+        try { sessionStorage.setItem("regagent_jwt", data.token); } catch { /* ignore */ }
+        decodeJwtPreview(data.token);
+        btn.textContent = "Demo Token Active";
+        setTimeout(() => { btn.textContent = "Try Demo (Analyst JWT)"; }, 1800);
+      } catch (err) {
+        showError($("chatError"), `Demo token failed: ${err.message}`);
+        btn.textContent = "Try Demo (Analyst JWT)";
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     function clearWelcome() {
       const w = feed.querySelector(".welcome");
