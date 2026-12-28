@@ -26,6 +26,8 @@ _UNICODE_SPACES = frozenset(
         "\u2008",
         "\u2009",
         "\u200a",
+        "\u2028",
+        "\u2029",
         "\u202f",
         "\u205f",
         "\u3000",
@@ -130,6 +132,9 @@ def _is_invisible(ch: str) -> bool:
         return True
     cat = unicodedata.category(ch)
     if cat == "Cf":
+        return True
+    # Strip combining diacritics in Latin/ASCII obfuscation (leave Devanagari spacing/vowel marks safe).
+    if cat == "Mn" and 0x0300 <= code <= 0x036F:
         return True
     return cat == "Cc" and ch not in ("\n", "\r", "\t")
 

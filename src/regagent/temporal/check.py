@@ -39,9 +39,11 @@ _REPEAL_QUERY_PAT = re.compile(
     re.IGNORECASE,
 )
 _DPDP_QUERY_PAT = re.compile(
-    r"\b(?:dpdp|digital\s+personal\s+data\s+protection|data\s+protection\s+board|india(?:'s|’s)?\s+new\s+privacy\s+rules)\b",
+    r"\b(?:dpdp|digital\s+personal\s+data\s+protection|data\s+protection\s+board|consent\s+manager|india(?:'s|’s)?\s+new\s+privacy\s+rules)\b",
     re.IGNORECASE,
 )
+_DPDP_CONSENT_MANAGER_PAT = re.compile(r"\bconsent\s+managers?\b|\brule\s+4\b|\bschedule\s+1\b", re.IGNORECASE)
+_DPDP_BOARD_PAT = re.compile(r"\bdata\s+protection\s+board\b", re.IGNORECASE)
 _DPDP_RULE_PAT = re.compile(r"\b(Rule\s+\d+(?:\(\d+\)(?:\([a-z]\))?)?)\b", re.IGNORECASE)
 _DPDP_SECTION_PAT = re.compile(r"\b(Section\s+\d+(?:\(\d+\)(?:\([a-z]\))?)?)\b", re.IGNORECASE)
 _MISSING_2016_MD_PAT = re.compile(
@@ -185,17 +187,30 @@ def _check_query_dpdp_references(
             results.append(comm)
 
     for match in _DPDP_SECTION_PAT.findall(query):
-        if "dpdp" in query.lower() or "data protection" in query.lower():
-            comm = graph.check_dpdp_commencement(DPDP_ACT_ID, match, as_of)
+        qlow = query.lower()
+        if "dpdp" in qlow or "data protection" in qlow or "privacy rules" in qlow:
+            sec_ref = match
+            if sec_ref.lower() == "section 6" and _DPDP_CONSENT_MANAGER_PAT.search(query):
+                sec_ref = "Section 6(9)"
+            comm = graph.check_dpdp_commencement(DPDP_ACT_ID, sec_ref, as_of)
             if comm and (comm.act_id, comm.section_key) not in seen:
                 seen.add((comm.act_id, comm.section_key))
                 results.append(comm)
 
     if not results:
-        target_act = DPDP_RULES_ID if "rule" in query.lower() else DPDP_ACT_ID
-        comm = graph.check_dpdp_commencement(target_act, None, as_of)
-        if comm:
-            results.append(comm)
+        if _DPDP_CONSENT_MANAGER_PAT.search(query):
+            comm = graph.check_dpdp_commencement(DPDP_RULES_ID, "Rule 4", as_of)
+            if comm:
+                results.append(comm)
+        elif _DPDP_BOARD_PAT.search(query):
+            comm = graph.check_dpdp_commencement(DPDP_RULES_ID, "Rule 17", as_of)
+            if comm:
+                results.append(comm)
+        else:
+            target_act = DPDP_RULES_ID if "rule" in query.lower() else DPDP_ACT_ID
+            comm = graph.check_dpdp_commencement(target_act, None, as_of)
+            if comm:
+                results.append(comm)
     return results
 
 
@@ -383,21 +398,55 @@ def check_temporal(
     elif excluded_sup_ids and not kept_hits and "superseded" not in flags:
         flags.append("superseded")
 
-    # DPDP staggered commencement (FM-15).
+    # DPDP staggered commencement (FM-15, V11-01).
+    # First inspect explicit DPDP references in the query; when a query specifically asks about
+    # Consent Manager / Rule 4 / Schedule 1 (or Board), prevent co-retrieved un-subsectioned
+    # `Section 6` chunks from falsely resolving to `Section 6(1)-(8)` (2027-05-13).
     dpdp_provs: list[ProvisionCommencement] = []
     seen_dpdp: set[tuple[str, str]] = set()
-    for hit in kept_hits:
-        act_id = str(hit.get("act_id") or "")
-        if act_id not in DPDP_ACTS:
-            continue
-        sec = str(hit.get("section_path") or "")
-        comm = tg.check_dpdp_commencement(act_id, sec, effective_as_of)
-        if comm and (comm.act_id, comm.section_key) not in seen_dpdp:
+    query_dpdp_provs = _check_query_dpdp_references(query, effective_as_of, tg) if query else []
+    query_targets_cm = bool(_DPDP_CONSENT_MANAGER_PAT.search(query)) if query else False
+    query_explicit_dpdp = bool(
+        query
+        and (_DPDP_RULE_PAT.search(query) or (_DPDP_SECTION_PAT.search(query) and _DPDP_QUERY_PAT.search(query)))
+    )
+    for comm in query_dpdp_provs:
+        if (comm.act_id, comm.section_key) not in seen_dpdp:
             seen_dpdp.add((comm.act_id, comm.section_key))
             dpdp_provs.append(comm)
 
-    if not dpdp_provs and query:
-        dpdp_provs.extend(_check_query_dpdp_references(query, effective_as_of, tg))
+    if not query_explicit_dpdp:
+        for hit in kept_hits:
+            act_id = str(hit.get("act_id") or "")
+            if act_id not in DPDP_ACTS:
+                continue
+            sec = str(hit.get("section_path") or "")
+            if query_targets_cm and act_id == DPDP_ACT_ID and re.search(r"\bSection\s+6\s*$", sec, re.IGNORECASE):
+                sec = "Section 6(9)"
+            comm = tg.check_dpdp_commencement(act_id, sec, effective_as_of)
+            if comm and (comm.act_id, comm.section_key) not in seen_dpdp:
+                seen_dpdp.add((comm.act_id, comm.section_key))
+                dpdp_provs.append(comm)
+    else:
+        # Also include matching hit provisions (e.g. Rule 8 cited in multihop), mapping bare Section 6
+        # to Section 6(9) for Consent Manager queries and skipping unrelated Preamble noise on Rule queries.
+        for hit in kept_hits:
+            act_id = str(hit.get("act_id") or "")
+            if act_id not in DPDP_ACTS:
+                continue
+            sec = str(hit.get("section_path") or "")
+            if "preamble" in sec.lower():
+                continue
+            if query_targets_cm and act_id == DPDP_ACT_ID and re.search(r"\bSection\s+6\s*$", sec, re.IGNORECASE):
+                sec = "Section 6(9)"
+            comm = tg.check_dpdp_commencement(act_id, sec, effective_as_of)
+            if comm and not (query_targets_cm and act_id == DPDP_ACT_ID and comm.section_key == "Section 6"):
+                # Avoid unrelated DPDP sections overriding a specific Rule query (e.g. Rule 4 vs Rule 8).
+                if query_targets_cm and comm.matched_target not in ("Rule 4", "Schedule 1", "Section 6(9)", "Section 27(1)(d)"):
+                    continue
+                if (comm.act_id, comm.section_key) not in seen_dpdp:
+                    seen_dpdp.add((comm.act_id, comm.section_key))
+                    dpdp_provs.append(comm)
 
     for comm in dpdp_provs:
         if not comm.in_force:

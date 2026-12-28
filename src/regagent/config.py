@@ -72,6 +72,7 @@ class Settings(BaseSettings):
     rate_limit_rpm: int = 60
     enable_demo_token: bool = False
     demo_token_ttl_seconds: int = 900
+    demo_daily_token_limit: int = 200
 
     gemini_api_key: str = Field(
         default="",

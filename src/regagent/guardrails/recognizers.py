@@ -187,9 +187,17 @@ def _make_result(
     )
 
 
+_LABEL_SLASH_PREFIX_RE = re.compile(
+    r"(?:aadhaar|uidai|pan|mobile|phone|mob|tel|acct|account)\s*[:#-]?\s*/$",
+    re.IGNORECASE,
+)
+
+
 def _adjacent_slash(text: str, start: int, end: int) -> bool:
     prev_ch = text[start - 1] if start > 0 else ""
     next_ch = text[end] if end < len(text) else ""
+    if prev_ch == "/" and _LABEL_SLASH_PREFIX_RE.search(text[max(0, start - 20) : start]):
+        return next_ch == "/"
     return prev_ch == "/" or next_ch == "/"
 
 
@@ -197,7 +205,10 @@ def _digits_only(raw: str) -> str:
     return "".join(ch for ch in raw if ch.isdigit())
 
 
-_LEFT_NUM_BOUNDARY = r"(?<![0-9A-Za-z/])(?<![0-9][.-])(?<!\d )"
+# Allow single-digit list/case prefix (e.g. "case 1 367598346016") while rejecting
+# multi-digit prefixes (e.g. "1234 567890123456"). Also permit labeled slash prefixes
+# like "Aadhaar/367598346016" and "PAN/ABCPE1234F".
+_LEFT_NUM_BOUNDARY = r"(?<![0-9A-Za-z])(?<![0-9][.-])(?<![0-9]{2} )"
 _RIGHT_NUM_BOUNDARY = r"(?![0-9A-Za-z/])(?![.-][0-9A-Za-z])"
 _SPACED_RIGHT_NUM_BOUNDARY = r"(?![0-9A-Za-z/])(?![.-][0-9A-Za-z])(?! \d)"
 
@@ -207,7 +218,12 @@ class IndiaAadhaarRecognizer(EntityRecognizer):
 
     _COMPACT_RE = re.compile(rf"{_LEFT_NUM_BOUNDARY}[2-9]\d{{11}}{_RIGHT_NUM_BOUNDARY}")
     _GROUPED_444_RE = re.compile(
-        rf"{_LEFT_NUM_BOUNDARY}[2-9]\d{{3}}(?:(?:[ \t.:-]+|[ \t]*\r?\n[ \t]*)\d{{4}}(?:[ \t.:-]+|[ \t]*\r?\n[ \t]*)|/\d{{4}}/)\d{{4}}{_RIGHT_NUM_BOUNDARY}"
+        rf"{_LEFT_NUM_BOUNDARY}[2-9](?:"
+        rf"\d{{3}}(?:(?:[ \t.:-]+|[ \t]*\r?\n[ \t]*)\d{{4}}(?:[ \t.:-]+|[ \t]*\r?\n[ \t]*)|/\d{{4}}/)\d{{4}}"
+        rf"|\d{{5}}[ \t-]\d{{6}}"
+        rf"|\d{{3}}[ \t-]\d{{8}}"
+        rf"|\d{{7}}[ \t-]\d{{4}}"
+        rf"){_RIGHT_NUM_BOUNDARY}"
     )
     _SPACED_DIGITS_RE = re.compile(
         rf"(?<!\+){_LEFT_NUM_BOUNDARY}[2-9](?:[ -]\d){{11}}{_SPACED_RIGHT_NUM_BOUNDARY}"
@@ -307,11 +323,13 @@ class IndiaPanRecognizer(EntityRecognizer):
     """Detects Indian PANs (`AAAAA9999A`), fixing Presidio's noisy numeric fallback."""
 
     _COMPACT_RE = re.compile(
-        r"(?<![A-Za-z0-9/])[A-Za-z]{5}\d{4}[A-Za-z](?![A-Za-z0-9/])"
+        r"(?<![A-Za-z0-9])[A-Za-z]{5}\d{4}[A-Za-z](?![A-Za-z0-9/])"
     )
     _SEPARATED_RE = re.compile(
-        r"(?<![A-Za-z0-9/])(?:[A-Za-z](?:[ -][A-Za-z]){4}(?:[ -]\d){4}[ -][A-Za-z]"
-        r"|[A-Za-z]{5}[ -]\d{4}[ -][A-Za-z])(?![A-Za-z0-9/])"
+        r"(?<![A-Za-z0-9])(?:[A-Za-z](?:[ -][A-Za-z]){4}(?:[ -]\d){4}[ -][A-Za-z]"
+        r"|[A-Za-z]{5}[ -]\d{4}[ -][A-Za-z]"
+        r"|[A-Za-z]{5}[ -]\d{4}[A-Za-z]"
+        r"|[A-Za-z]{5}\d{4}[ -][A-Za-z])(?![A-Za-z0-9/])"
     )
 
     def __init__(self) -> None:

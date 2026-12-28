@@ -430,11 +430,36 @@ def build_compliance_graph(
             graph=tg,
         )
         allowed = tuple(state["allowed_roles"])
-        # Layer-2 independent RBAC post-filter.
+        # Layer-2 independent RBAC post-filter BEFORE computing temporal_summary (AUD-19).
         kept_hits = filter_hits_by_role(temporal.kept_chunks, allowed)
+        temporal = check_temporal(
+            state["safe_query"],
+            as_of=state.get("as_of"),
+            today=today,
+            entity=entity_arg,
+            chunks=kept_hits,
+            graph=tg,
+        )
+        kept_hits = list(temporal.kept_chunks)
 
         # Indirect chunk-level prompt injection quarantine.
         quarantined: QuarantinedContext = quarantine_chunks(kept_hits)
+        # Attach stripped body text solely for exact-quote verification so unstripped poison
+        # cannot verify inside verify_quotes_against_hits().
+        import re as _re_local
+
+        stripped_map: dict[str, str] = {}
+        for q_m in _re_local.finditer(
+            r'<retrieved_evidence\s+idx="\d+"[^>]*>\s*(.*?)\s*</retrieved_evidence>',
+            quarantined.prompt_xml,
+            _re_local.DOTALL,
+        ):
+            import html as _html_local
+
+            stripped_map[str(len(stripped_map))] = _html_local.unescape(q_m.group(1))
+        for i, h in enumerate(kept_hits):
+            if str(i) in stripped_map:
+                h["quarantined_body"] = stripped_map[str(i)]
 
         extra_flags: list[FlagType] = list(state.get("extra_flags") or ())
         if not entities and _ENTITY_SCOPED_HINT_RE.search(state["safe_query"]):
@@ -521,6 +546,9 @@ def build_compliance_graph(
                 extra_flags=extra_flags,
             )
 
+        # Refresh temporal_summary in case post-filter synthesis check updated flags/conflicts.
+        post_temporal_summary = _format_temporal_summary(temporal)
+
         citations = (
             [
                 {
@@ -570,6 +598,7 @@ def build_compliance_graph(
             "citations": citations,
             "verified_quotes": verified_quote_dicts,
             "rejected_quotes": list(outcome.rejected_quotes),
+            "temporal_summary": post_temporal_summary,
             "gate_reason": outcome.gate_reason,
         }
 

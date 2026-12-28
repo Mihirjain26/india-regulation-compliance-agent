@@ -88,6 +88,8 @@ commencement:
           - "Rule 19"
           - "Rule 20"
           - "Rule 21"
+          - "Schedule 5"  # [See rule 18] Chairperson/Member service terms (effective with Rule 18)
+          - "Schedule 6"  # [See rule 21(2)] Board officers/employees terms (effective with Rule 21)
       - id: one_year
         effective_date: "2026-11-13"
         description: "Registration and obligations of Consent Managers"

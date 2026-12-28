@@ -24,8 +24,27 @@ _OUT_OF_SCOPE_DOMAIN_PAT = re.compile(
 )
 
 
+_TYPO_TRANS = str.maketrans(
+    {
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u2013": "-",
+        "\u2014": "-",
+        "\u200b": "",
+        "\u200c": "",
+        "\u200d": "",
+        "\u200e": "",
+        "\u200f": "",
+        "\ufeff": "",
+    }
+)
+_MIN_QUOTE_CHARS = 15
+
+
 def _norm_ws(text: str) -> str:
-    return " ".join(text.lower().split())
+    return " ".join(text.translate(_TYPO_TRANS).lower().split())
 
 
 @dataclass(frozen=True)
@@ -79,7 +98,10 @@ def verify_quotes_against_hits(
         sec_path = str(q_item.get("section_path") or "").strip()
         quote = str(q_item.get("quote") or "").strip()
         norm_quote = _norm_ws(quote)
-        if len(norm_quote) < 6:
+        if not act_id:
+            rejected.append({"act_id": "", "section_path": sec_path, "quote": quote, "reason": "missing_act_id"})
+            continue
+        if len(norm_quote) < _MIN_QUOTE_CHARS:
             rejected.append({"act_id": act_id, "section_path": sec_path, "quote": quote, "reason": "quote_too_short"})
             continue
 
@@ -87,11 +109,13 @@ def verify_quotes_against_hits(
         for hit in kept_hits:
             h_act = str(hit.get("act_id") or "").strip()
             h_sec = str(hit.get("section_path") or "").strip()
-            if act_id and h_act != act_id:
+            if h_act != act_id:
                 continue
-            if sec_path and h_sec and h_sec != sec_path:
+            if sec_path and h_sec != sec_path:
                 continue
-            hay = _norm_ws(f"{hit.get('ctx_line') or ''} {hit.get('body') or ''}")
+            # Match strictly against the evidence body (not unstripped ctx_line seam).
+            body_text = str(hit.get("quarantined_body") if "quarantined_body" in hit else (hit.get("body") or ""))
+            hay = _norm_ws(body_text)
             if norm_quote in hay:
                 matched_hit = hit
                 break
@@ -213,12 +237,24 @@ def adjudicate_response(
 
     # Ensure mandatory temporal/commencement caveats cannot be stripped by the model.
     answer_text = draft_answer.strip()
-    if "not_yet_effective" in final_flags and "not" not in answer_text.lower() and "commence" not in answer_text.lower():
+    low_ans = answer_text.lower()
+    if "not_yet_effective" in final_flags and not any(
+        phrase in low_ans for phrase in ("not yet effective", "not yet in force", "commences", "commence")
+    ):
+        future_provs = [p for p in temporal.dpdp_provisions if not p.in_force]
+        if future_provs:
+            earliest_fut = min(future_provs, key=lambda p: p.effective_date)
+            qual = "on or about " if earliest_fut.approximate else ""
+            date_note = f"{qual}{earliest_fut.effective_date.isoformat()}"
+        else:
+            date_note = "a later notified commencement date"
         answer_text = (
             f"{answer_text}\n\n[Temporal Notice: Cited DPDP provisions are not yet effective as of "
-            f"{temporal.as_of.isoformat()} and commence in tranches ending on or about 2027-05-13.]"
+            f"{temporal.as_of.isoformat()} and commence {date_note}.]"
         )
-    if "corpus_gap" in final_flags and "gap" not in answer_text.lower() and "2016" not in answer_text:
+    if "corpus_gap" in final_flags and not any(
+        phrase in low_ans for phrase in ("corpus gap", "coverage gap", "master direction is absent")
+    ):
         answer_text = (
             f"{answer_text}\n\n[Coverage Caveat: Answering strictly from in-corpus interim circular(s); "
             "the governing 2016 KYC Master Direction is absent from this snapshot.]"

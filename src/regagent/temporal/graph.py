@@ -613,7 +613,9 @@ class TemporalGraph:
         latest = sorted_tr[-1].effective_date
         if as_of < earliest:
             status: StatusLabel = (
-                "not_yet_issued" if inst.act_id == DPDP_RULES_ID else "not_yet_effective"
+                "not_yet_issued"
+                if (inst.act_id == DPDP_RULES_ID or as_of < inst.effective_date)
+                else "not_yet_effective"
             )
             notes = (
                 f"Substantive DPDP provisions commence in tranches ending on or about {latest.isoformat()}",
@@ -864,12 +866,29 @@ class TemporalGraph:
         matched_target: str | None = None
 
         if key:
+            # 1. Exact target match (e.g. "Rule 4", "Section 44(1)", "Section 6(9)", "Section 27(1)(d)").
             for tr in tranches:
                 if key in tr.targets:
                     matched_tranche = tr
                     matched_target = key
                     break
 
+            # 2. Longest-prefix subsection match (e.g. "Section 44(1)(a)" -> "Section 44(1)",
+            #    "Section 6(9)(a)" -> "Section 6(9)").
+            if matched_tranche is None and "(" in key:
+                best_len = -1
+                for tr in tranches:
+                    for tgt in tr.targets:
+                        if (
+                            key.startswith(tgt)
+                            and (len(key) == len(tgt) or key[len(tgt)] == "(")
+                            and len(tgt) > best_len
+                        ):
+                            best_len = len(tgt)
+                            matched_tranche = tr
+                            matched_target = tgt
+
+            # 3. Base-section / range match (e.g. "Section 6(4)" -> "Section 6(1)-(8)").
             if matched_tranche is None:
                 base_match = _SECTION_NUM_PAT.search(key)
                 base_key = base_match.group(1).title() if base_match else key

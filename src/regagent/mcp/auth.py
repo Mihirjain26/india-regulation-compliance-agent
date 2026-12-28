@@ -122,7 +122,7 @@ def parse_static_tokens_json(
         role = str(entry["role"])
         if role not in VALID_ROLES:
             raise ValueError(f"Invalid role {role!r} in static token configuration")
-        raw_scopes = entry.get("scopes") or ("read",)
+        raw_scopes = entry["scopes"] if "scopes" in entry and entry["scopes"] is not None else ("read",)
         scopes = (
             tuple(str(s) for s in raw_scopes)
             if isinstance(raw_scopes, (list, tuple, set))
@@ -152,17 +152,20 @@ class BearerRbacTokenVerifier(TokenVerifier):
         require_configured: bool = False,
     ) -> None:
         super().__init__(base_url=base_url, required_scopes=required_scopes)
-        if jwt_secret and len(jwt_secret.encode("utf-8")) < MIN_JWT_SECRET_BYTES:
-            raise ValueError(f"HS256 JWT secret must be at least {MIN_JWT_SECRET_BYTES} bytes.")
+        if jwt_secret is not None and jwt_secret != "":
+            jwt_secret = jwt_secret.strip()
+            if len(jwt_secret.encode("utf-8")) < MIN_JWT_SECRET_BYTES:
+                raise ValueError(f"HS256 JWT secret must be at least {MIN_JWT_SECRET_BYTES} bytes.")
         self._jwt_secret = jwt_secret or ""
         self._issuer = issuer
         self._audience = audience
         self._clock_skew_seconds = max(0, int(clock_skew_seconds))
         self._static_by_digest: dict[str, StaticTokenIdentity] = {}
         for raw_token, identity in (static_tokens or {}).items():
-            if not raw_token or not raw_token.strip():
+            cleaned_tok = (raw_token or "").strip()
+            if not cleaned_tok:
                 continue
-            digest = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+            digest = hashlib.sha256(cleaned_tok.encode("utf-8")).hexdigest()
             self._static_by_digest[digest] = identity
         if require_configured and not self.has_auth_configured:
             raise ValueError(
@@ -231,10 +234,16 @@ class BearerRbacTokenVerifier(TokenVerifier):
         role = str(claims.get("role") or "")
         if role not in VALID_ROLES:
             return None
-        subject = str(claims.get("sub") or "")
+        raw_sub = claims.get("sub")
+        if not isinstance(raw_sub, str):
+            return None
+        subject = raw_sub.strip()
         if not subject:
             return None
-        raw_scopes = claims.get("scopes") or ["read"]
+        if "scopes" in claims and claims["scopes"] is not None:
+            raw_scopes = claims["scopes"]
+        else:
+            raw_scopes = ["read"]
         scopes = [str(s) for s in raw_scopes] if isinstance(raw_scopes, list) else [str(raw_scopes)]
         exp = int(claims["exp"])
         allowed = list(allowed_roles_for_role(role))

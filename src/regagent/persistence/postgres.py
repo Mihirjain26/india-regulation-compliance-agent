@@ -89,8 +89,9 @@ def _extract_ledger_columns(safe_entry: dict[str, Any]) -> dict[str, Any]:
 class InMemoryLedgerSink:
     """Thread-safe offline test double implementing `LedgerSink` with defensive PII scrubbing."""
 
-    def __init__(self, *, guard: PiiGuard | None = None) -> None:
+    def __init__(self, *, guard: PiiGuard | None = None, max_rows: int = 1000) -> None:
         self._guard = guard
+        self._max_rows = max(1, int(max_rows))
         self._lock = threading.Lock()
         self.rows: list[dict[str, Any]] = []
 
@@ -103,6 +104,8 @@ class InMemoryLedgerSink:
         row.setdefault("created_at", datetime.now(UTC).isoformat())
         with self._lock:
             self.rows.append(row)
+            if len(self.rows) > self._max_rows:
+                del self.rows[: len(self.rows) - self._max_rows]
 
     def query_entries(
         self,

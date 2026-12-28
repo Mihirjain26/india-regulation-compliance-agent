@@ -11,12 +11,13 @@ Security & persistence invariants:
   the FastAPI lifespan initializes `PostgresLedgerSink` and `PostgresSaver` checkpointing
   and closes pools cleanly on shutdown.
 """
+import hashlib
 import logging
 import re
 import threading
 import time
 import uuid
-from collections import defaultdict, deque
+from collections import deque
 from contextlib import ExitStack, asynccontextmanager, nullcontext
 from datetime import date
 from pathlib import Path
@@ -25,6 +26,7 @@ from urllib.parse import urlsplit
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -94,40 +96,68 @@ def _parse_csv_set(raw: str) -> set[str]:
     return {item.strip() for item in (raw or "").split(",") if item.strip()}
 
 
-def _strip_value_hmacs(entry: dict[str, Any]) -> dict[str, Any]:
-    """Omit keyed PII HMAC fingerprints from `/v1/audit` HTTP responses by default."""
-    out: dict[str, Any] = {}
-    for k, v in entry.items():
-        if k in ("value_hmac", "value_hmacs"):
-            continue
-        if isinstance(v, dict):
+def _strip_value_hmacs(entry: Any) -> Any:
+    """Recursively omit keyed PII HMAC fingerprints from `/v1/audit` HTTP responses."""
+    if isinstance(entry, dict):
+        out: dict[str, Any] = {}
+        for k, v in entry.items():
+            if k in ("value_hmac", "value_hmacs"):
+                continue
             out[k] = _strip_value_hmacs(v)
-        else:
-            out[k] = v
-    return out
+        return out
+    if isinstance(entry, list):
+        return [_strip_value_hmacs(v) for v in entry]
+    if isinstance(entry, tuple):
+        return [_strip_value_hmacs(v) for v in entry]
+    return entry
 
 
 class _SlidingWindowRateLimiter:
-    """Thread-safe in-memory per-client sliding-window limiter (single-worker MVP)."""
+    """Thread-safe bounded in-memory sliding-window limiter with idle-key eviction."""
 
-    def __init__(self, max_per_minute: int) -> None:
-        self._limit = max(0, int(max_per_minute))
-        self._buckets: dict[str, deque[float]] = defaultdict(deque)
+    def __init__(
+        self,
+        max_per_window: int,
+        *,
+        window_seconds: float = 60.0,
+        max_keys: int = 2048,
+    ) -> None:
+        self._limit = max(0, int(max_per_window))
+        self._window = max(1.0, float(window_seconds))
+        self._max_keys = max(1, int(max_keys))
+        self._buckets: dict[str, deque[float]] = {}
         self._lock = threading.Lock()
 
     def allow(self, key: str) -> bool:
         if self._limit <= 0:
             return True
         now = time.monotonic()
-        cutoff = now - 60.0
+        cutoff = now - self._window
         with self._lock:
-            dq = self._buckets[key]
+            dq = self._buckets.get(key)
+            if dq is None:
+                if len(self._buckets) >= self._max_keys:
+                    stale = [k for k, q in self._buckets.items() if not q or q[-1] <= cutoff]
+                    for k in stale:
+                        del self._buckets[k]
+                    while len(self._buckets) >= self._max_keys:
+                        self._buckets.pop(next(iter(self._buckets)))
+                dq = deque()
+                self._buckets[key] = dq
             while dq and dq[0] <= cutoff:
                 dq.popleft()
             if len(dq) >= self._limit:
                 return False
             dq.append(now)
             return True
+
+
+class _BodyTooLargeError(Exception):
+    """Raised when a streaming/chunked request body exceeds `_MAX_REQUEST_BODY_BYTES`."""
+
+
+def _is_valid_audit_param(val: str | None) -> bool:
+    return val is None or ("\x00" not in val and len(val) <= 128)
 
 
 class QueryRequest(BaseModel):
@@ -246,9 +276,11 @@ class AuditQueryResponse(BaseModel):
 def _is_allowed_origin(origin: str, *, allow_loopback: bool, explicit_origins: set[str]) -> bool:
     cleaned = origin.strip().rstrip("/")
     parsed = urlsplit(cleaned)
-    if parsed.scheme not in ("http", "https"):
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
         return False
-    if cleaned in explicit_origins:
+    norm_cleaned = f"{parsed.scheme.lower()}://{parsed.netloc.lower()}{parsed.path}".rstrip("/")
+    norm_explicit = {o.strip().rstrip("/").lower() for o in explicit_origins}
+    if norm_cleaned in norm_explicit:
         return True
     host = (parsed.hostname or "").lower()
     return allow_loopback and host in _LOOPBACK_HOSTS
@@ -478,14 +510,37 @@ def create_api_app(
     explicit_origins = {o.rstrip("/") for o in _parse_csv_set(cfg.allowed_origins)}
     allow_loopback_origins = cfg.api_host.strip().lower() in _LOOPBACK_HOSTS
     limiter = _SlidingWindowRateLimiter(cfg.rate_limit_rpm)
+    # Proxy-safe global cap prevents rotating proxy IPs from bypassing per-IP limits (AUD-02).
+    global_v1_limiter = _SlidingWindowRateLimiter(
+        max(0, int(cfg.rate_limit_rpm) * 3) if int(cfg.rate_limit_rpm) > 0 else 0,
+        max_keys=1,
+    )
     demo_limiter = _SlidingWindowRateLimiter(10)
+    demo_daily_limiter = _SlidingWindowRateLimiter(
+        int(cfg.demo_daily_token_limit),
+        window_seconds=86_400.0,
+        max_keys=1,
+    )
+    ready_cache_lock = threading.Lock()
+    ready_cache: dict[str, Any] = {"ts": 0.0, "status": 200, "body": {}}
     diag_logger = logging.getLogger("uvicorn.error")
     diag_logger.info(
         "API host policy: allowed_hosts=%s allowed_origins=%s",
         allowed_hosts,
         sorted(explicit_origins),
     )
-    probe_logged: set[tuple[str, str, int]] = set()
+    probe_logged: deque[tuple[str, str, int]] = deque(maxlen=200)
+    probe_logged_set: set[tuple[str, str, int]] = set()
+
+    def _record_probe(key: tuple[str, str, int]) -> bool:
+        if key in probe_logged_set:
+            return False
+        if len(probe_logged) == probe_logged.maxlen:
+            old = probe_logged.popleft()
+            probe_logged_set.discard(old)
+        probe_logged.append(key)
+        probe_logged_set.add(key)
+        return True
 
     @app.middleware("http")
     async def security_and_origin_middleware(request: Request, call_next: Any):
@@ -507,30 +562,74 @@ def create_api_app(
         content_len = request.headers.get("content-length")
         if content_len:
             try:
-                if int(content_len) > _MAX_REQUEST_BODY_BYTES:
-                    return JSONResponse(
-                        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-                        content={"detail": "Request payload exceeds maximum allowed size."},
-                    )
+                parsed_len = int(content_len)
             except ValueError:
                 return JSONResponse(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     content={"detail": "Invalid Content-Length header."},
                 )
+            if parsed_len < 0:
+                return JSONResponse(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    content={"detail": "Invalid Content-Length header."},
+                )
+            if parsed_len > _MAX_REQUEST_BODY_BYTES:
+                return JSONResponse(
+                    status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                    content={"detail": "Request payload exceeds maximum allowed size."},
+                )
 
         if request.url.path.startswith("/v1/"):
             client_key = request.client.host if request.client else "unknown"
-            if not limiter.allow(client_key):
+            auth_hdr = request.headers.get("authorization") or ""
+            bucket_key = f"ip:{client_key}"
+            if auth_hdr.lower().startswith("bearer "):
+                tok_hash = hashlib.sha256(auth_hdr[7:].strip().encode("utf-8")).hexdigest()[:16]
+                bucket_key = f"tok:{tok_hash}"
+            if not limiter.allow(bucket_key) or not global_v1_limiter.allow("global"):
                 return JSONResponse(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                     content={"detail": "Rate limit exceeded; retry shortly."},
                 )
 
+        # Enforce 64 KB cap on streaming / chunked bodies with no Content-Length (AUD-06).
+        if request.method in ("POST", "PUT", "PATCH"):
+            orig_receive = request._receive
+            bytes_seen = 0
+            raw_chunks: list[bytes] = []
+            try:
+                while True:
+                    message = await orig_receive()
+                    if message["type"] == "http.disconnect":
+                        break
+                    chunk = message.get("body", b"")
+                    bytes_seen += len(chunk)
+                    if bytes_seen > _MAX_REQUEST_BODY_BYTES:
+                        raise _BodyTooLargeError
+                    raw_chunks.append(chunk)
+                    if not message.get("more_body", False):
+                        break
+            except _BodyTooLargeError:
+                return JSONResponse(
+                    status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                    content={"detail": "Request payload exceeds maximum allowed size."},
+                )
+            buffered_body = b"".join(raw_chunks)
+            replayed = False
+
+            async def _replay_receive() -> dict[str, Any]:
+                nonlocal replayed
+                if not replayed:
+                    replayed = True
+                    return {"type": "http.request", "body": buffered_body, "more_body": False}
+                return {"type": "http.disconnect"}
+
+            request._receive = _replay_receive
+
         response = await call_next(request)
         if response.status_code >= 400:
             key = (request.method, request.url.path, response.status_code)
-            if key not in probe_logged or request.url.path in ("/", "/healthz"):
-                probe_logged.add(key)
+            if _record_probe(key) or request.url.path in ("/", "/healthz"):
                 diag_logger.warning(
                     "HTTP %d on %s %s host=%r",
                     response.status_code,
@@ -540,8 +639,7 @@ def create_api_app(
                 )
         elif request.url.path in ("/", "/healthz"):
             key = (request.method, request.url.path, response.status_code)
-            if key not in probe_logged:
-                probe_logged.add(key)
+            if _record_probe(key):
                 diag_logger.info(
                     "Probe OK %d on %s %s host=%r",
                     response.status_code,
@@ -552,8 +650,13 @@ def create_api_app(
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+        response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         if request.url.path.startswith("/v1/"):
             response.headers["Cache-Control"] = "no-store"
+            response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
         elif request.url.path == "/":
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; script-src 'self' 'unsafe-inline'; "
@@ -561,6 +664,21 @@ def create_api_app(
                 "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
             )
         return response
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation_error(_request: Request, exc: RequestValidationError):
+        sanitized_errors = [
+            {
+                "type": err.get("type"),
+                "loc": err.get("loc"),
+                "msg": err.get("msg"),
+            }
+            for err in exc.errors()
+        ]
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={"detail": sanitized_errors},
+        )
 
     @app.exception_handler(Exception)
     async def handle_unhandled_exception(request: Request, exc: Exception):
@@ -596,6 +714,11 @@ def create_api_app(
     @app.get("/ready", include_in_schema=False)
     @app.get("/readyz", include_in_schema=False)
     def readiness(request: Request) -> JSONResponse:
+        now = time.monotonic()
+        with ready_cache_lock:
+            if ready_cache["body"] and (now - ready_cache["ts"]) < 5.0:
+                return JSONResponse(status_code=ready_cache["status"], content=ready_cache["body"])
+
         checks: dict[str, str] = {}
         ok = True
         active_backend = request.app.state.backend
@@ -620,10 +743,13 @@ def create_api_app(
         else:
             checks["postgres"] = "in_memory"
 
-        return JSONResponse(
-            status_code=status.HTTP_200_OK if ok else status.HTTP_503_SERVICE_UNAVAILABLE,
-            content={"status": "ready" if ok else "degraded", "checks": checks},
-        )
+        code = status.HTTP_200_OK if ok else status.HTTP_503_SERVICE_UNAVAILABLE
+        body = {"status": "ready" if ok else "degraded", "checks": checks}
+        with ready_cache_lock:
+            ready_cache["ts"] = time.monotonic()
+            ready_cache["status"] = code
+            ready_cache["body"] = body
+        return JSONResponse(status_code=code, content=body)
 
     @app.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:
@@ -646,7 +772,7 @@ def create_api_app(
                 detail="Demo token endpoint is disabled.",
             )
         client_key = request.client.host if request.client else "unknown"
-        if not demo_limiter.allow(client_key):
+        if not demo_limiter.allow(client_key) or not demo_daily_limiter.allow("daily"):
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="Demo token rate limit exceeded; retry shortly.",
@@ -726,7 +852,8 @@ def create_api_app(
         compiled = request.app.state.graph
         try:
             # Scrub HITL clarification before Command(resume=...) writes to PostgresSaver checkpoints.
-            safe_clarification = active_guard.redact(payload.clarification).redacted_text
+            res_redact = active_guard.redact(payload.clarification)
+            safe_clarification = res_redact.redacted_text
         except Exception:  # noqa: BLE001 - fail closed if guard throws
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -761,11 +888,27 @@ def create_api_app(
                 detail="Safety guard failed closed; downstream execution blocked.",
             ) from None
 
-        return _format_graph_response(
+        resp = _format_graph_response(
             result,
             thread_id=payload.thread_id.strip(),
             caller_ctx=caller_ctx,
         )
+        if res_redact.has_pii:
+            merged = dict(resp.pii_audit or {})
+            counts = dict(merged.get("counts_by_entity") or {})
+            for ent, cnt in res_redact.counts_by_entity.items():
+                counts[ent] = int(counts.get(ent, 0)) + int(cnt)
+            merged["has_pii"] = True
+            merged["total_detections"] = int(merged.get("total_detections", 0)) + len(
+                res_redact.detections
+            )
+            merged["counts_by_entity"] = counts
+            merged["entity_types"] = sorted(counts.keys())
+            merged["had_obfuscation"] = bool(merged.get("had_obfuscation")) or bool(
+                res_redact.had_obfuscation
+            )
+            resp.pii_audit = merged
+        return resp
 
     @app.get("/v1/audit", response_model=AuditQueryResponse)
     def audit_endpoint(
@@ -779,6 +922,11 @@ def create_api_app(
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Audit ledger access requires compliance_officer role and 'audit' scope.",
+            )
+        if not _is_valid_audit_param(thread_id) or not _is_valid_audit_param(caller_subject):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Invalid audit filter parameter.",
             )
         active_ledger = request.app.state.ledger
         raw_entries = active_ledger.query_entries(
