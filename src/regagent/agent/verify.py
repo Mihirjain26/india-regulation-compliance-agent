@@ -17,14 +17,16 @@ _OUT_OF_SCOPE_DOMAIN_PAT = re.compile(
     r"digital\s+lending\s+directions?|lending\s+service\s+provider|first\s+loss\s+default\s+guarantee|fldg"
     r"|outsourcing\s+of\s+information\s+technology|it\s+outsourcing"
     r"|liberalised\s+remittance|lrs\s+limit"
-    r"|upi\s+transaction\s+limit|rtgs\s+settlement\s+window|neft\s+batch"
+    r"|rtgs\s+settlement\s+window|neft\s+batch"
     r"|basel\s+iii|capital\s+adequacy\s+ratio|crar|slr|crr\b"
-    r"|virtual\s+digital\s+asset|cryptocurrenc(?:y|ies)|crypto\b"
     r"|irdai\b|cgst\b|gst\s+rules"
     r")\b",
     re.IGNORECASE,
 )
-_CROSS_STATUTE_REG_PAT = re.compile(r"\b(?:fema|sebi|companies\s+act)\b", re.IGNORECASE)
+_CROSS_STATUTE_REG_PAT = re.compile(
+    r"\b(?:fema|sebi|companies\s+act|upi\s+transaction\s+limit|virtual\s+digital\s+asset|cryptocurrenc(?:y|ies)|crypto)\b",
+    re.IGNORECASE,
+)
 _IN_SCOPE_KYC_ANCHOR_PAT = re.compile(
     r"\b(?:kyc|v-?cip|ckycr|ckyc|pmla|aml|ovd|periodic\s+updation|authori[sz]ed\s+persons?|ffmc|cdd|edd|dpdp)\b",
     re.IGNORECASE,
@@ -48,10 +50,14 @@ _TYPO_TRANS = str.maketrans(
     }
 )
 _MIN_QUOTE_CHARS = 15
+_MD_ITALIC_PHRASE_PAT = re.compile(
+    r"(?<![A-Za-z0-9_])_([A-Za-z0-9](?:[A-Za-z0-9 ,.;:()'/-]{0,80}?[A-Za-z0-9])?)_(?![A-Za-z0-9_])"
+)
 
 
 def _norm_ws(text: str) -> str:
-    return " ".join(text.translate(_TYPO_TRANS).lower().split())
+    cleaned = _MD_ITALIC_PHRASE_PAT.sub(r"\1", text.translate(_TYPO_TRANS))
+    return " ".join(cleaned.lower().split())
 
 
 @dataclass(frozen=True)
@@ -114,6 +120,9 @@ def verify_quotes_against_hits(
         if not act_id:
             rejected.append({"act_id": "", "section_path": sec_path, "quote": quote, "reason": "missing_act_id"})
             continue
+        if not sec_path:
+            rejected.append({"act_id": act_id, "section_path": "", "quote": quote, "reason": "missing_section_path"})
+            continue
         if len(norm_quote) < _MIN_QUOTE_CHARS:
             rejected.append({"act_id": act_id, "section_path": sec_path, "quote": quote, "reason": "quote_too_short"})
             continue
@@ -122,9 +131,7 @@ def verify_quotes_against_hits(
         for hit in kept_hits:
             h_act = str(hit.get("act_id") or "").strip()
             h_sec = str(hit.get("section_path") or "").strip()
-            if h_act != act_id:
-                continue
-            if sec_path and h_sec != sec_path:
+            if h_act != act_id or h_sec != sec_path:
                 continue
             # Match strictly against the evidence body (not unstripped ctx_line seam).
             body_text = str(hit.get("quarantined_body") if "quarantined_body" in hit else (hit.get("body") or ""))
@@ -182,11 +189,13 @@ def adjudicate_response(
     """Enforce deterministic verdict, quote grounding, out-of-scope refusal, and flag retention."""
     final_flags = _union_flags(temporal, extra_flags)
 
-    # 1. Hard deterministic temporal refusal (e.g., 2016-2025 gap without valid interim circular).
+    # 1. Hard deterministic temporal refusal (e.g., 2016-2025 gap or unmapped 2025 entity direction).
     if temporal.recommended_verdict == "refuse":
+        err_conflict = next((c for c in temporal.conflicts if c.severity == "error"), None)
+        chosen_conflict = err_conflict or (temporal.conflicts[0] if temporal.conflicts else None)
         msg = (
-            temporal.conflicts[0].message
-            if temporal.conflicts
+            chosen_conflict.message
+            if chosen_conflict is not None
             else "Requested point-in-time regulatory rules fall outside verified corpus coverage."
         )
         return VerificationOutcome(
@@ -266,12 +275,27 @@ def adjudicate_response(
             f"{temporal.as_of.isoformat()} and commence {date_note}.]"
         )
     if "corpus_gap" in final_flags and not any(
-        phrase in low_ans for phrase in ("corpus gap", "coverage gap", "master direction is absent")
+        phrase in low_ans
+        for phrase in ("corpus gap", "coverage gap", "master direction is absent", "not mapped in this corpus")
     ):
-        answer_text = (
-            f"{answer_text}\n\n[Coverage Caveat: Answering strictly from in-corpus interim circular(s); "
-            "the governing 2016 KYC Master Direction is absent from this snapshot.]"
+        gap_conflict = next(
+            (
+                c
+                for c in temporal.conflicts
+                if c.code
+                in ("missing_authorised_persons_2025", "partial_gap_interim_coverage", "missing_2016_2025_md")
+            ),
+            None,
         )
+        caveat_text = (
+            gap_conflict.message
+            if gap_conflict is not None
+            else (
+                "Answering strictly from in-corpus interim circular(s); "
+                "the governing 2016 KYC Master Direction is absent from this snapshot."
+            )
+        )
+        answer_text = f"{answer_text}\n\n[Coverage Caveat: {caveat_text}]"
 
     return VerificationOutcome(
         verdict="answer",

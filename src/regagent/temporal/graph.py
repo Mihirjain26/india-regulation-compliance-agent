@@ -75,14 +75,14 @@ def parse_as_of(
     *,
     default: date | None = None,
 ) -> date:
-    """Parse an ISO date or `date` instance, defaulting to `default` or today's date."""
+    """Parse an ISO date or `date` instance, defaulting to `default` or today's IST date."""
     if value is None:
-        return default if default is not None else date.today()
+        return default if default is not None else today_ist()
     if isinstance(value, date):
         return value
     text = str(value).strip()
     if not text:
-        return default if default is not None else date.today()
+        return default if default is not None else today_ist()
     return date.fromisoformat(text[:10])
 
 

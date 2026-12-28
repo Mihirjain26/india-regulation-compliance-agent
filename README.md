@@ -3,7 +3,7 @@
 [![CI](https://github.com/Mihirjain26/india-regulation-compliance-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Mihirjain26/india-regulation-compliance-agent/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Render%20%2B%20Neon%20pgvector-2ea44f)](https://india-regulation-compliance-agent.onrender.com)
 
-> **Live Demo:** **[india-regulation-compliance-agent.onrender.com](https://india-regulation-compliance-agent.onrender.com)** ([Swagger `/docs`](https://india-regulation-compliance-agent.onrender.com/docs)) — click **`Try Demo (Analyst JWT)`** to get a 15-minute read-only token and test live Hybrid RRF, temporal warnings, HITL clarification, and injection refusal. *(Hosted on Render Free + Neon Free: expect a ~60–90 s cold start after 15 min idle. Verified live `2026-12-28`: `200` on `/ready`, `1/0` verified/rejected quotes on lookup, `['stale_source', 'superseded']` on 2014 MC, `refuse` on injection, and HITL pause/resume.)*
+> **Live Demo:** **[india-regulation-compliance-agent.onrender.com](https://india-regulation-compliance-agent.onrender.com)** ([Swagger `/docs`](https://india-regulation-compliance-agent.onrender.com/docs)) — click **`Start Demo Mode (Analyst)`** (on `v1.1`; currently `v1.0.0-live` shows `Try Demo (Analyst JWT)` until promoted) to get a 15-minute read-only token and test live Hybrid RRF, temporal warnings, HITL clarification, and injection refusal. *(Hosted on Render Free + Neon Free: expect a ~60–90 s cold start after 15 min idle. Verified live `2026-12-28`: `200` on `/ready`, `1/0` verified/rejected quotes on lookup, `['stale_source', 'superseded']` on 2014 MC, `refuse` on injection, and HITL pause/resume.)*
 
 **Answers:** *"Which RBI KYC instruction applies to my entity type, and which edition was in force on date D?"*  
 **Stack:** Python 3.12 · LangGraph · FastMCP · FastAPI · Qdrant · PostgreSQL 17 · Presidio · Gemini · `uv`  
@@ -42,7 +42,7 @@ flowchart TD
 - **Evaluation discipline:** Frozen 76-query golden set (54 dev / 22 held-out, SHA-256 recorded), `pre-heldout` git tag (`f3e4762`), pre-registered blind run 1 (plus 2 LLM-variance runs), Wilson CIs, and a 23-item failure log ([docs/failure_modes.md](docs/failure_modes.md)).
 - **Deterministic temporal truth outside the LLM:** Upstream `vaquill/open-india-law` tags all 2,640 RBI instruments `in_force` — including all 21 withdrawn pre-2016 Master Circulars. Hand-audited `knowledge/series.yaml` (48 edges) + `commencement.yaml` (`on or about 2027-05-13`) keeps legal flags deterministic even when `temperature=0.0` flips LLM verdicts.
 - **Error analysis & negative results:** Fixing one spurious `superseded` flag on in-force 2025 `Repeal and Saving` sections resolved 11 of 22 dev mismatches; `not_yet_effective` false positives (FP = 2) and the dropped FlashRank MiniLM reranker (`FM-20`) are logged directly.
-- **Safety and reliability measures:** FastMCP HTTP RBAC (verified with 7 hand-written mutations of the auth and filter code), pre-checkpoint PII scrubbing (verified zero raw PII in Postgres SQL tables/blobs), fail-closed sink/log redaction, XML-escaped prompt-injection quarantine, `TrustedHostMiddleware`/Origin/rate/body limits (64 KB streaming cap, PII-scrubbed `422`), LLM circuit breaker, per-`thread_id` concurrency lock, and **`319` unit tests (incl. 40-query deterministic eval gate) + `pip-audit` in GitHub Actions CI**.
+- **Safety and reliability measures:** FastMCP HTTP RBAC (verified with 7 hand-written mutations of the auth and filter code), pre-checkpoint PII scrubbing (verified zero raw PII in Postgres SQL tables/blobs), fail-closed sink/log redaction, XML-escaped prompt-injection quarantine, `TrustedHostMiddleware`/Origin/rate/body limits (pure ASGI 64 KB cap, PII-scrubbed `422`), post-auth rate limiting, LLM circuit breaker, per-`thread_id` concurrency lock, and **`364` unit tests (incl. 40-case parametrized deterministic eval gate) + `pip-audit` in GitHub Actions CI (`main` & `v1.1`)**.
 
 ---
 
@@ -92,11 +92,11 @@ docker run -d --name regagent-api --network india-regulation-compliance-agent_de
 - **Checks (CI runs unit tests only; Docker tests run locally):**
   ```bash
   uv run ruff check src eval tests scripts/build_golden_refs.py
-  uv run pytest tests/unit -q   # 319 unit tests + 40-query V1.1 deterministic eval gate (runs in CI)
+  uv run pytest tests/unit -q   # 364 unit tests + 40-case V1.1 deterministic eval gate (runs in CI)
   uv run pytest -q              # adds live Docker Qdrant/Postgres & Neon pgvector tests (local)
   ```
 
-> **Zero-cost cloud deployment:** Set `REGAGENT_RETRIEVAL_BACKEND=pgvector` to run on **Neon Free (`pgvector 0.8.7` `halfvec(3072)` + portable pure-SQL Okapi BM25, `79 MB` DB) + Render Free (`512 MiB`, `205.1 MiB` peak)** — see [DEPLOY.md](DEPLOY.md) and `ADR-26` (exact `92.22%` / `97.78%` dense parity; `90.00%` / `94.44%` hybrid R@5). Local Docker Compose continues to default to Qdrant. Raw `vaquill/open-india-law` corpus files are **not** committed to Git; `v2026.08` carries CC BY 4.0 attribution.
+> **Zero-cost cloud deployment:** Set `REGAGENT_RETRIEVAL_BACKEND=pgvector` to run on **Neon Free (PostgreSQL `18.7`, `pgvector 0.8.7` `halfvec(3072)` + portable pure-SQL Okapi BM25, `84 MB` DB) + Render Free (`512 MiB`, `205.1 MiB` peak)** — see [DEPLOY.md](DEPLOY.md) and `ADR-26` (exact `92.22%` / `97.78%` dense parity; `90.00%` / `94.44%` hybrid R@5). Local Docker Compose continues to default to Qdrant + PostgreSQL 17. Raw `vaquill/open-india-law` corpus files are **not** committed to Git; `v2026.08` carries CC BY 4.0 attribution.
 
 ---
 
@@ -129,5 +129,5 @@ src/regagent/
   agent/         # LangGraph router, injection quarantine, multi-hop/repeal tools, HITL & quote verifier
   api/           # FastAPI endpoints (/, /healthz, /readyz, /ready, /health, /v1/*) + static/index.html
 eval/            # Locked golden set, 16-variant ablation, E2E agent evaluator & blind judge calibration
-tests/           # 305 unit tests (CI) + 7 live Docker Qdrant/Postgres tests (local)
+tests/           # 364 unit tests (CI) + 8 live Docker Qdrant/Postgres & Neon pgvector tests (local)
 ```

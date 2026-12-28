@@ -72,6 +72,7 @@ class Settings(BaseSettings):
     api_port: int = 8000
     allowed_hosts: str = "127.0.0.1,localhost,::1"
     allowed_origins: str = ""
+    trusted_proxy_cidrs: str = ""
     require_live_llm: bool = False
     expose_docs: bool = True
     rate_limit_rpm: int = 60

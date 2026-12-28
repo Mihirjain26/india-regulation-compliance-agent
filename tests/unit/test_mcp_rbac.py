@@ -121,7 +121,7 @@ async def test_bearer_verifier_fail_closed_cases() -> None:
     assert await verifier.verify_token("unknown-token") is None
 
     # Expired JWT rejected (with strict clock_skew_seconds=0).
-    expired = issue_rbac_jwt(subject="u1", role="compliance_officer", secret=TEST_SECRET, expires_in_seconds=-10)
+    expired = issue_rbac_jwt(subject="u1", role="compliance_officer", secret=TEST_SECRET, expires_in_seconds=-10, allow_expired=True)
     assert await verifier.verify_token(expired) is None
 
     # Wrong signature rejected.
@@ -169,7 +169,7 @@ async def test_bearer_verifier_fail_closed_cases() -> None:
         BearerRbacTokenVerifier(jwt_secret="too-short")
 
     # Clock skew leeway tolerance test.
-    nearly_expired = issue_rbac_jwt(subject="u1", role="analyst", secret=TEST_SECRET, expires_in_seconds=-20)
+    nearly_expired = issue_rbac_jwt(subject="u1", role="analyst", secret=TEST_SECRET, expires_in_seconds=-20, allow_expired=True)
     skew_verifier = BearerRbacTokenVerifier(jwt_secret=TEST_SECRET, clock_skew_seconds=30)
     assert await verifier.verify_token(nearly_expired) is None
     assert await skew_verifier.verify_token(nearly_expired) is not None

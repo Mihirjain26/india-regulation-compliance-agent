@@ -16,6 +16,7 @@ from regagent.ingest.embed import format_chunk_text, load_vector_cache, text_sha
 from regagent.ingest.memos import load_synthetic_memos
 from regagent.retrieval.pgvector_store import (
     format_halfvec,
+    migrate_pgvector_tsv,
     refresh_bm25_stats,
     setup_pgvector_schema,
 )
@@ -210,6 +211,18 @@ def refresh_bm25_only(*, dsn: str | None = None, settings: Settings | None = Non
         return refresh_bm25_stats(conn)
 
 
+def migrate_tsv_only(*, dsn: str | None = None, settings: Settings | None = None) -> dict[str, Any]:
+    """Upgrade legacy `tsv` generated columns to include `title` and `section_path` without re-uploading vectors."""
+    load_dotenv()
+    cfg = settings or Settings()
+    active_dsn = (dsn or os.environ.get("NEON_DIRECT_DSN") or cfg.postgres_dsn or "").strip()
+    if not active_dsn:
+        raise ValueError("Provide NEON_DIRECT_DSN or REGAGENT_POSTGRES_DSN before migrating TSV.")
+    with psycopg.connect(active_dsn, autocommit=True) as conn:
+        setup_pgvector_schema(conn)
+        return migrate_pgvector_tsv(conn)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
     parser = argparse.ArgumentParser(description="Seed Neon Postgres pgvector from cached parquet files.")
@@ -219,8 +232,18 @@ def main() -> None:
         action="store_true",
         help="Apply schema DDL and rebuild BM25 stats without re-uploading embeddings.",
     )
+    parser.add_argument(
+        "--migrate-tsv",
+        action="store_true",
+        help="Upgrade legacy tsv columns to include title/section_path and rebuild BM25 stats (zero embeddings touched).",
+    )
     args = parser.parse_args()
-    out = refresh_bm25_only() if args.refresh_bm25_only else seed_pgvector(batch_size=args.batch_size)
+    if args.migrate_tsv:
+        out = migrate_tsv_only()
+    elif args.refresh_bm25_only:
+        out = refresh_bm25_only()
+    else:
+        out = seed_pgvector(batch_size=args.batch_size)
     print(json.dumps(out, indent=2))
 
 

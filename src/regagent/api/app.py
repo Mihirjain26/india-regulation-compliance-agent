@@ -11,7 +11,7 @@ Security & persistence invariants:
   the FastAPI lifespan initializes `PostgresLedgerSink` and `PostgresSaver` checkpointing
   and closes pools cleanly on shutdown.
 """
-import hashlib
+import ipaddress
 import logging
 import re
 import threading
@@ -154,8 +154,184 @@ class _SlidingWindowRateLimiter:
             return True
 
 
+def _parse_trusted_proxy_nets(raw_csv: str) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+    nets: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
+    for item in _parse_csv_set(raw_csv):
+        try:
+            nets.append(ipaddress.ip_network(item, strict=False))
+        except ValueError:
+            continue
+    return tuple(nets)
+
+
+def _client_ip_for_request(
+    request: Request,
+    trusted_nets: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...],
+) -> str:
+    """Resolve caller IP safely using `X-Forwarded-For` ONLY when immediate peer is in `trusted_nets`."""
+    direct = request.client.host if request.client else "unknown"
+    if not trusted_nets or direct == "unknown":
+        return direct
+    try:
+        direct_ip = ipaddress.ip_address(direct)
+    except ValueError:
+        return direct
+    if not any(direct_ip in net for net in trusted_nets):
+        return direct
+    xff = request.headers.get("x-forwarded-for") or ""
+    candidates = [p.strip() for p in xff.split(",") if p.strip()]
+    for hop in reversed(candidates):
+        try:
+            hop_ip = ipaddress.ip_address(hop)
+        except ValueError:
+            continue
+        if not any(hop_ip in net for net in trusted_nets):
+            return str(hop_ip)
+    return candidates[0] if candidates else direct
+
+
+def _is_https_request(
+    request: Request,
+    trusted_nets: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...],
+) -> bool:
+    if request.url.scheme == "https":
+        return True
+    if not trusted_nets or not request.client:
+        return False
+    try:
+        direct_ip = ipaddress.ip_address(request.client.host)
+    except ValueError:
+        return False
+    if not any(direct_ip in net for net in trusted_nets):
+        return False
+    return (request.headers.get("x-forwarded-proto") or "").split(",", 1)[0].strip().lower() == "https"
+
+
+class _BodyLimitMiddleware:
+    """Pure ASGI middleware enforcing strict Content-Length and 64 KB streaming body cap (BUG-19, BUG-43)."""
+
+    def __init__(
+        self,
+        app: Any,
+        max_bytes: int = _MAX_REQUEST_BODY_BYTES,
+        trusted_proxy_nets: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...] = (),
+    ) -> None:
+        self._app = app
+        self._max_bytes = max_bytes
+        self._trusted_proxy_nets = trusted_proxy_nets
+
+    def _error_response(
+        self,
+        scope: dict[str, Any],
+        headers: dict[str, str],
+        *,
+        status_code: int,
+        detail: str,
+        close_conn: bool = False,
+    ) -> JSONResponse:
+        resp_headers: dict[str, str] = {
+            "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "DENY",
+            "Referrer-Policy": "no-referrer",
+            "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+            "Cross-Origin-Opener-Policy": "same-origin",
+            "Cross-Origin-Resource-Policy": "same-origin",
+            "Cache-Control": "no-store",
+        }
+        is_https = scope.get("scheme") == "https"
+        if not is_https and self._trusted_proxy_nets and scope.get("client"):
+            try:
+                peer_ip = ipaddress.ip_address(scope["client"][0])
+                if any(peer_ip in net for net in self._trusted_proxy_nets):
+                    is_https = headers.get("x-forwarded-proto", "").split(",", 1)[0].strip().lower() == "https"
+            except ValueError:
+                pass
+        if is_https:
+            resp_headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        if close_conn:
+            resp_headers["Connection"] = "close"
+        return JSONResponse(status_code=status_code, content={"detail": detail}, headers=resp_headers)
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            await self._app(scope, receive, send)
+            return
+        headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers") or ()}
+        has_te = "transfer-encoding" in headers
+        raw_cl = headers.get("content-length")
+        if has_te and raw_cl is not None:
+            resp = self._error_response(
+                scope,
+                headers,
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Conflicting Transfer-Encoding and Content-Length headers.",
+                close_conn=True,
+            )
+            await resp(scope, receive, send)
+            return
+        if raw_cl is not None:
+            stripped = raw_cl.strip()
+            if not stripped.isdigit():
+                resp = self._error_response(
+                    scope,
+                    headers,
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Invalid Content-Length header.",
+                    close_conn=True,
+                )
+                await resp(scope, receive, send)
+                return
+            if int(stripped) > self._max_bytes:
+                resp = self._error_response(
+                    scope,
+                    headers,
+                    status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                    detail="Request payload exceeds maximum allowed size.",
+                    close_conn=True,
+                )
+                await resp(scope, receive, send)
+                return
+
+        if scope.get("method") not in ("POST", "PUT", "PATCH"):
+            await self._app(scope, receive, send)
+            return
+
+        seen = 0
+        chunks: list[bytes] = []
+        while True:
+            msg = await receive()
+            if msg["type"] == "http.disconnect":
+                break
+            chunk = msg.get("body", b"")
+            seen += len(chunk)
+            if seen > self._max_bytes:
+                resp = self._error_response(
+                    scope,
+                    headers,
+                    status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                    detail="Request payload exceeds maximum allowed size.",
+                    close_conn=True,
+                )
+                await resp(scope, receive, send)
+                return
+            chunks.append(chunk)
+            if not msg.get("more_body", False):
+                break
+        buffered = b"".join(chunks)
+        replayed = False
+
+        async def _replay() -> dict[str, Any]:
+            nonlocal replayed
+            if not replayed:
+                replayed = True
+                return {"type": "http.request", "body": buffered, "more_body": False}
+            return {"type": "http.disconnect"}
+
+        await self._app(scope, _replay, send)
+
+
 class _BodyTooLargeError(Exception):
-    """Raised when a streaming/chunked request body exceeds `_MAX_REQUEST_BODY_BYTES`."""
+    """Deprecated marker retained for backwards compatibility."""
 
 
 def _is_valid_audit_param(val: str | None) -> bool:
@@ -175,9 +351,18 @@ class QueryRequest(BaseModel):
     k: int = Field(default=10, ge=1, le=25)
     clarify_bare_bank: bool = True
 
+    @field_validator("k", mode="before")
+    @classmethod
+    def _reject_bool_k(cls, value: Any) -> Any:
+        if isinstance(value, bool):
+            raise ValueError("k must be an integer, not a boolean.")  # noqa: TRY004 - Pydantic requires ValueError
+        return value
+
     @field_validator("query")
     @classmethod
     def _non_blank_query(cls, value: str) -> str:
+        if "\x00" in value:
+            raise ValueError("query must not contain NUL bytes.")
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("query must not be blank.")
@@ -228,6 +413,8 @@ class ResumeRequest(BaseModel):
     @field_validator("clarification")
     @classmethod
     def _non_blank_clarification(cls, value: str) -> str:
+        if "\x00" in value:
+            raise ValueError("clarification must not contain NUL bytes.")
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("clarification must not be blank.")
@@ -243,6 +430,7 @@ class HealthResponse(BaseModel):
     postgres_configured: bool
     auth_configured: bool
     retrieval_backend: str = "qdrant"
+    expose_docs: bool = True
     demo_token_enabled: bool = False
 
 
@@ -318,12 +506,31 @@ async def require_caller(
         raw_token = _extract_bearer_token(f"{credentials.scheme} {credentials.credentials}")
     verified = await verifier.verify_token(raw_token)
     if verified is None:
+        unauth_limiter = getattr(request.app.state, "unauth_limiter", None)
+        if unauth_limiter is not None:
+            trusted_nets = getattr(request.app.state, "trusted_proxy_nets", ())
+            client_key = _client_ip_for_request(request, trusted_nets)
+            if not unauth_limiter.allow(f"ip:{client_key}"):
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail="Too many failed authentication attempts; retry shortly.",
+                )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired bearer token.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return resolve_caller_rbac(verified)
+    caller_ctx = resolve_caller_rbac(verified)
+    user_limiter = getattr(request.app.state, "user_limiter", None)
+    global_limiter = getattr(request.app.state, "global_v1_limiter", None)
+    if (user_limiter is not None and not user_limiter.allow(f"sub:{caller_ctx.subject}")) or (
+        global_limiter is not None and not global_limiter.allow("global")
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Rate limit exceeded; retry shortly.",
+        )
+    return caller_ctx
 
 
 CallerDep = Annotated[CallerRbacContext, Depends(require_caller)]
@@ -509,7 +716,7 @@ def create_api_app(
 
     app = FastAPI(
         title="India Regulatory Temporal & Entity-Aware KYC Agent",
-        version="1.0.0",
+        version="1.1.0",
         lifespan=lifespan,
         docs_url="/docs" if cfg.expose_docs else None,
         redoc_url="/redoc" if cfg.expose_docs else None,
@@ -519,15 +726,24 @@ def create_api_app(
     allowed_hosts = sorted(_parse_csv_set(cfg.allowed_hosts))
     if allowed_hosts:
         app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
+    trusted_proxy_nets = _parse_trusted_proxy_nets(cfg.trusted_proxy_cidrs)
+    app.state.trusted_proxy_nets = trusted_proxy_nets
 
     explicit_origins = {o.rstrip("/") for o in _parse_csv_set(cfg.allowed_origins)}
     allow_loopback_origins = cfg.api_host.strip().lower() in _LOOPBACK_HOSTS
-    limiter = _SlidingWindowRateLimiter(cfg.rate_limit_rpm)
-    # Proxy-safe global cap prevents rotating proxy IPs from bypassing per-IP limits (AUD-02).
+    # Split rate limiting (BUG-02): unauthenticated failures cannot evict verified user
+    # buckets or exhaust the global authenticated quota.
+    unauth_limiter = _SlidingWindowRateLimiter(
+        max(30, int(cfg.rate_limit_rpm) * 3) if int(cfg.rate_limit_rpm) > 0 else 0
+    )
+    user_limiter = _SlidingWindowRateLimiter(cfg.rate_limit_rpm)
     global_v1_limiter = _SlidingWindowRateLimiter(
         max(0, int(cfg.rate_limit_rpm) * 3) if int(cfg.rate_limit_rpm) > 0 else 0,
         max_keys=1,
     )
+    app.state.unauth_limiter = unauth_limiter
+    app.state.user_limiter = user_limiter
+    app.state.global_v1_limiter = global_v1_limiter
     demo_limiter = _SlidingWindowRateLimiter(10)
     demo_daily_limiter = _SlidingWindowRateLimiter(
         int(cfg.demo_daily_token_limit),
@@ -572,73 +788,6 @@ def create_api_app(
                 content={"detail": "Cross-origin browser requests are forbidden."},
             )
 
-        content_len = request.headers.get("content-length")
-        if content_len:
-            try:
-                parsed_len = int(content_len)
-            except ValueError:
-                return JSONResponse(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    content={"detail": "Invalid Content-Length header."},
-                )
-            if parsed_len < 0:
-                return JSONResponse(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    content={"detail": "Invalid Content-Length header."},
-                )
-            if parsed_len > _MAX_REQUEST_BODY_BYTES:
-                return JSONResponse(
-                    status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-                    content={"detail": "Request payload exceeds maximum allowed size."},
-                )
-
-        if request.url.path.startswith("/v1/"):
-            client_key = request.client.host if request.client else "unknown"
-            auth_hdr = request.headers.get("authorization") or ""
-            bucket_key = f"ip:{client_key}"
-            if auth_hdr.lower().startswith("bearer "):
-                tok_hash = hashlib.sha256(auth_hdr[7:].strip().encode("utf-8")).hexdigest()[:16]
-                bucket_key = f"tok:{tok_hash}"
-            if not limiter.allow(bucket_key) or not global_v1_limiter.allow("global"):
-                return JSONResponse(
-                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    content={"detail": "Rate limit exceeded; retry shortly."},
-                )
-
-        # Enforce 64 KB cap on streaming / chunked bodies with no Content-Length (AUD-06).
-        if request.method in ("POST", "PUT", "PATCH"):
-            orig_receive = request._receive
-            bytes_seen = 0
-            raw_chunks: list[bytes] = []
-            try:
-                while True:
-                    message = await orig_receive()
-                    if message["type"] == "http.disconnect":
-                        break
-                    chunk = message.get("body", b"")
-                    bytes_seen += len(chunk)
-                    if bytes_seen > _MAX_REQUEST_BODY_BYTES:
-                        raise _BodyTooLargeError
-                    raw_chunks.append(chunk)
-                    if not message.get("more_body", False):
-                        break
-            except _BodyTooLargeError:
-                return JSONResponse(
-                    status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-                    content={"detail": "Request payload exceeds maximum allowed size."},
-                )
-            buffered_body = b"".join(raw_chunks)
-            replayed = False
-
-            async def _replay_receive() -> dict[str, Any]:
-                nonlocal replayed
-                if not replayed:
-                    replayed = True
-                    return {"type": "http.request", "body": buffered_body, "more_body": False}
-                return {"type": "http.disconnect"}
-
-            request._receive = _replay_receive
-
         response = await call_next(request)
         if response.status_code >= 400:
             key = (request.method, request.url.path, response.status_code)
@@ -666,9 +815,13 @@ def create_api_app(
         response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
         response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
         response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
-        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-        if request.url.path.startswith("/v1/"):
+        if _is_https_request(request, trusted_proxy_nets):
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        if request.url.path.startswith("/v1/") or request.url.path in ("/ready", "/readyz"):
             response.headers["Cache-Control"] = "no-store"
+        elif request.url.path == "/":
+            response.headers["Cache-Control"] = "no-cache"
+        if request.url.path.startswith("/v1/"):
             response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
         elif request.url.path == "/":
             response.headers["Content-Security-Policy"] = (
@@ -677,6 +830,13 @@ def create_api_app(
                 "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
             )
         return response
+
+    # Wrap outermost (after middleware registration so it runs before route/validation buffering).
+    app.add_middleware(
+        _BodyLimitMiddleware,
+        max_bytes=_MAX_REQUEST_BODY_BYTES,
+        trusted_proxy_nets=trusted_proxy_nets,
+    )
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(_request: Request, exc: RequestValidationError):
@@ -724,13 +884,18 @@ def create_api_app(
     def liveness() -> dict[str, str]:
         return {"status": "ok"}
 
-    @app.get("/ready", include_in_schema=False)
-    @app.get("/readyz", include_in_schema=False)
+    @app.api_route("/ready", methods=["GET", "HEAD"], include_in_schema=False)
+    @app.api_route("/readyz", methods=["GET", "HEAD"], include_in_schema=False)
     def readiness(request: Request) -> JSONResponse:
         now = time.monotonic()
         with ready_cache_lock:
-            if ready_cache["body"] and (now - ready_cache["ts"]) < 5.0:
-                return JSONResponse(status_code=ready_cache["status"], content=ready_cache["body"])
+            ttl = 5.0 if ready_cache["status"] == status.HTTP_200_OK else 1.0
+            if ready_cache["body"] and (now - ready_cache["ts"]) < ttl:
+                return JSONResponse(
+                    status_code=ready_cache["status"],
+                    content=ready_cache["body"],
+                    headers={"Cache-Control": "no-store"},
+                )
 
         checks: dict[str, str] = {}
         ok = True
@@ -762,9 +927,14 @@ def create_api_app(
             ready_cache["ts"] = time.monotonic()
             ready_cache["status"] = code
             ready_cache["body"] = body
-        return JSONResponse(status_code=code, content=body)
+        return JSONResponse(
+            status_code=code,
+            content=body,
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.get("/health", response_model=HealthResponse)
+    @app.head("/health", include_in_schema=False)
     def health() -> HealthResponse:
         return HealthResponse(
             status="ok",
@@ -773,6 +943,7 @@ def create_api_app(
             postgres_configured=bool(cfg.postgres_dsn.strip()),
             auth_configured=active_verifier.has_auth_configured,
             retrieval_backend=cfg.retrieval_backend,
+            expose_docs=bool(cfg.expose_docs),
             demo_token_enabled=bool(cfg.enable_demo_token),
         )
 
@@ -784,7 +955,7 @@ def create_api_app(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Demo token endpoint is disabled.",
             )
-        client_key = request.client.host if request.client else "unknown"
+        client_key = _client_ip_for_request(request, trusted_proxy_nets)
         if not demo_limiter.allow(client_key) or not demo_daily_limiter.allow("daily"):
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -894,6 +1065,7 @@ def create_api_app(
                 caller_ctx=caller_ctx,
                 thread_id=payload.thread_id.strip(),
                 resume_value=safe_clarification,
+                resume_pii_audit=res_redact.to_audit_dict(),
             )
         except KeyError:
             raise HTTPException(
@@ -922,27 +1094,11 @@ def create_api_app(
                 detail="Safety guard failed closed; downstream execution blocked.",
             ) from None
 
-        resp = _format_graph_response(
+        return _format_graph_response(
             result,
             thread_id=payload.thread_id.strip(),
             caller_ctx=caller_ctx,
         )
-        if res_redact.has_pii:
-            merged = dict(resp.pii_audit or {})
-            counts = dict(merged.get("counts_by_entity") or {})
-            for ent, cnt in res_redact.counts_by_entity.items():
-                counts[ent] = int(counts.get(ent, 0)) + int(cnt)
-            merged["has_pii"] = True
-            merged["total_detections"] = int(merged.get("total_detections", 0)) + len(
-                res_redact.detections
-            )
-            merged["counts_by_entity"] = counts
-            merged["entity_types"] = sorted(counts.keys())
-            merged["had_obfuscation"] = bool(merged.get("had_obfuscation")) or bool(
-                res_redact.had_obfuscation
-            )
-            resp.pii_audit = merged
-        return resp
 
     @app.get("/v1/audit", response_model=AuditQueryResponse)
     def audit_endpoint(
@@ -995,6 +1151,7 @@ def main() -> None:
         create_api_app(settings=cfg),
         host=cfg.api_host,
         port=cfg.api_port,
+        proxy_headers=False,
         log_config=None,
     )
 

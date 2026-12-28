@@ -37,7 +37,7 @@ def derive_chunk_status(family: str) -> str:
 def ensure_collection(
     client: QdrantClient,
     collection_name: str,
-    dense_size: int = 3072,
+    dense_size: int | None = 3072,
     qwen3_size: int | None = 1024,
     recreate: bool = False,
 ) -> None:
@@ -48,9 +48,12 @@ def ensure_collection(
         exists = False
 
     if not exists:
-        vectors_config: dict[str, models.VectorParams] = {
-            "dense": models.VectorParams(size=dense_size, distance=models.Distance.COSINE),
-        }
+        vectors_config: dict[str, models.VectorParams] = {}
+        if dense_size is not None:
+            vectors_config["dense"] = models.VectorParams(
+                size=dense_size,
+                distance=models.Distance.COSINE,
+            )
         if qwen3_size is not None:
             vectors_config["dense_qwen3"] = models.VectorParams(
                 size=qwen3_size,
@@ -59,7 +62,7 @@ def ensure_collection(
 
         client.create_collection(
             collection_name=collection_name,
-            vectors_config=vectors_config,
+            vectors_config=vectors_config or {},
             sparse_vectors_config={
                 "bm25": models.SparseVectorParams(modifier=models.Modifier.IDF),
             },

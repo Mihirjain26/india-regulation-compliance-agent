@@ -168,6 +168,13 @@ def search(
                 with_payload=True,
             )
         elif mode in ("dense", "dense_qwen3", "hybrid", "hybrid_qwen3"):
+            if mode in ("dense_qwen3", "hybrid_qwen3") and (
+                precomputed_query_vectors is None or query not in precomputed_query_vectors
+            ):
+                raise ValueError(
+                    f"Mode {mode!r} requires precomputed 1024d Qwen3 query vectors; "
+                    "cannot substitute Gemini 3072d embeddings."
+                )
             query_vec = embed_query(
                 query,
                 client=embed_client,

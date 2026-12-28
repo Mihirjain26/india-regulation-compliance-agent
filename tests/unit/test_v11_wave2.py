@@ -394,3 +394,40 @@ def test_v11_09_fast_refusal_skips_checkpoint_and_emits_telemetry(caplog: pytest
         quarantined_xml="<x/>",
         temporal_summary={"as_of": "2026-12-28", "flags": []},
     )
+
+
+def test_gemini_clients_disable_sdk_nested_retries_and_check_deadline() -> None:
+    from unittest.mock import patch
+
+    from regagent.ingest.embed import GeminiEmbedClient
+
+    captured_opts: list[Any] = []
+
+    class _FakeClient:
+        def __init__(self, *, api_key: str, http_options: Any) -> None:
+            del api_key
+            captured_opts.append(http_options)
+
+    with patch("regagent.agent.llm.genai.Client", _FakeClient):
+        llm = GeminiLlmClient("fake-key", timeout_seconds=5.0, total_budget_seconds=1.0, max_retries=2)
+    with patch("regagent.ingest.embed.genai.Client", _FakeClient):
+        GeminiEmbedClient("fake-key", timeout_seconds=4.0, max_retries=2)
+
+    assert len(captured_opts) == 2
+    for opt in captured_opts:
+        assert opt.retry_options is not None
+        assert opt.retry_options.attempts == 1
+
+    # Expired budget check fails before calling generate_content
+    called = [0]
+
+    class _Models:
+        def generate_content(self, **_kw: Any) -> Any:
+            called[0] += 1
+            raise AssertionError("Should not invoke API after budget expired")
+
+    llm._client = type("C", (), {"models": _Models()})()  # type: ignore[assignment]
+    llm._total_budget_seconds = 0.0
+    with pytest.raises(TimeoutError, match="budget exhausted"):
+        llm.generate("hi")
+    assert called[0] == 0

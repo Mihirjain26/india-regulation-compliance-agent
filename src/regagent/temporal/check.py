@@ -10,6 +10,7 @@ from typing import Any, Literal
 from regagent.retrieval.extract import extract_as_of
 from regagent.schemas import FlagType, Verdict
 from regagent.temporal.graph import (
+    DIRECTIONS_2025_EFFECTIVE,
     DPDP_ACT_ID,
     DPDP_ACTS,
     DPDP_RULES_ID,
@@ -43,10 +44,33 @@ _DPDP_QUERY_PAT = re.compile(
     r"\b(?:dpdp|digital\s+personal\s+data\s+protection|data\s+protection\s+board|consent\s+manager|india(?:'s|’s)?\s+new\s+privacy\s+rules)\b",
     re.IGNORECASE,
 )
-_DPDP_CONSENT_MANAGER_PAT = re.compile(r"\bconsent\s+managers?\b|\brule\s+4\b|\bschedule\s+1\b", re.IGNORECASE)
+_DPDP_CONSENT_MANAGER_PAT = re.compile(
+    r"\bconsent\s+managers?\b|\b(?:rule|r\.)\s*4\b|\b(?:first\s+schedule|schedule\s+1)\b",
+    re.IGNORECASE,
+)
 _DPDP_BOARD_PAT = re.compile(r"\bdata\s+protection\s+board\b", re.IGNORECASE)
-_DPDP_RULE_PAT = re.compile(r"\b(Rule\s+\d+(?:\(\d+\)(?:\([a-z]\))?)?)\b", re.IGNORECASE)
-_DPDP_SECTION_PAT = re.compile(r"\b(Section\s+\d+(?:\(\d+\)(?:\([a-z]\))?)?)\b", re.IGNORECASE)
+_DPDP_RULE_PAT = re.compile(r"\b(?:Rule|r\.)\s*(\d+(?:\(\d+\)(?:\([a-z]\))?)?)(?![A-Za-z0-9])", re.IGNORECASE)
+_DPDP_SECTION_PAT = re.compile(
+    r"\b(?:Sections?|Sec\.?|s\.|ss\.)\s*(\d+(?:\(\d+\)(?:\([a-z]\))?)?)(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+_DPDP_ORDINAL_SCHEDULES: dict[str, str] = {
+    "first": "Schedule 1",
+    "second": "Schedule 2",
+    "third": "Schedule 3",
+    "fourth": "Schedule 4",
+    "fifth": "Schedule 5",
+    "sixth": "Schedule 6",
+    "seventh": "Schedule 7",
+}
+_DPDP_ORDINAL_SCHED_PAT = re.compile(
+    r"\b(first|second|third|fourth|fifth|sixth|seventh)\s+schedule\b",
+    re.IGNORECASE,
+)
+_RBI_QUERY_HINT_PAT = re.compile(
+    r"\b(?:rbi|reserve\s+bank|kyc|master\s+direction|master\s+circular|dbod|dbr|dnbs|ubd|rpcd|nbfc|bank(?:s|ing)?|ucb|rrb|sfb|arc)\b",
+    re.IGNORECASE,
+)
 _MISSING_2016_MD_PAT = re.compile(
     r"\b2016\s+(?:rbi\s+)?(?:kyc\s+)?master\s+direction\b|\bmaster\s+direction\s+on\s+kyc\b",
     re.IGNORECASE,
@@ -181,16 +205,29 @@ def _check_query_dpdp_references(
         return results
 
     seen: set[tuple[str, str]] = set()
-    for match in _DPDP_RULE_PAT.findall(query):
-        comm = graph.check_dpdp_commencement(DPDP_RULES_ID, match, as_of)
+    for match_num in _DPDP_RULE_PAT.findall(query):
+        rule_ref = f"Rule {match_num}"
+        comm = graph.check_dpdp_commencement(DPDP_RULES_ID, rule_ref, as_of)
         if comm and (comm.act_id, comm.section_key) not in seen:
             seen.add((comm.act_id, comm.section_key))
             results.append(comm)
 
-    for match in _DPDP_SECTION_PAT.findall(query):
+    for ord_match in _DPDP_ORDINAL_SCHED_PAT.findall(query):
+        sched_ref = _DPDP_ORDINAL_SCHEDULES[ord_match.lower()]
+        comm = graph.check_dpdp_commencement(DPDP_RULES_ID, sched_ref, as_of)
+        if comm and (comm.act_id, comm.section_key) not in seen:
+            seen.add((comm.act_id, comm.section_key))
+            results.append(comm)
+
+    for match_num in _DPDP_SECTION_PAT.findall(query):
         qlow = query.lower()
-        if "dpdp" in qlow or "data protection" in qlow or "privacy rules" in qlow:
-            sec_ref = match
+        if (
+            "dpdp" in qlow
+            or "data protection" in qlow
+            or "privacy rules" in qlow
+            or _DPDP_CONSENT_MANAGER_PAT.search(query)
+        ):
+            sec_ref = f"Section {match_num}"
             if sec_ref.lower() == "section 6" and _DPDP_CONSENT_MANAGER_PAT.search(query):
                 sec_ref = "Section 6(9)"
             comm = graph.check_dpdp_commencement(DPDP_ACT_ID, sec_ref, as_of)
@@ -219,7 +256,7 @@ def _collect_unverified_edges(
     act_ids: Sequence[str],
     graph: TemporalGraph,
 ) -> tuple[TemporalEdge, ...]:
-    """Collect genuinely unverified edges, excluding repeal-clause links grounded in 2025 text."""
+    """Collect all unverified temporal edges (including `repeal_clause` edges)."""
     edges: list[TemporalEdge] = []
     seen: set[tuple[str, str, str]] = set()
     for act_id in act_ids:
@@ -317,6 +354,33 @@ def check_temporal(
         if entity and entity != "all_regulated_entities"
         else None
     )
+    if (
+        entity == "authorised_persons"
+        and effective_as_of >= DIRECTIONS_2025_EFFECTIVE
+        and active_edition is None
+    ):
+        has_rbi_hits = any(str(h.get("act_id") or "") not in DPDP_ACTS for h in kept_hits)
+        asks_dpdp_only = bool(_DPDP_QUERY_PAT.search(query)) and not bool(
+            _RBI_QUERY_HINT_PAT.search(query)
+        )
+        ap_severity = "warning"
+        if not has_rbi_hits and not asks_dpdp_only:
+            recommended_verdict = "refuse"
+            ap_severity = "error"
+        if "corpus_gap" not in flags:
+            flags.append("corpus_gap")
+        conflicts.append(
+            TemporalConflict(
+                code="missing_authorised_persons_2025",
+                severity=ap_severity,
+                message=(
+                    f"No post-{DIRECTIONS_2025_EFFECTIVE.isoformat()} RBI KYC Master Direction "
+                    "for Authorised Persons is mapped in this corpus snapshot; legacy 2014/2015 "
+                    "editions are withdrawn/repealed."
+                ),
+                effective_date=effective_as_of,
+            )
+        )
 
     cited_legacy = tuple(find_cited_legacy_instruments(query, tg))
     has_stale_citation = False
@@ -350,11 +414,12 @@ def check_temporal(
     if repeal_context and "superseded" not in flags:
         flags.append("superseded")
 
-    # 2016-2025 RBI KYC corpus coverage gap (FM-02).
+    # 2016-2025 RBI KYC corpus coverage gap (FM-02, BUG-11):
+    # Decide DPDP-only intent from the query itself so a stray REG_RBI_ chunk never flips a pure DPDP query to corpus_gap.
     mentions_dpdp_only = (
         bool(_DPDP_QUERY_PAT.search(query))
         and entity in (None, "all_regulated_entities")
-        and not any(str(h.get("act_id") or "").startswith("REG_RBI_") for h in chunks)
+        and not bool(_RBI_QUERY_HINT_PAT.search(query))
     )
     if tg.in_coverage_gap(effective_as_of) and not mentions_dpdp_only:
         flags.append("corpus_gap")
@@ -416,7 +481,12 @@ def check_temporal(
             seen_dpdp.add((comm.act_id, comm.section_key))
             dpdp_provs.append(comm)
 
-    if not query_explicit_dpdp:
+    skip_hit_dpdp_flags = recommended_verdict == "refuse" and any(
+        c.code == "missing_authorised_persons_2025" for c in conflicts
+    )
+    if skip_hit_dpdp_flags:
+        pass
+    elif not query_explicit_dpdp:
         for hit in kept_hits:
             act_id = str(hit.get("act_id") or "")
             if act_id not in DPDP_ACTS:

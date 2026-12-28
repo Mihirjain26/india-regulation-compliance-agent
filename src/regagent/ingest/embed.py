@@ -81,7 +81,10 @@ class GeminiEmbedClient:
         self._max_retries = max(1, int(max_retries))
         self._client = genai.Client(
             api_key=api_key,
-            http_options=types.HttpOptions(timeout=timeout_ms),
+            http_options=types.HttpOptions(
+                timeout=timeout_ms,
+                retry_options=types.HttpRetryOptions(attempts=1),
+            ),
         )
 
     def embed_batch(

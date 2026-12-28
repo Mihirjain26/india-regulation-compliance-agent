@@ -99,7 +99,10 @@ class GeminiLlmClient:
         timeout_ms = max(1000, int(float(timeout_seconds) * 1000))
         self._client = genai.Client(
             api_key=api_key,
-            http_options=types.HttpOptions(timeout=timeout_ms),
+            http_options=types.HttpOptions(
+                timeout=timeout_ms,
+                retry_options=types.HttpRetryOptions(attempts=1),
+            ),
         )
         self._model = model
         self._temperature = float(temperature)
@@ -175,6 +178,12 @@ class GeminiLlmClient:
         last_exc: BaseException | None = None
 
         for attempt in range(1, self._max_retries + 1):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0.1:
+                self._record_failure(is_probe=is_probe)
+                if last_exc is not None:
+                    raise last_exc
+                raise TimeoutError("Gemini LLM total budget exhausted before request attempt.")
             try:
                 resp = self._client.models.generate_content(
                     model=model,
@@ -268,7 +277,12 @@ class DeterministicExtractiveLlmClient:
         if "stale_source" in flags or "superseded" in flags:
             caveats.append("Note: cited legacy instruction is superseded/withdrawn under current law.")
         if "not_yet_effective" in flags:
-            caveats.append("DPDP substantive provisions are not yet effective and commence on or about 2027-05-13.")
+            facts_m = re.search(r"<temporal_facts>\s*(.*?)\s*</temporal_facts>", prompt, re.DOTALL)
+            facts_txt = html.unescape(facts_m.group(1)).strip() if facts_m else ""
+            if facts_txt:
+                caveats.append(f"Referenced DPDP provision status: {facts_txt}.")
+            else:
+                caveats.append("Referenced DPDP provision is not yet effective as of the requested date.")
         if "corpus_gap" in flags:
             caveats.append("Corpus coverage caveat applies during the 2016-2025 Master Direction gap.")
 

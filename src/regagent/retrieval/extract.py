@@ -136,7 +136,13 @@ _DPDP_MARKER_RE = re.compile(
 # Strip parenthetical official edition dates such as "(Updated as on December 29, 2025)"
 # before extracting `as_of` so citation titles never time-travel queries (AUD-14).
 _TITLE_DATE_PAREN_RE = re.compile(
-    r"\(\s*(?:updated|amended|consolidated|revised)\s+(?:as\s+(?:on|of)|up\s+to)\s+[^)]+\)",
+    r"\(\s*(?:updated|amended|consolidated|revised)\s+(?:as\s+(?:on|of)|up\s+to)\s+[^)]+\)"
+    r"|\b(?:updated|amended|consolidated|revised)\s+(?:as\s+(?:on|of)|up\s+to)\s+"
+    r"(?:(?:january|february|march|april|may|june|july|august|september|october|november|december"
+    r"|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\s+\d{1,2},?\s+(?:19|20)\d{2}"
+    r"|\d{1,2}(?:st|nd|rd|th)?\s+(?:january|february|march|april|may|june|july|august|september|october|november|december"
+    r"|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec),?\s+(?:19|20)\d{2}"
+    r"|(?:19|20)\d{2}-\d{2}-\d{2})",
     re.IGNORECASE,
 )
 
@@ -241,8 +247,12 @@ def extract_as_of(query: str) -> str | None:
     m_fy = _TEMPORAL_FY_RE.search(cleaned)
     if m_fy:
         sy = int(m_fy.group("start_year"))
-        ey = int(f"{str(sy)[:2]}{m_fy.group('end_yy')}")
-        return date(ey, 3, 31).isoformat()
+        end_yy = m_fy.group("end_yy")
+        ey = (sy // 100) * 100 + int(end_yy)
+        if end_yy == "00" and sy % 100 == 99:
+            ey += 100
+        if ey == sy + 1:
+            return date(ey, 3, 31).isoformat()
 
     m_my = _TEMPORAL_MY_RE.search(cleaned)
     if m_my:

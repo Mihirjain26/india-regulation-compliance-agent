@@ -103,44 +103,49 @@ def index_chunks(
         else:
             qwen3_by_id = {str(r.chunk_id): list(r.embedding) for r in qdf.itertuples(index=False)}
 
+    owns_client = client is None
     qdrant = client or QdrantClient(
         url=cfg.qdrant_url,
         api_key=cfg.qdrant_api_key or None,
         timeout=cfg.qdrant_timeout_seconds,
     )
-    col_name = collection_name_for(cfg.qdrant_collection, active_variant)
-    ensure_collection(
-        qdrant,
-        collection_name=col_name,
-        dense_size=cfg.embedding_dimensions,
-        qwen3_size=cfg.qwen3_embedding_dimensions,
-        recreate=recreate,
-    )
-
-    points: list[models.PointStruct] = []
-    for row in rows:
-        cid = str(row["chunk_id"])
-        vector: dict[str, Any] = {
-            "bm25": models.Document(text=text_by_id[cid], model="Qdrant/bm25"),
-        }
-        if cid in dense_by_id:
-            vector["dense"] = dense_by_id[cid]
-        if cid in qwen3_by_id:
-            vector["dense_qwen3"] = qwen3_by_id[cid]
-        points.append(
-            models.PointStruct(
-                id=cid,
-                vector=vector,
-                payload=build_point_payload(row),
-            )
-        )
-
-    for start in range(0, len(points), upsert_batch_size):
-        qdrant.upsert(
+    try:
+        col_name = collection_name_for(cfg.qdrant_collection, active_variant)
+        ensure_collection(
+            qdrant,
             collection_name=col_name,
-            points=points[start : start + upsert_batch_size],
-            wait=True,
+            dense_size=cfg.embedding_dimensions,
+            qwen3_size=cfg.qwen3_embedding_dimensions,
+            recreate=recreate,
         )
+
+        points: list[models.PointStruct] = []
+        for row in rows:
+            cid = str(row["chunk_id"])
+            vector: dict[str, Any] = {
+                "bm25": models.Document(text=text_by_id[cid], model="Qdrant/bm25"),
+            }
+            if cid in dense_by_id:
+                vector["dense"] = dense_by_id[cid]
+            if cid in qwen3_by_id:
+                vector["dense_qwen3"] = qwen3_by_id[cid]
+            points.append(
+                models.PointStruct(
+                    id=cid,
+                    vector=vector,
+                    payload=build_point_payload(row),
+                )
+            )
+
+        for start in range(0, len(points), upsert_batch_size):
+            qdrant.upsert(
+                collection_name=col_name,
+                points=points[start : start + upsert_batch_size],
+                wait=True,
+            )
+    finally:
+        if owns_client:
+            qdrant.close()
 
     return {
         "collection": col_name,

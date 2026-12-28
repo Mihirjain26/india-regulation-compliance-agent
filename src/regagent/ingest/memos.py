@@ -104,34 +104,39 @@ def index_synthetic_memos(
     """
     cfg = settings or Settings()
     memos = load_synthetic_memos(memos_dir or cfg.synthetic_memos_dir)
+    owns_client = client is None
     qdrant = client or QdrantClient(
         url=cfg.qdrant_url,
         api_key=cfg.qdrant_api_key or None,
         timeout=cfg.qdrant_timeout_seconds,
     )
-    col_name = cfg.rbac_memos_collection
+    try:
+        col_name = cfg.rbac_memos_collection
 
-    ensure_collection(
-        qdrant,
-        collection_name=col_name,
-        dense_size=cfg.embedding_dimensions,
-        qwen3_size=None,
-        recreate=recreate,
-    )
-
-    points: list[models.PointStruct] = []
-    for chunk in memos:
-        text = format_chunk_text(chunk.ctx_line, chunk.body, variant="ctx_body")
-        payload = chunk.model_dump()
-        payload["status"] = "current"
-        points.append(
-            models.PointStruct(
-                id=chunk.chunk_id,
-                vector={"bm25": models.Document(text=text, model="Qdrant/bm25")},
-                payload=payload,
-            )
+        ensure_collection(
+            qdrant,
+            collection_name=col_name,
+            dense_size=None,
+            qwen3_size=None,
+            recreate=recreate,
         )
 
-    if points:
-        qdrant.upsert(collection_name=col_name, points=points, wait=True)
-    return {"collection": col_name, "memos_indexed": len(points)}
+        points: list[models.PointStruct] = []
+        for chunk in memos:
+            text = format_chunk_text(chunk.ctx_line, chunk.body, variant="ctx_body")
+            payload = chunk.model_dump()
+            payload["status"] = "current"
+            points.append(
+                models.PointStruct(
+                    id=chunk.chunk_id,
+                    vector={"bm25": models.Document(text=text, model="Qdrant/bm25")},
+                    payload=payload,
+                )
+            )
+
+        if points:
+            qdrant.upsert(collection_name=col_name, points=points, wait=True)
+        return {"collection": col_name, "memos_indexed": len(points)}
+    finally:
+        if owns_client:
+            qdrant.close()

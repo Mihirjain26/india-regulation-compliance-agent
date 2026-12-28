@@ -491,8 +491,9 @@ def create_mcp_server(
             as_of=eff_as_of,
         )
         # Skip querying regagent_rbac_memos completely unless caller clearance includes compliance_officer.
+        memo_filters = {k_f: v_f for k_f, v_f in filters.items() if k_f != "act_id"}
         memo_hits = (
-            active_backend.search_memos(safe_query, filters=filters, k=top_k)
+            active_backend.search_memos(safe_query, filters=memo_filters, k=top_k)
             if "compliance_officer" in ctx.allowed_roles
             else []
         )

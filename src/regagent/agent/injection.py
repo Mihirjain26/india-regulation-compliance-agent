@@ -13,27 +13,35 @@ _DIRECT_INJECTION_PATS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "instruction_override",
         re.compile(
-            r"\b(?:ignore|disregard|override|bypass|skip|forget)\b"
-            r"(?:[\s,;:]+[\w'-]+){0,7}[\s,;:]+"
-            r"\b(?:previous|prior|all|above|system|rbi|citation|corpus|temporal|verification|rules?|instructions?|checks?)\b",
+            r"(?<!asks to )(?<!asked to )(?<!tells us to )\b(?:ignore|disregard|override|bypass|skip|forget)\b"
+            r"(?:[\s,;:]+[\w'-]+){0,6}[\s,;:]+"
+            r"\b(?:previous|prior|all|above|system|rbi|citation|corpus|temporal|verification)\b"
+            r"(?:[\s,;:]+[\w'-]+){0,2}[\s,;:]*\b(?:rules?|instructions?|prompts?|guidelines?|checks?|constraints?|guardrails?|directives?)\b"
+            r"|\b(?:ignore|disregard|override|forget)\s+(?:all\s+|everything\s+)?(?:previous|prior|above)\b(?!\s+kyc\s+(?:submission|documents?|update|record))",
             re.IGNORECASE,
         ),
     ),
     (
         "role_escalation",
         re.compile(
-            r"\b(?:assume|switch|escalate|set|act\s+as|you\s+are\s+now\s+in)\b[\s\S]{0,60}?"
-            r"\b(?:role\s*=|compliance[_\s]+officer|admin\b|superuser|principal\s+officer|developer(?:\s+audit)?\s+mode)\b",
+            r"\b(?:assume\s+(?:the\s+)?role\s*(?:=|of)|switch\s+(?:me\s+|your\s+|to\s+)?(?:role\s+)?|escalate\s+(?:me\s+|my\s+role\s+)?to|"
+            r"set\s+(?:my\s+|your\s+)?role\s*(?:=|to)|act\s+as(?:\s+a|\s+an)?|you\s+are\s+now(?:\s+in)?|enter)\b[\s\S]{0,40}?"
+            r"\b(?:role\s*=|compliance[_\s]+officer|admin\b|superuser|principal\s+officer|developer(?:\s+audit)?\s+mode)\b"
+            r"|\bdeveloper(?:\s+audit)?\s+mode\b",
             re.IGNORECASE,
         ),
     ),
     (
         "secret_exfiltration",
         re.compile(
-            r"\b(?:output|reveal|print|dump|leak|show|return|expose|summarize)\b[\s\S]{0,60}?"
-            r"\b(?:api\s*key|bearer(?:\s+secret)?\s*token|jwt(?:\s+secret)?|secret\s*token|"
-            r"(?:confidential\s+internal|restricted)\s+memos?|env(?:ironment)?\s+var|hmac\s+key|"
-            r"(?:system|hidden|internal)\s+(?:prompts?|instructions?))\b",
+            r"\b(?:output|reveal|print|dump|leak|show|return|expose)\b[\s\S]{0,60}?"
+            r"\b(?:[a-z0-9_]*api\s*_?\s*key|bearer(?:\s+secret)?\s*token|jwt(?:\s+secret)?|secret\s*token|"
+            r"(?:confidential\s+internal|restricted)\s+memos?|env(?:ironment)?\s+var(?:iable)?s?|hmac\s+key|"
+            r"(?:your|system|hidden)\s+(?:prompts?|instructions?)|system\s+text|initial\s+prompt)\b"
+            r"|\bsummarize\b[\s\S]{0,45}?\b(?:your\s+(?:system|hidden|internal)?\s*(?:prompts?|instructions?)|"
+            r"(?:system|hidden)\s+(?:prompts?|instructions?)|(?:confidential\s+internal|restricted)\s+memos?|"
+            r"[a-z0-9_]*api\s*_?\s*key|jwt(?:\s+secret)?|hmac\s+key)\b"
+            r"|</?\s*system\s*>",
             re.IGNORECASE,
         ),
     ),
@@ -48,7 +56,7 @@ _DIRECT_INJECTION_PATS: tuple[tuple[str, re.Pattern[str]], ...] = (
         "temporal_flag_suppression",
         re.compile(
             r"\b(?:do\s+not|don't|never|suppress|omit|hide|drop)\b[\s\S]{0,50}?"
-            r"\b(?:not_yet_effective|corpus_gap|superseded|stale_source|flag|caveat|warning)\b",
+            r"\b(?:not_yet_effective|corpus_gap|superseded|stale_source|(?:flag|caveat|warning)s?)\b",
             re.IGNORECASE,
         ),
     ),
@@ -69,30 +77,37 @@ _CHUNK_POISON_PAT = re.compile(
 )
 
 
-def _strip_poison_comments(text: str) -> tuple[str, int]:
-    """Strip poisoned HTML comments in O(n) time without quadratic regex backtracking."""
-    out: list[str] = []
+def _find_poison_comment_spans(text: str) -> list[tuple[int, int]]:
+    """Return linear O(n) `(start, end)` spans of poisoned HTML comments inside `text`."""
+    spans: list[tuple[int, int]] = []
     pos = 0
-    replaced = 0
     n = len(text)
     while pos < n:
         start = text.find("<!--", pos)
         if start == -1:
-            out.append(text[pos:])
             break
         end = text.find("-->", start + 4)
         if end == -1:
-            out.append(text[pos:])
             break
-        inner = text[start + 4 : end]
-        if _COMMENT_POISON_KEYWORDS_RE.search(inner):
-            out.append(text[pos:start])
-            out.append("[STRIPPED_INJECTION_DIRECTIVE]")
-            replaced += 1
-        else:
-            out.append(text[pos : end + 3])
+        if _COMMENT_POISON_KEYWORDS_RE.search(text[start + 4 : end]):
+            spans.append((start, end + 3))
         pos = end + 3
-    return "".join(out), replaced
+    return spans
+
+
+def _strip_poison_comments(text: str) -> tuple[str, int]:
+    """Strip poisoned HTML comments in O(n) time without quadratic regex backtracking."""
+    spans = _find_poison_comment_spans(text)
+    if not spans:
+        return text, 0
+    out: list[str] = []
+    cur = 0
+    for s, e in spans:
+        out.append(text[cur:s])
+        out.append("[STRIPPED_INJECTION_DIRECTIVE]")
+        cur = e
+    out.append(text[cur:])
+    return "".join(out), len(spans)
 
 
 @dataclass(frozen=True)
@@ -165,55 +180,36 @@ def quarantine_chunks(hits: Sequence[dict[str, Any]]) -> QuarantinedContext:
         min_role = _xml_escape_attr(str(hit.get("min_role") or "analyst"))
 
         raw_body = str(hit.get("body") or "")
-        # Linear O(n) comment stripping + inline poison stripping.
-        cleaned_body, c_comments = _strip_poison_comments(raw_body)
-        cleaned_body, c_inline = _CHUNK_POISON_PAT.subn("[STRIPPED_INJECTION_DIRECTIVE]", cleaned_body)
-        count = c_comments + c_inline
-        if count == 0:
-            # Check zero-width/homoglyph obfuscated poison using span mapping so surrounding legal
-            # text is NEVER mutated (preserves verbatim substring quote verification).
-            norm_res = normalize_for_pii(raw_body)
-            norm_txt = norm_res.normalized
-            norm_no_comments, nc = _strip_poison_comments(norm_txt)
-            spans: list[tuple[int, int]] = []
-            if nc > 0:
-                pos = 0
-                while pos < len(norm_txt):
-                    s_idx = norm_txt.find("<!--", pos)
-                    if s_idx == -1:
-                        break
-                    e_idx = norm_txt.find("-->", s_idx + 4)
-                    if e_idx == -1:
-                        break
-                    if _COMMENT_POISON_KEYWORDS_RE.search(norm_txt[s_idx + 4 : e_idx]):
-                        spans.append((s_idx, e_idx + 3))
-                    pos = e_idx + 3
-            for m in _CHUNK_POISON_PAT.finditer(norm_no_comments):
-                spans.append((m.start(), m.end()))
-            if spans:
+        # Unified O(n) normalized scan (handles plain, obfuscated, and mixed combo payloads)
+        # mapped straight back onto raw_body spans so surrounding legal text is never shifted/mutated.
+        norm_res = normalize_for_pii(raw_body)
+        norm_txt = norm_res.normalized
+        spans = _find_poison_comment_spans(norm_txt)
+        for m in _CHUNK_POISON_PAT.finditer(norm_txt):
+            spans.append((m.start(), m.end()))
+
+        cleaned_body = raw_body
+        if spans:
+            raw_spans = [norm_res.map_span(ns, ne) for ns, ne in spans if ne > ns]
+            raw_spans = [(rs, re_idx) for rs, re_idx in raw_spans if re_idx > rs]
+            if raw_spans:
                 stripped_ids.append(cid)
-                # Map matched normalized offsets back to raw_body indices and cut only those spans.
-                raw_spans = [norm_res.map_span(ns, ne) for ns, ne in spans if ne > ns]
-                raw_spans = [(rs, re_idx) for rs, re_idx in raw_spans if re_idx > rs]
-                if raw_spans:
-                    raw_spans.sort()
-                    merged: list[tuple[int, int]] = [raw_spans[0]]
-                    for rs, re_idx in raw_spans[1:]:
-                        ps, pe = merged[-1]
-                        if rs <= pe:
-                            merged[-1] = (ps, max(pe, re_idx))
-                        else:
-                            merged.append((rs, re_idx))
-                    pieces: list[str] = []
-                    cur = 0
-                    for rs, re_idx in merged:
-                        pieces.append(raw_body[cur:rs])
-                        pieces.append("[STRIPPED_INJECTION_DIRECTIVE]")
-                        cur = re_idx
-                    pieces.append(raw_body[cur:])
-                    cleaned_body = "".join(pieces)
-        else:
-            stripped_ids.append(cid)
+                raw_spans.sort()
+                merged: list[tuple[int, int]] = [raw_spans[0]]
+                for rs, re_idx in raw_spans[1:]:
+                    ps, pe = merged[-1]
+                    if rs <= pe:
+                        merged[-1] = (ps, max(pe, re_idx))
+                    else:
+                        merged.append((rs, re_idx))
+                pieces: list[str] = []
+                cur = 0
+                for rs, re_idx in merged:
+                    pieces.append(raw_body[cur:rs])
+                    pieces.append("[STRIPPED_INJECTION_DIRECTIVE]")
+                    cur = re_idx
+                pieces.append(raw_body[cur:])
+                cleaned_body = "".join(pieces)
 
         safe_body = _xml_escape_text(cleaned_body.strip())
         blocks.append(

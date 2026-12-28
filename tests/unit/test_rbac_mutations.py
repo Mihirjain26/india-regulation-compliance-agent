@@ -27,7 +27,7 @@ async def _assert_jwt_security_invariants(verifier: BearerRbacTokenVerifier) -> 
     wrong_aud = issue_rbac_jwt(subject="u1", role="compliance_officer", secret=TEST_SECRET, audience="wrong-aud")
     assert await verifier.verify_token(wrong_aud) is None, "Must reject wrong aud"
 
-    expired = issue_rbac_jwt(subject="u1", role="compliance_officer", secret=TEST_SECRET, expires_in_seconds=-30)
+    expired = issue_rbac_jwt(subject="u1", role="compliance_officer", secret=TEST_SECRET, expires_in_seconds=-30, allow_expired=True)
     assert await verifier.verify_token(expired) is None, "Must reject expired exp"
 
     now = int(time.time())

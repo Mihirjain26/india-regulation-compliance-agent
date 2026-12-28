@@ -219,7 +219,7 @@ class IndiaAadhaarRecognizer(EntityRecognizer):
     _COMPACT_RE = re.compile(rf"{_LEFT_NUM_BOUNDARY}[2-9]\d{{11}}{_RIGHT_NUM_BOUNDARY}")
     _GROUPED_444_RE = re.compile(
         rf"{_LEFT_NUM_BOUNDARY}[2-9](?:"
-        rf"\d{{3}}(?:(?:[ \t.:-]+|[ \t]*\r?\n[ \t]*)\d{{4}}(?:[ \t.:-]+|[ \t]*\r?\n[ \t]*)|/\d{{4}}/)\d{{4}}"
+        rf"\d{{3}}(?:(?:[ \t.:-]+|[ \t]*\r?\n[ \t]*)\d{{4}}(?:[ \t.:-]+|[ \t]*\r?\n[ \t]*)|/\d{{4}}/|,\d{{4}},)\d{{4}}"
         rf"|\d{{5}}[ \t-]\d{{6}}"
         rf"|\d{{3}}[ \t-]\d{{8}}"
         rf"|\d{{7}}[ \t-]\d{{4}}"

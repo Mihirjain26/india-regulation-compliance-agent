@@ -1,6 +1,6 @@
 # Deploying `regagent` with Zero Credit Card (Neon `pgvector` + Render Free)
 
-This runbook deploys the FastAPI app + single-page Web UI to **Render Free (`512 MiB` RAM)** using **Neon Free (PostgreSQL 17 + `pgvector 0.8.7` + portable pure-SQL Okapi BM25)** and the **Gemini API** — **no credit card required** and **no separate Qdrant host**.
+This runbook deploys the FastAPI app + single-page Web UI to **Render Free (`512 MiB` RAM)** using **Neon Free (PostgreSQL `18.7` + `pgvector 0.8.7` + portable pure-SQL Okapi BM25)** and the **Gemini API** — **no credit card required** and **no separate Qdrant host**.
 
 > **Data license guardrails:** The local `v2026.08` snapshot of `vaquill/open-india-law` is covered by **CC BY 4.0** (attribution required to Vaquill AI, RBI, India Code, and MeitY; no endorsement implied). Copies obtained on or after `2026-12-15` fall under Open India Law Data License 1.0, which forbids bulk redistribution, search APIs, and MCP servers. **Keep the standalone FastMCP server private** — deploy only the FastAPI demo UI.
 
@@ -12,7 +12,7 @@ This runbook deploys the FastAPI app + single-page Web UI to **Render Free (`512
   - `3,574` chunks (`0` null embeddings, `halfvec(3072)` + HNSW `m=16, ef_construction=64`)
   - `10` synthetic RBAC memos in isolated `regagent_rbac_memos`
   - `4,786` unique Snowball lexemes in `regagent_lexeme_df` + `regagent_bm25_meta` (`avg_dl=106.16`)
-  - Total DB size: **`79 MB`** (out of Neon Free's `512 MB` storage)
+  - Total DB size: **`84 MB`** (out of Neon Free's `512 MB` storage; `79 MB` static corpus + operational checkpoints/ledger)
 - **Live Neon RBAC & zero-PII verification:**
   - `analyst` sees `0` memos on list/search; `compliance_officer` sees `10/10`; `0` memos leak into public search
   - `/ready` returns `200` (`retrieval: ok`, `postgres: ok`) over Neon's pooled DSN (`prepare_threshold=None`)
@@ -52,6 +52,9 @@ The seeder is **strictly offline** (uses cached `data/interim/emb_gemini-embeddi
 # Requires NEON_DIRECT_DSN in .env (direct unpooled connection for DDL/bulk load)
 uv run python -m regagent.ingest.index_pgvector --batch-size 128
 
+# Upgrade legacy tsv columns to include title/section_path and rebuild BM25 stats (zero embeddings touched):
+uv run python -m regagent.ingest.index_pgvector --migrate-tsv
+
 # Refresh only BM25 stats tables without re-uploading 3,574 vectors:
 uv run python -m regagent.ingest.index_pgvector --refresh-bm25-only
 ```
@@ -90,7 +93,7 @@ uv run python -m regagent.ingest.index_pgvector --refresh-bm25-only
 
 1. `GET https://<your-app>.onrender.com/healthz` → `200`
 2. `GET https://<your-app>.onrender.com/ready` → `200` with `{"status": "ready", "checks": {"retrieval": "ok", "postgres": "ok"}}`
-3. Open `https://<your-app>.onrender.com/` → verify pill reads **`Neon pgvector`**, footer credits `vaquill/open-india-law (v2026.08, CC BY 4.0) · RBI · India Code · MeitY.`, and click **`Try Demo (Analyst JWT)`**.
+3. Open `https://<your-app>.onrender.com/` → verify pill reads **`Neon pgvector`**, footer credits `vaquill/open-india-law (v2026.08, CC BY 4.0) · RBI · India Code · MeitY.`, and click **`Start Demo Mode (Analyst)`**.
 4. Confirm demo token gets **`403`** on `GET /v1/audit` (audit ledger stays `compliance_officer` + `audit` scope only).
 5. Run 3 smoke queries:
    - Direct lookup: *"Under RBI Commercial Banks KYC Directions, within how many days must updated KYC documents be submitted?"* → `answer` + verbatim quote.

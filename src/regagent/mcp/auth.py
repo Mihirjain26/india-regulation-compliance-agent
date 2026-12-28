@@ -9,6 +9,7 @@ import hashlib
 import hmac
 import json
 import time
+import uuid
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, get_args
@@ -75,23 +76,38 @@ def issue_rbac_jwt(
     issuer: str = DEFAULT_JWT_ISSUER,
     audience: str = DEFAULT_JWT_AUDIENCE,
     issued_at: int | None = None,
+    allow_expired: bool = False,
 ) -> str:
-    """Mint an HS256-signed JWT carrying strict `sub`, `role`, `iss`, `aud`, `iat`, and `exp` claims."""
+    """Mint an HS256-signed JWT carrying strict `sub`, `role`, `iss`, `aud`, `iat`, `exp`, and `jti` claims."""
+    if not isinstance(subject, str) or not subject.strip():
+        raise ValueError("JWT subject must be a non-empty string.")
+    clean_subject = subject.strip()
     if role not in VALID_ROLES:
         raise ValueError(f"Invalid role {role!r}; expected one of {VALID_ROLES}")
-    if len(secret.encode("utf-8")) < MIN_JWT_SECRET_BYTES:
+    clean_secret = secret.strip()
+    if len(clean_secret.encode("utf-8")) < MIN_JWT_SECRET_BYTES:
         raise ValueError(f"HS256 JWT secret must be at least {MIN_JWT_SECRET_BYTES} bytes.")
+    if isinstance(expires_in_seconds, bool) or not isinstance(expires_in_seconds, int):
+        raise TypeError("JWT expires_in_seconds must be an integer, not a boolean.")
+    ttl = expires_in_seconds
+    if not allow_expired and not (1 <= ttl <= 86400):
+        raise ValueError("JWT expires_in_seconds must be between 1 and 86400 seconds.")
+    if allow_expired and ttl > 86400:
+        raise ValueError("JWT expires_in_seconds must not exceed 86400 seconds.")
+    if isinstance(scopes, (str, bytes)) or not all(isinstance(s, str) and s.strip() for s in scopes):
+        raise ValueError("JWT scopes must be a sequence of non-empty strings.")
     now = int(time.time()) if issued_at is None else int(issued_at)
     payload = {
-        "sub": subject,
+        "sub": clean_subject,
         "role": role,
-        "scopes": list(scopes),
+        "scopes": [s.strip() for s in scopes],
         "iss": issuer,
         "aud": audience,
+        "jti": uuid.uuid4().hex,
         "iat": now,
-        "exp": now + int(expires_in_seconds),
+        "exp": now + ttl,
     }
-    return jwt.encode(payload, secret, algorithm="HS256")
+    return jwt.encode(payload, clean_secret, algorithm="HS256")
 
 
 def parse_static_tokens_json(
@@ -113,7 +129,8 @@ def parse_static_tokens_json(
     for token_val, entry in parsed.items():
         if not isinstance(token_val, str) or not token_val.strip():
             raise ValueError("Static bearer token keys in REGAGENT_MCP_TOKENS must be non-empty strings.")
-        if min_token_bytes > 0 and len(token_val.encode("utf-8")) < min_token_bytes:
+        cleaned_token = token_val.strip()
+        if min_token_bytes > 0 and len(cleaned_token.encode("utf-8")) < min_token_bytes:
             raise ValueError(
                 f"Static bearer tokens in REGAGENT_MCP_TOKENS must be at least {min_token_bytes} bytes."
             )
@@ -122,14 +139,22 @@ def parse_static_tokens_json(
         role = str(entry["role"])
         if role not in VALID_ROLES:
             raise ValueError(f"Invalid role {role!r} in static token configuration")
+        raw_sub = entry.get("subject")
+        if raw_sub is None:
+            subject = "static-client"
+        elif isinstance(raw_sub, str) and raw_sub.strip():
+            subject = raw_sub.strip()
+        else:
+            raise ValueError("Static token 'subject' in REGAGENT_MCP_TOKENS must be a non-empty string.")
         raw_scopes = entry["scopes"] if "scopes" in entry and entry["scopes"] is not None else ("read",)
-        scopes = (
-            tuple(str(s) for s in raw_scopes)
-            if isinstance(raw_scopes, (list, tuple, set))
-            else (str(raw_scopes),)
-        )
-        out[token_val] = StaticTokenIdentity(
-            subject=str(entry.get("subject") or "static-client"),
+        if isinstance(raw_scopes, str):
+            scopes = (raw_scopes,)
+        elif isinstance(raw_scopes, (list, tuple, set)) and all(isinstance(s, str) for s in raw_scopes):
+            scopes = tuple(raw_scopes)
+        else:
+            raise ValueError("Static token 'scopes' in REGAGENT_MCP_TOKENS must be a string or list of strings.")
+        out[cleaned_token] = StaticTokenIdentity(
+            subject=subject,
             role=role,  # type: ignore[arg-type]
             scopes=scopes,
         )
@@ -242,9 +267,14 @@ class BearerRbacTokenVerifier(TokenVerifier):
             return None
         if "scopes" in claims and claims["scopes"] is not None:
             raw_scopes = claims["scopes"]
+            if isinstance(raw_scopes, str):
+                scopes = [raw_scopes] if raw_scopes.strip() else []
+            elif isinstance(raw_scopes, list) and all(isinstance(s, str) for s in raw_scopes):
+                scopes = list(raw_scopes)
+            else:
+                return None
         else:
-            raw_scopes = ["read"]
-        scopes = [str(s) for s in raw_scopes] if isinstance(raw_scopes, list) else [str(raw_scopes)]
+            scopes = ["read"]
         exp = int(claims["exp"])
         allowed = list(allowed_roles_for_role(role))
         return AccessToken(

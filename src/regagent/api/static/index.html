@@ -1054,7 +1054,7 @@
           </div>
 
           <div id="auditKpis" class="kpi-grid hidden">
-            <div class="kpi-card"><span>Total Requests</span><strong id="kpiTotal">0</strong></div>
+            <div class="kpi-card"><span>Loaded Requests</span><strong id="kpiTotal">0</strong></div>
             <div class="kpi-card"><span>Answers</span><strong id="kpiAnswer" style="color:var(--ok);">0</strong></div>
             <div class="kpi-card"><span>Clarifications</span><strong id="kpiClarify" style="color:var(--warn);">0</strong></div>
             <div class="kpi-card"><span>Refusals</span><strong id="kpiRefuse" style="color:var(--err);">0</strong></div>
@@ -1070,7 +1070,7 @@
 
           <div class="table-card">
             <div id="auditWrap" class="table-scroll">
-              <div class="empty-state">Sign in with a <code>compliance_officer</code> Bearer JWT (`audit` scope) and click <strong>Refresh</strong>.</div>
+              <div class="empty-state">Sign in with a <code>compliance_officer</code> Bearer JWT (<code>audit</code> scope) and click <strong>Refresh</strong>.</div>
             </div>
           </div>
         </div>
@@ -1156,6 +1156,7 @@
     const shell = document.querySelector(".shell");
 
     const WELCOME_HTML = feed.innerHTML;
+    let demoTokenEnabled = false;
     let chatEpoch = 0;
     let activeThreadId = null;
     let activeAbort = null;
@@ -1401,8 +1402,15 @@
     $("editTokenBtn").addEventListener("click", () => { editingToken = !editingToken; syncAuthUi(tokenInput.value); if (editingToken) tokenInput.focus(); });
     $("signOutBtn").addEventListener("click", () => {
       editingToken = false; tokenInput.value = "";
-      try { sessionStorage.removeItem("regagent_jwt"); } catch { /* ignore */ }
+      try { sessionStorage.removeItem("regagent_jwt"); sessionStorage.removeItem("regagent_history"); } catch { /* ignore */ }
       syncAuthUi("");
+      sessionHistory = []; renderHistory();
+      lastQueryPayload = null; activeThreadId = null;
+      if (activeAbort) { activeAbort.abort(); activeAbort = null; }
+      setBusy(false); closeInspector();
+      feed.innerHTML = WELCOME_HTML; bindWelcomeActions();
+      const hDemo = $("heroDemoBtn");
+      if (hDemo) hDemo.classList.toggle("hidden", !demoTokenEnabled);
       auditEntries = []; $("auditBadge").classList.add("hidden");
       $("auditKpis").classList.add("hidden"); $("auditVerdicts").classList.add("hidden"); $("exportCsvBtn").classList.add("hidden");
       $("auditWrap").innerHTML = `<div class="empty-state">Signed out. Sign in with a <code>compliance_officer</code> Bearer JWT to inspect audit entries.</div>`;
@@ -1509,6 +1517,8 @@
         btn.addEventListener("click", () => {
           $("queryInput").value = btn.dataset.q || "";
           $("asOfInput").value = btn.dataset.asof || "";
+          $("entitySelect").value = btn.dataset.entity || "";
+          $("followUpToggle").checked = false;
           updateFilterChips();
           autoGrow();
           $("queryInput").focus();
@@ -1524,10 +1534,13 @@
     // 3 Independent Service Health Indicators
     async function loadHealth() {
       $("healthText").textContent = "Connecting…";
+      const coldTimer = setTimeout(() => {
+        if ($("healthText").textContent === "Connecting…") $("healthText").textContent = "Waking server…";
+      }, 4000);
       try {
         const [metaRes, readyRes] = await Promise.all([
-          fetch("/health"),
-          fetch("/ready").catch(() => null),
+          fetchWithTimeout("/health", {}, 20000),
+          fetchWithTimeout("/ready", {}, 20000).catch(() => null),
         ]);
         if (!metaRes.ok) throw new Error(`HTTP ${metaRes.status}`);
         const data = await parseResponse(metaRes);
@@ -1547,27 +1560,31 @@
         const vecRaw = checks.retrieval || "unknown";
         const vecOk = vecRaw === "ok" || vecRaw === "in_memory";
         $("svcVecDot").className = "dot " + (vecOk ? "ok" : "err");
-        $("svcVecState").textContent = vecRaw === "ok" ? "Connected" : (vecRaw === "in_memory" ? "In-Memory" : "Unavailable");
+        $("svcVecState").textContent = vecRaw === "ok" ? "Connected" : (vecRaw === "in_memory" ? "In-Memory" : `Unavailable (${vecRaw})`);
         $("svcVecNote").textContent = data.retrieval_backend === "pgvector" ? "Neon pgvector halfvec + SQL BM25" : "Qdrant hybrid store";
 
         const pgRaw = checks.postgres || "unknown";
         const pgOk = pgRaw === "ok" || pgRaw === "in_memory";
         $("svcPgDot").className = "dot " + (pgOk ? "ok" : "err");
-        $("svcPgState").textContent = pgRaw === "ok" ? "Connected" : (pgRaw === "in_memory" ? "In-Memory" : "Unavailable");
+        $("svcPgState").textContent = pgRaw === "ok" ? "Connected" : (pgRaw === "in_memory" ? "In-Memory" : `Unavailable (${pgRaw})`);
         $("svcPgNote").textContent = data.postgres_configured ? "Checkpoints & audit ledger" : "Ephemeral memory saver";
 
         $("snapshotPill").textContent = data.snapshot_version || "—";
-        $("pgPill").textContent = data.retrieval_backend === "pgvector" ? "Neon pgvector" : (data.postgres_configured ? "Qdrant + PG17" : "In-Memory");
+        $("pgPill").textContent = data.retrieval_backend === "pgvector" ? "Neon pgvector" : (data.postgres_configured ? "Qdrant + Postgres" : "In-Memory");
         $("statAsOf").textContent = data.default_as_of_date || "—";
         $("statDemo").textContent = data.demo_token_enabled ? "Enabled (analyst)" : "Disabled";
         $("statAuth").textContent = data.auth_configured ? "JWT / RBAC active" : "Not configured";
         $("lastCheckedLabel").textContent = `Last checked: ${new Date().toLocaleTimeString()}`;
 
-        const showDemo = Boolean(data.demo_token_enabled);
-        $("demoTokenBtn").classList.toggle("hidden", !showDemo);
+        const docsLink = document.querySelector('a[href="/docs"]');
+        if (docsLink) docsLink.classList.toggle("hidden", data.expose_docs === false);
+
+        demoTokenEnabled = Boolean(data.demo_token_enabled);
+        $("demoTokenBtn").classList.toggle("hidden", !demoTokenEnabled);
         const hDemo = $("heroDemoBtn");
-        if (hDemo) hDemo.classList.toggle("hidden", !showDemo);
+        if (hDemo) hDemo.classList.toggle("hidden", !demoTokenEnabled);
       } catch {
+        demoTokenEnabled = false;
         $("healthDot").className = "dot err";
         $("navStatusDot").className = "dot err";
         $("healthText").textContent = "Offline";
@@ -1578,6 +1595,8 @@
         $("demoTokenBtn").classList.add("hidden");
         const hDemo = $("heroDemoBtn");
         if (hDemo) hDemo.classList.add("hidden");
+      } finally {
+        clearTimeout(coldTimer);
       }
     }
     $("recheckBtn").addEventListener("click", loadHealth);
@@ -1590,7 +1609,7 @@
       showError("chat", "");
       btn.disabled = true;
       try {
-        const res = await fetch("/v1/demo-token", { method: "POST" });
+        const res = await fetchWithTimeout("/v1/demo-token", { method: "POST" }, 90000);
         const data = await parseResponse(res);
         if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
         editingToken = false;
@@ -1689,7 +1708,18 @@
         callouts.push(`<div class="callout superseded"><strong>Superseded / Stale Source:</strong> Legacy instruction is withdrawn or replaced under current law.</div>`);
       }
       if (flags.includes("corpus_gap")) {
-        callouts.push(`<div class="callout gap"><strong>Corpus Gap (2016–2025):</strong> The 2016 RBI KYC Master Direction and intervening amendments are absent from this snapshot.</div>`);
+        const gapConflict = (ts.conflicts || []).find((c) =>
+          c.code === "missing_authorised_persons_2025" ||
+          c.code === "partial_gap_interim_coverage" ||
+          c.code === "missing_2016_2025_md"
+        );
+        const gapTitle = gapConflict && gapConflict.code === "missing_authorised_persons_2025"
+          ? "Corpus Gap (2025 Direction Missing):"
+          : "Corpus Gap (2016–2025):";
+        const gapMsg = gapConflict && gapConflict.message
+          ? gapConflict.message
+          : "The 2016 RBI KYC Master Direction and intervening amendments are absent from this snapshot.";
+        callouts.push(`<div class="callout gap"><strong>${escapeHtml(gapTitle)}</strong> ${escapeHtml(gapMsg)}</div>`);
       }
 
       const stratHtml = data.retrieval_strategy ? `<span class="badge mono">${escapeHtml(data.retrieval_strategy)}</span>` : "";
@@ -1714,7 +1744,10 @@
           const label = String(opt ?? "");
           return `<button type="button" class="hitl-btn" data-tid="${escapeHtml(fullTid)}" data-opt="${escapeHtml(label)}">${escapeHtml(label.replaceAll("_", " "))}</button>`;
         }).join("");
-        hitlHtml = `<div class="hitl-box"><div class="hitl-head">Clarification Required — Choose regulated entity category to resume:</div><div class="hitl-options">${opts}</div></div>`;
+        const hitlPrompt = (data.interrupt_payload && data.interrupt_payload.question)
+          ? String(data.interrupt_payload.question)
+          : "Clarification Required — Choose regulated entity category to resume:";
+        hitlHtml = `<div class="hitl-box"><div class="hitl-head">${escapeHtml(hitlPrompt)}</div><div class="hitl-options">${opts}</div></div>`;
       }
 
       const drawers = [];
@@ -1725,7 +1758,7 @@
         const items = data.verified_quotes.map((q) => {
           const idx = addInsp({
             kind: "verified", title: q.title, act_id: q.act_id, section_path: q.section_path,
-            chunk_id: q.chunk_id, min_role: "analyst", passage: q.quote,
+            chunk_id: q.chunk_id, min_role: q.min_role || "analyst", passage: q.quote,
             as_of: ts.as_of, snapshot_date: ts.snapshot_date,
             effective_date: activeEd && activeEd.act_id === q.act_id ? activeEd.effective_date : "",
           });
@@ -1868,7 +1901,7 @@
       autoGrow();
 
       try {
-        const res = await fetchWithTimeout("/v1/query", { method: "POST", headers, body: JSON.stringify(payload) }, 60000, ctrl);
+        const res = await fetchWithTimeout("/v1/query", { method: "POST", headers, body: JSON.stringify(payload) }, 95000, ctrl);
         const data = await parseResponse(res);
         if (epoch !== chatEpoch) return;
         thinkNode.remove();
@@ -1879,8 +1912,8 @@
           return;
         }
         if (data.thread_id) { activeThreadId = String(data.thread_id); updateFilterChips(); }
-        // Only save redacted summary if server returned no PII (never store raw PII in history!).
-        if (!data.pii_audit || !data.pii_audit.has_pii) pushHistory(queryText);
+        // Always persist redacted safe_query (never raw PII!) in session history.
+        pushHistory((data.pii_audit && data.pii_audit.has_pii) ? (data.safe_query || "") : queryText);
         appendAgentMessage(data);
       } catch (err) {
         if (epoch === chatEpoch) {
@@ -1912,7 +1945,7 @@
         const res = await fetchWithTimeout(
           "/v1/resume",
           { method: "POST", headers, body: JSON.stringify({ thread_id: threadId, clarification: option }) },
-          60000, ctrl
+          95000, ctrl
         );
         const data = await parseResponse(res);
         if (epoch !== chatEpoch) return;
@@ -2002,7 +2035,7 @@
       const rowsHtml = pageRows.map((e, idx) => {
         const flags = (e.flags || []).map((f) => `<span class="badge flag-future">${escapeHtml(f)}</span>`).join(" ");
         return `
-          <tr class="audit-row" data-row-idx="${idx}" title="Click to toggle JSON">
+          <tr class="audit-row" data-row-idx="${idx}" tabindex="0" role="button" aria-expanded="false" title="Click or press Enter to toggle JSON">
             <td class="mono-cell" style="white-space:nowrap;">${escapeHtml(formatTime(e.created_at))}</td>
             <td><strong>${escapeHtml(e.caller_subject || "—")}</strong><br><span style="font-size:0.69rem; color:var(--muted);">${escapeHtml(e.caller_role || "")}</span></td>
             <td><span class="badge ${safeVerdictClass(e.verdict)}">${escapeHtml(e.verdict || "—")}</span></td>
@@ -2016,9 +2049,19 @@
         ? `<div style="padding:12px; text-align:center; border-top:1px solid var(--border);"><button id="auditMoreBtn" type="button" class="btn btn-secondary btn-sm">Show more (${filtered.length - auditShown} remaining)</button></div>`
         : "";
       $("auditWrap").innerHTML = `<table><thead><tr><th>Time</th><th>Caller</th><th>Verdict</th><th>Flags</th><th>Redacted Query</th><th>Act IDs</th></tr></thead><tbody>${rowsHtml}</tbody></table>${moreHtml}`;
-      $("auditWrap").querySelectorAll("tr.audit-row").forEach((tr) => tr.addEventListener("click", () => {
-        const d = $(`auditDetail_${tr.dataset.rowIdx}`); if (d) d.classList.toggle("hidden");
-      }));
+      $("auditWrap").querySelectorAll("tr.audit-row").forEach((tr) => {
+        const toggleRow = () => {
+          const d = $(`auditDetail_${tr.dataset.rowIdx}`);
+          if (d) {
+            const open = !d.classList.toggle("hidden");
+            tr.setAttribute("aria-expanded", String(open));
+          }
+        };
+        tr.addEventListener("click", toggleRow);
+        tr.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleRow(); }
+        });
+      });
       const mb = $("auditMoreBtn");
       if (mb) mb.addEventListener("click", () => { auditShown += auditPageSize; renderAuditTable(); });
     }
@@ -2068,6 +2111,8 @@
       updateFilterChips();
       feed.innerHTML = WELCOME_HTML;
       bindWelcomeActions();
+      const hDemo = $("heroDemoBtn");
+      if (hDemo) hDemo.classList.toggle("hidden", !demoTokenEnabled);
       showError("chat", "");
       switchView("chat");
       $("queryInput").focus();

@@ -122,4 +122,4 @@ Details, threat model & missed cases: [docs/pii_guard_eval.md](pii_guard_eval.md
 | `D_hybrid_gemini_extracted` | `87.8%` / `94.4%` / `0.818` | `77.78%` / `82.22%` / `0.7227` | **`85.56%` / `92.22%` / `0.7791`** | `3/35` / `5/35` |
 | `D_hybrid_gemini_filtered_temporal` | `96.7%` / `98.9%` / `0.891` | `85.56%` / `88.89%` / `0.8141` | **`94.44%` / `95.56%` / `0.8625`** | `0/35` / `0/35` |
 
-*Source: Neon Postgres 17 + `pgvector 0.8.7` (`halfvec(3072)` HNSW), `79 MB` DB, measured on `v1.0.0-live` prior to V1.1 Wave 3 `title`/`section_path` DDL & ref-token enhancements. See [DEPLOY.md](../DEPLOY.md) for deployment specs.*
+*Source: Neon PostgreSQL 18.7 + `pgvector 0.8.7` (`halfvec(3072)` HNSW), `84 MB` DB, measured on `v1.0.0-live` prior to V1.1 Wave 3 `title`/`section_path` DDL & ref-token enhancements. See [DEPLOY.md](../DEPLOY.md) for deployment specs.*

@@ -3,7 +3,7 @@ import re
 
 import pandas as pd
 
-YEAR_MIN, YEAR_MAX = 1935, 2026  # RBI founded 1935; snapshot is v2026.08
+YEAR_MIN, YEAR_MAX = 1935, 2030  # RBI founded 1935; forward headroom past snapshot v2026.08
 
 # Two-line header, blank line, body. The second line is the dataset's own truncated
 # lead-in (chapter + section + first words), so we keep it separately as ctx_line.

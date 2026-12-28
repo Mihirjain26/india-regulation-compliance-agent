@@ -534,18 +534,17 @@ def build_compliance_graph(
 
         # Indirect chunk-level prompt injection quarantine.
         quarantined: QuarantinedContext = quarantine_chunks(kept_hits)
-        # Attach stripped body text solely for exact-quote verification so unstripped poison
-        # cannot verify inside verify_quotes_against_hits().
-        stripped_map: dict[str, str] = {}
+        # Attach stripped body text solely for exact-quote verification keyed by XML `idx` (BUG-23).
+        stripped_map: dict[int, str] = {}
         for q_m in re.finditer(
-            r'<retrieved_evidence\s+idx="\d+"[^>]*>\s*(.*?)\s*</retrieved_evidence>',
+            r'<retrieved_evidence\s+idx="(\d+)"[^>]*>\s*(.*?)\s*</retrieved_evidence>',
             quarantined.prompt_xml,
             re.DOTALL,
         ):
-            stripped_map[str(len(stripped_map))] = html.unescape(q_m.group(1))
+            stripped_map[int(q_m.group(1)) - 1] = html.unescape(q_m.group(2))
         for i, h in enumerate(kept_hits):
-            if str(i) in stripped_map:
-                h["quarantined_body"] = stripped_map[str(i)]
+            if i in stripped_map:
+                h["quarantined_body"] = stripped_map[i]
 
         extra_flags: list[FlagType] = list(state.get("extra_flags") or ())
         if not entities and _ENTITY_SCOPED_HINT_RE.search(state["safe_query"]):
@@ -658,6 +657,7 @@ def build_compliance_graph(
             if outcome.verdict == "answer"
             else []
         )
+        role_by_chunk = {str(h.get("chunk_id") or ""): str(h.get("min_role") or "analyst") for h in kept_hits}
         verified_quote_dicts = [
             {
                 "act_id": q.act_id,
@@ -665,6 +665,7 @@ def build_compliance_graph(
                 "chunk_id": q.chunk_id,
                 "quote": q.quote,
                 "title": q.title,
+                "min_role": role_by_chunk.get(q.chunk_id, "analyst"),
             }
             for q in outcome.verified_quotes
         ]
@@ -853,11 +854,12 @@ def run_agent_query(
                     )
 
         attached_sinks = getattr(compiled_graph, "_regagent_sinks", None)
+        clean_query = query.replace("\x00", "")
         if attached_sinks is not None:
-            safe_query, pre_pii_audit = attached_sinks.redact_input(query)
+            safe_query, pre_pii_audit = attached_sinks.redact_input(clean_query)
         else:
             hmac_key = getattr(compiled_graph, "_regagent_hmac_key", None)
-            res = PiiGuard(audit_hmac_key=hmac_key).redact(query)
+            res = PiiGuard(audit_hmac_key=hmac_key).redact(clean_query)
             safe_query, pre_pii_audit = res.redacted_text, res.to_audit_dict()
 
         # Fast-refusal path on brand-new threads: skip PostgresSaver checkpoint I/O (V11-09 / AUD-29).
@@ -990,12 +992,37 @@ def run_agent_query(
         return result
 
 
+def _merge_pii_audits(base: dict[str, Any] | None, extra: dict[str, Any] | None) -> dict[str, Any]:
+    """Merge two DPDP-minimized `pii_audit` dicts without losing detections across HITL resume (BUG-15)."""
+    b = dict(base or {})
+    e = dict(extra or {})
+    if not e or not e.get("has_pii"):
+        return b if b else {
+            "has_pii": False,
+            "total_detections": 0,
+            "counts_by_entity": {},
+            "entity_types": [],
+            "had_obfuscation": False,
+        }
+    counts: dict[str, int] = dict(b.get("counts_by_entity") or {})
+    for ent, cnt in (e.get("counts_by_entity") or {}).items():
+        counts[ent] = int(counts.get(ent, 0)) + int(cnt)
+    return {
+        "has_pii": True,
+        "total_detections": int(b.get("total_detections", 0)) + int(e.get("total_detections", 0)),
+        "counts_by_entity": dict(sorted(counts.items())),
+        "entity_types": sorted(counts.keys()),
+        "had_obfuscation": bool(b.get("had_obfuscation")) or bool(e.get("had_obfuscation")),
+    }
+
+
 def resume_agent_query(
     compiled_graph: Any,
     *,
     caller_ctx: CallerRbacContext,
     thread_id: str,
     resume_value: Any,
+    resume_pii_audit: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Resume an interrupted LangGraph HITL checkpoint with strict owner & fresh-RBAC enforcement."""
     clean_tid = (thread_id or "").strip()
@@ -1028,13 +1055,26 @@ def resume_agent_query(
             audit_hmac_key=getattr(compiled_graph, "_regagent_hmac_key", None)
         )
         if isinstance(resume_value, str):
-            safe_resume: Any = (
-                attached_sinks.redact_input(resume_value)[0]
-                if attached_sinks is not None
-                else guard.redact(resume_value).redacted_text
-            )
+            clean_resume = resume_value.replace("\x00", "")
+            if attached_sinks is not None:
+                safe_resume, detected_audit = attached_sinks.redact_input(clean_resume)
+            else:
+                res_obj = guard.redact(clean_resume)
+                safe_resume, detected_audit = res_obj.redacted_text, res_obj.to_audit_dict()
         else:
-            safe_resume, _ = sanitize_payload(resume_value, guard=guard)
+            safe_resume, counts = sanitize_payload(resume_value, guard=guard)
+            detected_audit = {
+                "has_pii": bool(counts),
+                "total_detections": sum(counts.values()),
+                "counts_by_entity": dict(counts),
+                "entity_types": sorted(counts),
+                "had_obfuscation": False,
+            }
+        # Preserve caller-supplied pre-redaction audit (e.g. FastAPI already scrubbed raw input)
+        # without double-counting; otherwise record detections discovered here (BUG-15).
+        effective_resume_audit = resume_pii_audit if resume_pii_audit is not None else detected_audit
+        prev_pii = dict(snapshot.values.get("pii_audit") or snapshot.values.get("pre_pii_audit") or {})
+        merged_pii = _merge_pii_audits(prev_pii, effective_resume_audit)
 
         # Atomically refresh caller role/allowed_roles from the current bearer token so a role
         # downgrade takes effect immediately on resume.
@@ -1045,6 +1085,8 @@ def resume_agent_query(
                     "caller_role": caller_ctx.role,
                     "allowed_roles": caller_ctx.allowed_roles,
                     "caller_scopes": caller_ctx.scopes,
+                    "pre_pii_audit": merged_pii,
+                    "pii_audit": merged_pii,
                 },
             ),
             config=config,

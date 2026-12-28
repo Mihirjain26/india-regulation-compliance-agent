@@ -224,9 +224,9 @@ Engineering log of data, ingestion, infrastructure, retrieval/evaluation, tempor
 - **Resolved during v1 live Docker launch (`2026-12-20`):**
   - `uv_build` failed inside `Dockerfile` because `.dockerignore` omitted `README.md` (`pyproject.toml` declares `readme = "README.md"`); fixed via `!README.md` and `COPY README.md ./`.
   - Docker `--env-file .env` passed literal quotes around `GEMINI_API_KEY` (`API_KEY_INVALID`); unquoted `.env` cleanly and passed `REGAGENT_ALLOWED_ORIGINS` for `REGAGENT_API_HOST=0.0.0.0`.
-- **Deferred (`v1.1` candidates — do not tune on `heldout`):**
-  - Calibrate the cross-provider Groq judge against 30–50 hand-labeled `dev` outputs (Cohen's kappa) before enabling `--judge groq`.
-  - Replace static out-of-scope regulator regexes in `verify.py` with a retrieval-score threshold or small classifier.
-  - Scope `not_yet_effective` flagging to cited/relevant DPDP provisions rather than any stray DPDP chunk in `kept_hits`.
-  - Distinguish mid-synthesis failure checkpoints (`503` leaving `existing.next` non-empty) from HITL interrupts on `409` responses.
+- **Deferred (`v1.1` remaining gates — do not tune on `heldout`):**
+  - Calibrate the cross-provider Groq judge against 30–50 hand-labeled `dev` outputs (Cohen's kappa) before enabling `--judge groq` (`0/39` rows labeled in `eval/results/judge_calibration_dev.csv`).
+  - Replace static out-of-scope regulator regexes (`_OUT_OF_SCOPE_DOMAIN_PAT`) in `verify.py` with a retrieval-score threshold or small classifier.
+  - Distinguish mid-synthesis failure checkpoints (`503` leaving `existing.next` non-empty) from HITL interrupts on `409` responses, and back `demo_daily_limiter` with Postgres rather than in-memory state.
+  - *(Addressed in V1.1 Wave 1–2 / full-audit local patches: `not_yet_effective` & `mentions_dpdp_only` scoping in `check.py`, shared pool + LLM circuit breaker + per-`thread_id` locks, pure ASGI 64 KB body limit, post-auth rate limiting, and `missing_authorised_persons_2025` corpus-gap warning. Live Neon `--migrate-tsv` DDL and Render promotion await approval.)*
 - **V1.1 Production Audit (`2026-12-28`, `AUD-01`..`AUD-34`):** Full audit findings, severity register, implementation roadmap, and release gates live in [docs/v1.1/FAILURE_REGISTER.md](v1.1/FAILURE_REGISTER.md) and [docs/v1.1/V1.1_ROADMAP.md](v1.1/V1.1_ROADMAP.md).

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import re
 import threading
 from collections.abc import Sequence
@@ -138,34 +139,24 @@ _SELECT_COLS = (
 
 
 def format_halfvec(vector: Sequence[float]) -> str:
-    """Format a float embedding into pgvector `halfvec` text literal syntax."""
-    return "[" + ",".join(f"{float(x):.6g}" for x in vector) + "]"
+    """Format a finite float embedding into pgvector `halfvec` text literal syntax."""
+    vals: list[float] = []
+    for x in vector:
+        fx = float(x)
+        if not math.isfinite(fx):
+            raise ValueError(f"Embedding contains non-finite value {fx!r}; refusing to format halfvec.")
+        vals.append(fx)
+    return "[" + ",".join(f"{fx:.6g}" for fx in vals) + "]"
 
 
-_REF_CIRCULAR_RE = re.compile(r"\brbi(?:/dor)?/\d{4}-\d{2}/\d+\b", re.IGNORECASE)
-_REF_SECTION_RE = re.compile(r"\b(?:section|rule|schedule)\s+\d+(?:\(\d+\)(?:\([a-z]\))?)?", re.IGNORECASE)
 _UNSUPPORTED_PGVECTOR_MODES = frozenset({"dense_qwen3", "hybrid_qwen3"})
 
 
-def _extract_ref_tokens(query: str) -> list[str]:
-    """Emit compact alphanumeric tokens for RBI circular IDs and section subsections (AUD-15)."""
-    refs: list[str] = []
-    for pat in (_REF_CIRCULAR_RE, _REF_SECTION_RE):
-        for m in pat.finditer(query or ""):
-            compact = re.sub(r"[^a-z0-9]", "", m.group(0).lower())
-            if compact and compact not in refs:
-                refs.append(compact)
-    return refs
-
-
 def _query_tokens(query: str) -> list[str]:
+    """Tokenize query into indexable Snowball/Postgres terms matching `regagent_chunks.tsv` (BUG-14)."""
     raw_tokens = _TOKEN_RE.findall((query or "").lower())
     filtered: list[str] = []
     seen: set[str] = set()
-    for ref_tok in _extract_ref_tokens(query):
-        if ref_tok not in seen:
-            seen.add(ref_tok)
-            filtered.append(ref_tok)
     for tok in raw_tokens:
         if len(tok) < 2 and not tok.isdigit():
             continue
@@ -261,6 +252,42 @@ def setup_pgvector_schema(conn: Any) -> None:
     """Create `vector` extension, chunk/memo/BM25-stats tables, and FTS/RBAC/HNSW indexes."""
     for stmt in _SCHEMA_STMTS:
         conn.execute(stmt)
+
+
+_TSV_EXPRESSION = (
+    "to_tsvector('english', coalesce(title, '') || ' ' || coalesce(section_path, '') || ' ' || "
+    "coalesce(ctx_line, '') || ' ' || coalesce(body, ''))"
+)
+
+
+def migrate_pgvector_tsv(conn: Any) -> dict[str, Any]:
+    """Idempotently upgrade legacy `tsv` columns to index `title` and `section_path` (BUG-13).
+
+    Does NOT alter embeddings or invoke any external API. Rebuilds GIN indexes and BM25 stats.
+    """
+    migrated: list[str] = []
+    specs = (
+        ("regagent_chunks", "idx_regagent_chunks_tsv"),
+        ("regagent_rbac_memos", "idx_regagent_memos_tsv"),
+    )
+    for table, index_name in specs:
+        row = conn.execute(
+            "SELECT generation_expression FROM information_schema.columns "
+            "WHERE table_schema = 'public' AND table_name = %s AND column_name = 'tsv'",
+            (table,),
+        ).fetchone()
+        expr = str(row[0] if row and not isinstance(row, dict) else (row.get("generation_expression") if row else "") or "").lower()
+        if "title" in expr and "section_path" in expr:
+            continue
+        conn.execute(f"DROP INDEX IF EXISTS {index_name}")
+        conn.execute(f"ALTER TABLE {table} DROP COLUMN IF EXISTS tsv")
+        conn.execute(
+            f"ALTER TABLE {table} ADD COLUMN tsv TSVECTOR GENERATED ALWAYS AS ({_TSV_EXPRESSION}) STORED"
+        )
+        conn.execute(f"CREATE INDEX IF NOT EXISTS {index_name} ON {table} USING GIN (tsv)")
+        migrated.append(table)
+    stats = refresh_bm25_stats(conn)
+    return {"migrated_tables": migrated, "bm25_stats": stats}
 
 
 def refresh_bm25_stats(conn: Any) -> dict[str, Any]:
@@ -591,7 +618,7 @@ class PgVectorRegulationBackend:
                     settings=self._settings,
                     precomputed=self._precomputed,
                 )
-                if mode in ("dense", "dense_qwen3"):
+                if mode == "dense":
                     hits = self._run_dense(qvec, effective_filters, k)
                 else:
                     hits = self._run_hybrid_rrf(query, qvec, effective_filters, k)

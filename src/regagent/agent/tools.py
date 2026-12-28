@@ -194,8 +194,10 @@ def run_routed_retrieval(
                 strategy = "repeal_boost"
 
     # Analysts never query regagent_rbac_memos at all.
+    # Omit public `act_id` filter on memos so multi-entity queries retain MEMO_* chunks (BUG-17).
+    memo_filters = {k_f: v_f for k_f, v_f in base_filters.items() if k_f != "act_id"}
     memo_hits = (
-        backend.search_memos(safe_query, filters=base_filters, k=top_k)
+        backend.search_memos(safe_query, filters=memo_filters, k=top_k)
         if "compliance_officer" in caller_ctx.allowed_roles
         else []
     )
