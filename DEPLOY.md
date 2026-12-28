@@ -69,11 +69,9 @@ uv run python -m regagent.ingest.index_pgvector --refresh-bm25-only
    - `GEMINI_API_KEY` — your Gemini API key (unquoted)
    - `REGAGENT_MCP_JWT_SECRET` — `>= 32` random bytes
    - `REGAGENT_PII_AUDIT_HMAC_KEY` — `>= 32` random bytes
-   - Initially set `REGAGENT_ALLOWED_HOSTS` and `REGAGENT_ALLOWED_ORIGINS` to `*`? **No** — wait for step 4 and set the exact Render hostname immediately after the first deploy!
-4. Once Render assigns `https://<your-app>.onrender.com`, set:
-   - `REGAGENT_ALLOWED_HOSTS=<your-app>.onrender.com`
-   - `REGAGENT_ALLOWED_ORIGINS=https://<your-app>.onrender.com`
-   and trigger a redeploy.
+   - `REGAGENT_ALLOWED_HOSTS` — set to `<your-app>.onrender.com,127.0.0.1,localhost` (no `https://`, no trailing slash). Leaving it blank falls back to `127.0.0.1,localhost,::1` in `config.py`, causing `TrustedHostMiddleware` to reject Render's `/healthz` probes with HTTP `400`.
+   - `REGAGENT_ALLOWED_ORIGINS` — set to `https://<your-app>.onrender.com` (no trailing slash).
+4. Both `/` and `/healthz` accept `GET` and `HEAD`, and Render's assigned URL can be verified once live.
 
 `render.yaml` already sets:
 - `REGAGENT_RETRIEVAL_BACKEND=pgvector`

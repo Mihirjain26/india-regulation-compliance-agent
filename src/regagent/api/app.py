@@ -479,15 +479,26 @@ def create_api_app(
     allow_loopback_origins = cfg.api_host.strip().lower() in _LOOPBACK_HOSTS
     limiter = _SlidingWindowRateLimiter(cfg.rate_limit_rpm)
     demo_limiter = _SlidingWindowRateLimiter(10)
+    diag_logger = logging.getLogger("uvicorn.error")
+    diag_logger.info(
+        "API host policy: allowed_hosts=%s allowed_origins=%s",
+        allowed_hosts,
+        sorted(explicit_origins),
+    )
+    probe_logged: set[tuple[str, str, int]] = set()
 
     @app.middleware("http")
     async def security_and_origin_middleware(request: Request, call_next: Any):
+        req_host = (request.headers.get("host") or "").strip()
         origin = request.headers.get("origin")
         if origin and not _is_allowed_origin(
             origin,
             allow_loopback=allow_loopback_origins,
             explicit_origins=explicit_origins,
         ):
+            diag_logger.warning(
+                "Blocked Origin on %s %s host=%r", request.method, request.url.path, req_host
+            )
             return JSONResponse(
                 status_code=status.HTTP_403_FORBIDDEN,
                 content={"detail": "Cross-origin browser requests are forbidden."},
@@ -516,6 +527,28 @@ def create_api_app(
                 )
 
         response = await call_next(request)
+        if response.status_code >= 400:
+            key = (request.method, request.url.path, response.status_code)
+            if key not in probe_logged or request.url.path in ("/", "/healthz"):
+                probe_logged.add(key)
+                diag_logger.warning(
+                    "HTTP %d on %s %s host=%r",
+                    response.status_code,
+                    request.method,
+                    request.url.path,
+                    req_host,
+                )
+        elif request.url.path in ("/", "/healthz"):
+            key = (request.method, request.url.path, response.status_code)
+            if key not in probe_logged:
+                probe_logged.add(key)
+                diag_logger.info(
+                    "Probe OK %d on %s %s host=%r",
+                    response.status_code,
+                    request.method,
+                    request.url.path,
+                    req_host,
+                )
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
@@ -547,7 +580,7 @@ def create_api_app(
             content={"detail": "Internal server error.", "request_id": req_id},
         )
 
-    @app.get("/", include_in_schema=False)
+    @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
     def ui_home() -> FileResponse:
         if not _STATIC_INDEX_PATH.is_file():
             raise HTTPException(
@@ -556,7 +589,7 @@ def create_api_app(
             )
         return FileResponse(_STATIC_INDEX_PATH, media_type="text/html")
 
-    @app.get("/healthz", include_in_schema=False)
+    @app.api_route("/healthz", methods=["GET", "HEAD"], include_in_schema=False)
     def liveness() -> dict[str, str]:
         return {"status": "ok"}
 

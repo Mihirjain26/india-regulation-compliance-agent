@@ -450,6 +450,8 @@ def test_api_v1_security_headers_validation_conflicts_and_audit_hardening() -> N
 
         hz = client.get("/healthz")
         assert hz.status_code == 200
+        assert client.head("/healthz").status_code == 200
+        assert client.head("/").status_code == 200
         assert hz.headers["x-content-type-options"] == "nosniff"
         assert hz.headers["x-frame-options"] == "DENY"
         assert hz.headers["referrer-policy"] == "no-referrer"
