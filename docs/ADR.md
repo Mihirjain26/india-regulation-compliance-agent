@@ -256,11 +256,28 @@
   - *Alternative A — Relying on node-internal `ingress_guard` without pre-invoke scrubbing:* Leaks raw user identifiers into LangGraph step-0 SQLite/Postgres checkpoint tables.
   - *Alternative B — SQLite checkpointer inside container / trust-header `X-Role`:* SQLite locks under multi-worker HTTP traffic, and trusted headers permit trivial RBAC spoofing.
 
+### ADR-26: Zero-Card Deployment Backend — Neon Postgres 17 `pgvector` (`halfvec(3072)`) + Portable Pure-SQL Okapi BM25 (`src/regagent/retrieval/pgvector_store.py`, `src/regagent/ingest/index_pgvector.py`, `render.yaml`)
+- **Choice:** Added an opt-in `REGAGENT_RETRIEVAL_BACKEND=pgvector` backend alongside the default `qdrant` backend, targeting **Neon Free (Postgres 17, `pgvector 0.8.7`, `ap-southeast-1`) + Render Free (`512 MiB` RAM, Docker Blueprint `render.yaml`)** with zero credit card required:
+  - **Storage & HNSW (`halfvec(3072)`):** Postgres `vector` caps HNSW at `2,000` dims, so `3072d` Gemini embeddings use **`halfvec(3072)`** (`m=16, ef_construction=64`), keeping Neon DB size at **`79 MB`** (`3,574` chunks, `0` null embeddings, `10` RBAC memos, `4,786` lexemes) and fitting Render Free comfortably (`195.7 MiB` idle / `205.1 MiB` peak of `512 MiB` across 8 concurrent requests; `306.9 MiB` headroom).
+  - **Portable pure-SQL Okapi BM25 (`k1=1.2, b=0.75`):** Initial `ts_rank_cd` cover-density scoring lost `-11.1 pp` Hybrid R@5 vs. Qdrant because it lacks IDF weighting, and Neon rejected `pg_search` as deprecated (`InsufficientPrivilege: extension "pg_search" is deprecated and no longer allowed`). Precomputing document lengths (`dl`), `regagent_lexeme_df` (`4,786` rows), and `regagent_bm25_meta` (`avg_dl=106.16`) directly from Postgres's Snowball `tsvector` column computes exact Okapi BM25 in portable SQL with **zero extensions** and **zero extra Render RAM**.
+  - **Serverless pooling & demo auth:** Flipped `prepare_threshold` from `0` to `None` across `PgVectorRegulationBackend`, `PostgresLedgerSink`, and `open_checkpointer()` for Neon's PgBouncer pooler; added `/ready` alongside `/readyz` (`SELECT 1` + backend `ping()`); honored Render's `$PORT` in `Dockerfile`; and added an opt-in, off-by-default `POST /v1/demo-token` (`analyst`-only, `scopes=("read",)`, `10/min` IP rate limit, `403` on `/v1/audit`) powering the UI **"Try Demo (Analyst JWT)"** button with `vaquill/open-india-law` (`v2026.08`, CC BY 4.0) attribution.
+  - **Measured parity (`dev n=45, k=10`, zero Gemini API calls) vs. Qdrant `v1.0`:**
+    - `A_dense_gemini_filtered`: **`92.22%` R@5 / `96.67%` R@10 / `0.8451` MRR / `0.8617` nDCG@10** (**`0.00 pp`** delta — exact parity; `+ temporal pre-filter`: **`97.78%` / `98.89%` / `0.8926` / `0.9044`**, exact parity).
+    - `B_bm25_ctx_filtered`: `ts_rank_cd` `64.44%` R@5 -> SQL Okapi BM25 **`83.33%` R@5 / `0.7500` MRR / `0.7614` nDCG@10** (`+18.89 pp` R@5; beats Qdrant `0.704` MRR / `0.740` nDCG@10; `-2.2 pp` R@5).
+    - `D_hybrid_gemini_filtered`: `ts_rank_cd` `81.11%` R@5 -> SQL Okapi BM25 **`90.00%` R@5 / `93.33%` R@10 / `0.8149` nDCG@10** (`+8.89 pp` R@5 vs. `ts_rank_cd`; `-2.2 pp` vs. Qdrant `92.2%`). With temporal pre-filter: **`94.44%` R@5 / `95.56%` R@10 / `0.8625` nDCG@10** (`-2.2 pp` vs. Qdrant `96.7%`).
+    - `D_hybrid_gemini_extracted`: **`85.56%` R@5 / `92.22%` R@10 / `5/35` leak** (`-2.2 pp` vs. Qdrant `87.8%` / `94.4%` / `3/35` leak).
+    - **RBAC & zero-PII verified live on Neon:** `analyst` received `0` memos on list/search, `compliance_officer` received `10/10`, `0` memos leaked into public search, and binary-safe SQL byte scans confirmed **`0`** raw Aadhaar/PAN leaks across `regagent_audit_ledger`, `checkpoints`, `checkpoint_blobs`, and `checkpoint_writes`.
+- **Why:** Removes the need for two managed databases or a credit card for a public portfolio demo while keeping `QdrantRegulationBackend` intact for local Docker Compose and exact benchmark reproducibility.
+- **Alternatives & Why Not:**
+  - *Alternative A — Embedded Qdrant (`QdrantClient(path=...)` + `fastembed`):* Rejected in testing (`7/8` HTTP `500` under 8-concurrent requests due to a `model_embedder.py` race, `893.8/903.0 MiB` RAM — exceeding Render Free `512 MiB`, and `2.53 GB` image size).
+  - *Alternative B — Qdrant Cloud Free / HF Spaces Docker SDK:* Both require credit-card verification or paid tiers.
+  - *Alternative C — ParadeDB `pg_search` (`0.15.26`):* Listed in `pg_available_extensions` on Neon but rejected on `CREATE EXTENSION` as deprecated.
+
 ---
 
 ## 7. Deferred Future Work (`v1.1` Candidates)
 
-> Phases 1–6 + v1 pre-deployment hardening are complete (`299` offline unit tests across `19` modules + `7` live Docker Qdrant/Postgres integration tests across `3` modules; frozen `heldout` run recorded at tag `pre-heldout` / `f3e4762`):
+> Phases 1–6 + v1 pre-deployment hardening + zero-card Neon `pgvector` deployment path are complete (`305` offline unit tests across `20` modules + `7` live Docker Qdrant/Postgres integration tests across `3` modules; frozen `heldout` run recorded at tag `pre-heldout` / `f3e4762`):
 - **Groq Judge Calibration:** Hand-label the `39`-row blind `dev` CSV (`eval/results/judge_calibration_dev.csv`, gitignored) and run `eval.agent.calibrate_judge --compute-kappa` before enabling `--judge groq` (`openai/gpt-oss-120b`).
 - **Generalizable Out-of-Scope & DPDP Flagging:** Replace static regulator regexes in `verify.py` with a retrieval-score threshold or small classifier, and scope `not_yet_effective` strictly to cited/relevant DPDP provisions (`FM-23`).
 - **Error-message polish:** Distinguish failed-node checkpoints (`503` leaving `existing.next` non-empty) from HITL interrupts on `409` responses.

@@ -39,7 +39,7 @@ flowchart TD
 - **Evaluation discipline:** Frozen 76-query golden set (54 dev / 22 held-out, SHA-256 recorded), `pre-heldout` git tag (`f3e4762`), pre-registered blind run 1 (plus 2 LLM-variance runs), Wilson CIs, and a 23-item failure log ([docs/failure_modes.md](docs/failure_modes.md)).
 - **Deterministic temporal truth outside the LLM:** Upstream `vaquill/open-india-law` tags all 2,640 RBI instruments `in_force` — including all 21 withdrawn pre-2016 Master Circulars. Hand-audited `knowledge/series.yaml` (48 edges) + `commencement.yaml` (`on or about 2027-05-13`) keeps legal flags deterministic even when `temperature=0.0` flips LLM verdicts.
 - **Error analysis & negative results:** Fixing one spurious `superseded` flag on in-force 2025 `Repeal and Saving` sections resolved 11 of 22 dev mismatches; `not_yet_effective` false positives (FP = 2) and the dropped FlashRank MiniLM reranker (`FM-20`) are logged directly.
-- **Safety and reliability measures:** FastMCP HTTP RBAC (verified with 7 hand-written mutations of the auth and filter code), pre-checkpoint PII scrubbing (verified zero raw PII in Postgres SQL tables/blobs), fail-closed sink/log redaction, XML-escaped prompt-injection quarantine, `TrustedHostMiddleware`/Origin/rate/body limits, **299 unit tests in GitHub Actions CI**, and **7 live Docker Qdrant/Postgres tests locally** (`306` total).
+- **Safety and reliability measures:** FastMCP HTTP RBAC (verified with 7 hand-written mutations of the auth and filter code), pre-checkpoint PII scrubbing (verified zero raw PII in Postgres SQL tables/blobs), fail-closed sink/log redaction, XML-escaped prompt-injection quarantine, `TrustedHostMiddleware`/Origin/rate/body limits, **305 unit tests in GitHub Actions CI**, and **7 live Docker Qdrant/Postgres tests locally** (`312` total).
 
 ---
 
@@ -89,11 +89,11 @@ docker run -d --name regagent-api --network india-regulation-compliance-agent_de
 - **Checks (CI runs unit tests only; Docker tests run locally):**
   ```bash
   uv run ruff check src eval tests scripts/build_golden_refs.py
-  uv run pytest tests/unit -q   # 299 unit tests (runs in CI)
+  uv run pytest tests/unit -q   # 305 unit tests (runs in CI)
   uv run pytest -q              # adds 7 live Docker Qdrant/Postgres tests (local)
   ```
 
-> **Live demo note:** Because `vaquill/open-india-law` is gated on Hugging Face, raw corpus chunks are **not redistributed** here. Hosting a public demo depends on dataset terms; a UI screenshot and 90-second walkthrough recording are next.
+> **Zero-card cloud demo option:** For public hosting without a credit card, set `REGAGENT_RETRIEVAL_BACKEND=pgvector` to run on **Neon Free (`pgvector 0.8.7` `halfvec(3072)` + portable pure-SQL Okapi BM25, `79 MB` DB) + Render Free (`512 MiB`, `205.1 MiB` peak)** — see [DEPLOY.md](DEPLOY.md) and `ADR-26` (exact `92.22%` / `97.78%` dense parity; `90.00%` / `94.44%` hybrid R@5). Local Docker Compose continues to default to Qdrant. Raw `vaquill/open-india-law` corpus files are **not** committed to Git; `v2026.08` carries CC BY 4.0 attribution.
 
 ---
 
@@ -110,7 +110,8 @@ docker run -d --name regagent-api --network india-regulation-compliance-agent_de
 ## Documentation & Layout
 
 - **[docs/EVAL.md](docs/EVAL.md)** — Full 16-variant retrieval ablation, temporal pre-filter table, PII benchmark, and frozen held-out report
-- **[docs/ADR.md](docs/ADR.md)** — 25 Architecture Decision Records (`ADR-01`..`ADR-25`)
+- **[docs/ADR.md](docs/ADR.md)** — 26 Architecture Decision Records (`ADR-01`..`ADR-26`)
+- **[DEPLOY.md](DEPLOY.md)** — Zero-card Render Free + Neon `pgvector` deployment runbook & parity table
 - **[docs/failure_modes.md](docs/failure_modes.md)** — Observed failure log (`FM-01`..`FM-23`)
 - **[docs/pii_guard_eval.md](docs/pii_guard_eval.md)** — Presidio 2.2.366 threat model & per-entity P/R
 - **[NOTES.md](NOTES.md)** · **[knowledge/withdrawn_evidence.md](knowledge/withdrawn_evidence.md)** · **[knowledge/series.yaml](knowledge/series.yaml)**
@@ -118,13 +119,13 @@ docker run -d --name regagent-api --network india-regulation-compliance-agent_de
 ```text
 src/regagent/
   ingest/        # Corpus slicing, DPDP Rules PDF parser, dedupe, Gemini/Qwen3 embedders, Qdrant index
-  retrieval/     # Hybrid RRF + BM25 fallback, rule-based entity/date extractor, disabled MiniLM reranker
+  retrieval/     # Hybrid RRF (Qdrant or Neon pgvector + SQL Okapi BM25), extractor, disabled MiniLM reranker
   temporal/      # Deterministic TemporalGraph & check_temporal() gate
   guardrails/    # Offline Presidio India PII guard & fail-closed zero-leak sink/log scrubbers
   mcp/           # FastMCP 4.2.10 Streamable HTTP RBAC server (JWT + Qdrant Prefetch isolation)
   persistence/   # PostgresSaver checkpoints & append-only PostgresLedgerSink
   agent/         # LangGraph router, injection quarantine, multi-hop/repeal tools, HITL & quote verifier
-  api/           # FastAPI endpoints (/, /healthz, /readyz, /health, /v1/*) + static/index.html
+  api/           # FastAPI endpoints (/, /healthz, /readyz, /ready, /health, /v1/*) + static/index.html
 eval/            # Locked golden set, 16-variant ablation, E2E agent evaluator & blind judge calibration
-tests/           # 299 unit tests (CI) + 7 live Docker Qdrant/Postgres tests (local)
+tests/           # 305 unit tests (CI) + 7 live Docker Qdrant/Postgres tests (local)
 ```
