@@ -340,7 +340,8 @@ def test_search_temporal_pre_filter_includes_consolidated_by_default():
     )
     strict_filter = mock_client.query_points.call_args.kwargs["prefetch"][0].filter
     strict_cond = next(c for c in strict_filter.must if c.key == "act_id")
-    assert "REG_RBI_up50060314ra" not in strict_cond.match.any
+    strict_ids = strict_cond.match.any if hasattr(strict_cond.match, "any") else [strict_cond.match.value]
+    assert "REG_RBI_up50060314ra" not in strict_ids
 
 
 def test_is_retryable_gemini_error_skips_client_4xx():

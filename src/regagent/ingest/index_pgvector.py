@@ -159,13 +159,21 @@ def seed_pgvector(
             %s::date, %s, %s, %s
         )
         ON CONFLICT (chunk_id) DO UPDATE SET
+            source_chunk_id = EXCLUDED.source_chunk_id,
+            act_id = EXCLUDED.act_id,
             status = EXCLUDED.status,
+            family = EXCLUDED.family,
+            series = EXCLUDED.series,
             entity_type = EXCLUDED.entity_type,
             title = EXCLUDED.title,
             section_path = EXCLUDED.section_path,
             ctx_line = EXCLUDED.ctx_line,
             body = EXCLUDED.body,
             edition_date = EXCLUDED.edition_date,
+            updated_as_on = EXCLUDED.updated_as_on,
+            coverage_cutoff = EXCLUDED.coverage_cutoff,
+            status_source = EXCLUDED.status_source,
+            source_url = EXCLUDED.source_url,
             min_role = EXCLUDED.min_role
     """
 

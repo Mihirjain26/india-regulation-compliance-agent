@@ -61,7 +61,11 @@ _SCHEMA_STMTS: tuple[str, ...] = (
         min_role TEXT NOT NULL DEFAULT 'analyst',
         embedding halfvec(3072),
         tsv TSVECTOR GENERATED ALWAYS AS (
-            to_tsvector('english', coalesce(ctx_line, '') || ' ' || coalesce(body, ''))
+            to_tsvector(
+                'english',
+                coalesce(title, '') || ' ' || coalesce(section_path, '') || ' ' ||
+                coalesce(ctx_line, '') || ' ' || coalesce(body, '')
+            )
         ) STORED
     )
     """,
@@ -96,7 +100,11 @@ _SCHEMA_STMTS: tuple[str, ...] = (
         source_url TEXT NOT NULL,
         min_role TEXT NOT NULL DEFAULT 'compliance_officer',
         tsv TSVECTOR GENERATED ALWAYS AS (
-            to_tsvector('english', coalesce(ctx_line, '') || ' ' || coalesce(body, ''))
+            to_tsvector(
+                'english',
+                coalesce(title, '') || ' ' || coalesce(section_path, '') || ' ' ||
+                coalesce(ctx_line, '') || ' ' || coalesce(body, '')
+            )
         ) STORED
     )
     """,
@@ -134,10 +142,30 @@ def format_halfvec(vector: Sequence[float]) -> str:
     return "[" + ",".join(f"{float(x):.6g}" for x in vector) + "]"
 
 
+_REF_CIRCULAR_RE = re.compile(r"\brbi(?:/dor)?/\d{4}-\d{2}/\d+\b", re.IGNORECASE)
+_REF_SECTION_RE = re.compile(r"\b(?:section|rule|schedule)\s+\d+(?:\(\d+\)(?:\([a-z]\))?)?", re.IGNORECASE)
+_UNSUPPORTED_PGVECTOR_MODES = frozenset({"dense_qwen3", "hybrid_qwen3"})
+
+
+def _extract_ref_tokens(query: str) -> list[str]:
+    """Emit compact alphanumeric tokens for RBI circular IDs and section subsections (AUD-15)."""
+    refs: list[str] = []
+    for pat in (_REF_CIRCULAR_RE, _REF_SECTION_RE):
+        for m in pat.finditer(query or ""):
+            compact = re.sub(r"[^a-z0-9]", "", m.group(0).lower())
+            if compact and compact not in refs:
+                refs.append(compact)
+    return refs
+
+
 def _query_tokens(query: str) -> list[str]:
     raw_tokens = _TOKEN_RE.findall((query or "").lower())
     filtered: list[str] = []
     seen: set[str] = set()
+    for ref_tok in _extract_ref_tokens(query):
+        if ref_tok not in seen:
+            seen.add(ref_tok)
+            filtered.append(ref_tok)
     for tok in raw_tokens:
         if len(tok) < 2 and not tok.isdigit():
             continue
@@ -292,11 +320,13 @@ class PgVectorRegulationBackend:
         min_size: int | None = None,
         max_size: int | None = None,
         timeout: float = 10.0,
+        prefetch_limit: int = 50,
     ) -> None:
         self._settings = settings or Settings()
         self._embed_client = embed_client
         self._embed_lock = threading.Lock()
         self._precomputed = precomputed_query_vectors
+        self._prefetch_limit = max(10, int(prefetch_limit))
         self._owns_pool = pool is None
 
         if pool is not None:
@@ -355,11 +385,11 @@ class PgVectorRegulationBackend:
             "         GREATEST(avg_dl, 1.0)::double precision AS avg_dl "
             "  FROM regagent_bm25_meta WHERE id = 1"
             "), cand AS ("
-            f"  SELECT {_SELECT_COLS}, tsv, dl "
+            "  SELECT chunk_id, tsv, dl "
             "  FROM regagent_chunks "
             f"  WHERE ({where_sql}) AND tsv @@ to_tsquery('english', %s)"
             "), scored AS ("
-            f"  SELECT c.{_SELECT_COLS.replace(', ', ', c.')}, "
+            "  SELECT c.chunk_id, "
             "    SUM("
             "      LN(((m.n_docs - td.df + 0.5) / (td.df + 0.5)) + 1.0) * "
             f"      ((cardinality(u.positions) * {k1_plus_1}) / "
@@ -369,13 +399,21 @@ class PgVectorRegulationBackend:
             "  CROSS JOIN meta m "
             "  JOIN LATERAL unnest(c.tsv) AS u ON TRUE "
             "  JOIN term_df td ON td.lexeme = u.lexeme "
-            f"  GROUP BY c.{_SELECT_COLS.replace(', ', ', c.')}"
+            "  GROUP BY c.chunk_id"
             ") "
-            "SELECT * FROM scored ORDER BY score DESC, chunk_id ASC LIMIT %s"
+            f"SELECT rc.{_SELECT_COLS.replace(', ', ', rc.')}, s.score "
+            "FROM scored s JOIN regagent_chunks rc ON rc.chunk_id = s.chunk_id "
+            "ORDER BY s.score DESC, s.chunk_id ASC LIMIT %s"
         )
         params: list[Any] = [q_text, *where_params, tsq, max(1, int(k))]
         with self._pool.connection() as conn:
             rows = conn.execute(sql, tuple(params)).fetchall()
+            if not rows:
+                meta_row = conn.execute("SELECT n_docs FROM regagent_bm25_meta WHERE id = 1").fetchone()
+                if meta_row is None:
+                    raise RuntimeError(
+                        "BM25 metadata table regagent_bm25_meta is empty; run index_pgvector --refresh-bm25-only."
+                    )
         return [_row_to_hit(dict(r)) for r in rows]
 
     def _run_fts(self, table: str, query: str, filters: dict[str, Any] | None, k: int) -> list[dict[str, Any]]:
@@ -414,7 +452,13 @@ class PgVectorRegulationBackend:
         )
         params: list[Any] = [vec_lit, *where_params, vec_lit, max(1, int(k))]
         with self._pool.connection() as conn:
-            rows = conn.execute(sql, tuple(params)).fetchall()
+            tx_cm = conn.transaction() if hasattr(conn, "transaction") else None
+            if tx_cm is not None:
+                with tx_cm:
+                    conn.execute("SET LOCAL hnsw.iterative_scan = relaxed_order")
+                    rows = conn.execute(sql, tuple(params)).fetchall()
+            else:
+                rows = conn.execute(sql, tuple(params)).fetchall()
         return [_row_to_hit(dict(r)) for r in rows]
 
     def _run_hybrid_rrf(
@@ -423,8 +467,9 @@ class PgVectorRegulationBackend:
         query_vec: list[float],
         filters: dict[str, Any] | None,
         k: int,
-        prefetch_limit: int = 50,
+        prefetch_limit: int | None = None,
     ) -> list[dict[str, Any]]:
+        eff_prefetch = max(int(k), int(prefetch_limit if prefetch_limit is not None else self._prefetch_limit))
         tokens = _query_tokens(query)
         if not tokens:
             return self._run_dense(query_vec, filters, k)
@@ -484,14 +529,26 @@ class PgVectorRegulationBackend:
             vec_lit,
             *where_params,
             vec_lit,
-            prefetch_limit,
+            eff_prefetch,
             *where_params,
             tsq,
-            prefetch_limit,
+            eff_prefetch,
             max(1, int(k)),
         ]
         with self._pool.connection() as conn:
-            rows = conn.execute(sql, tuple(params)).fetchall()
+            tx_cm = conn.transaction() if hasattr(conn, "transaction") else None
+            if tx_cm is not None:
+                with tx_cm:
+                    conn.execute("SET LOCAL hnsw.iterative_scan = relaxed_order")
+                    rows = conn.execute(sql, tuple(params)).fetchall()
+            else:
+                rows = conn.execute(sql, tuple(params)).fetchall()
+            if not rows:
+                meta_row = conn.execute("SELECT n_docs FROM regagent_bm25_meta WHERE id = 1").fetchone()
+                if meta_row is None:
+                    raise RuntimeError(
+                        "BM25 metadata table regagent_bm25_meta is empty; run index_pgvector --refresh-bm25-only."
+                    )
         return [_row_to_hit(dict(r)) for r in rows]
 
     def search_public(
@@ -505,6 +562,10 @@ class PgVectorRegulationBackend:
         entity: str | None,
         as_of: str | date | None,
     ) -> list[dict[str, Any]]:
+        if mode in _UNSUPPORTED_PGVECTOR_MODES:
+            raise ValueError(
+                f"Mode {mode!r} (Qwen3 1024d) is not supported on the pgvector backend; use 'hybrid', 'dense', or 'bm25'."
+            )
         effective_filters = (
             apply_temporal_pre_filter(
                 filters,

@@ -224,7 +224,7 @@ def _collect_unverified_edges(
     seen: set[tuple[str, str, str]] = set()
     for act_id in act_ids:
         for edge in (*graph.edges_from(act_id), *graph.edges_to(act_id)):
-            if edge.verified or edge.basis == "repeal_clause":
+            if edge.verified:
                 continue
             key = (edge.source, edge.target, edge.relation)
             if key not in seen:

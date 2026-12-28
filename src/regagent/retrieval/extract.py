@@ -19,104 +19,124 @@ DIRECTIONS_EFFECTIVE_DATE = "2025-11-28"
 # Ordered longest/most-specific patterns first so narrower bank categories
 # (e.g. "small finance bank", "urban co-operative bank") are matched before
 # broader phrases, and generic "bank" alone is intentionally excluded.
-_ENTITY_ALIAS_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+# Tuple entries are `(pattern, ignore_case)` so ambiguous short acronyms
+# (`ARC`, `LAB`, `PB`) require uppercase and avoid false hits on "arc"/"lab".
+_ENTITY_ALIAS_RULES: tuple[tuple[str, tuple[tuple[str, bool], ...]], ...] = (
     (
         "small_finance_banks",
         (
-            r"\bsmall\s+finance\s+banks?\b",
-            r"\bsfbs?\b",
+            (r"\bsmall\s+finance\s+banks?\b", True),
+            (r"\bsfbs?\b", True),
+            (r"लघु\s+वित्त\s+बैंक", False),
         ),
     ),
     (
         "payments_banks",
         (
-            r"\bpayments?\s+banks?\b",
-            r"\bpbs\b",
+            (r"\bpayments?\s+banks?\b", True),
+            (r"\bPBs?\b", False),
+            (r"भुगतान\s+बैंक", False),
         ),
     ),
     (
         "local_area_banks",
         (
-            r"\blocal\s+area\s+banks?\b",
-            r"\blabs?\b",
+            (r"\blocal\s+area\s+banks?\b", True),
+            (r"\bLABs?\b", False),
         ),
     ),
     (
         "regional_rural_banks",
         (
-            r"\bregional\s+rural\s+banks?\b",
-            r"\brrbs?\b",
+            (r"\bregional\s+rural\s+banks?\b", True),
+            (r"\brrbs?\b", True),
+            (r"क्षेत्रीय\s+ग्रामीण\s+बैंक", False),
         ),
     ),
     (
         "urban_cooperative_banks",
         (
-            r"\burban\s+co-?operative\s+banks?\b",
-            r"\burban\s+co-?op(?:erative)?\s+banks?\b",
-            r"\bprimary\s+co-?operative\s+banks?\b",
-            r"\bucbs?\b",
+            (r"\bprimary\s*\(\s*urban\s*\)\s*co-?op(?:erative)?\s+banks?\b", True),
+            (r"\burban\s+co-?operative\s+banks?\b", True),
+            (r"\burban\s+co-?op(?:erative)?\s+banks?\b", True),
+            (r"\bprimary\s+co-?operative\s+banks?\b", True),
+            (r"\bucbs?\b", True),
+            (r"शहरी\s+सहकारी\s+बैंक", False),
         ),
     ),
     (
         "rural_cooperative_banks",
         (
-            r"\brural\s+co-?operative\s+banks?\b",
-            r"\brural\s+co-?op(?:erative)?\s+banks?\b",
-            r"\bstate\s+co-?operative\s+banks?\b",
-            r"\b(?:district\s+)?central\s+co-?operative\s+banks?\b",
-            r"\bstcbs?\b",
-            r"\bdccbs?\b",
-            r"\brcbs?\b",
+            (r"\brural\s+co-?operative\s+banks?\b", True),
+            (r"\brural\s+co-?op(?:erative)?\s+banks?\b", True),
+            (r"\bstate\s+co-?operative\s+banks?\b", True),
+            (r"\b(?:district\s+)?central\s+co-?operative\s+banks?\b", True),
+            (r"\bstcbs?\b", True),
+            (r"\bdccbs?\b", True),
+            (r"\brcbs?\b", True),
+            (r"ग्रामीण\s+सहकारी\s+बैंक", False),
         ),
     ),
     (
         "all_india_financial_institutions",
         (
-            r"\ball[- ]india\s+financial\s+institutions?\b",
-            r"\baifis?\b",
+            (r"\ball[- ]india\s+financial\s+institutions?\b", True),
+            (r"\baifis?\b", True),
         ),
     ),
     (
         "asset_reconstruction_companies",
         (
-            r"\basset\s+reconstruction\s+compan(?:y|ies)\b",
-            r"\barcs?\b",
+            (r"\basset\s+reconstruction\s+compan(?:y|ies)\b", True),
+            (r"\bARCs?\b", False),
         ),
     ),
     (
         "nbfcs",
         (
-            r"\bnon[- ]banking\s+financial\s+compan(?:y|ies)\b",
-            r"\bnbfcs?\b",
+            (r"\bnon[- ]banking\s+financial\s+compan(?:y|ies)\b", True),
+            (r"\bnbfcs?\b", True),
+            (r"गैर[- ]?बैंकिंग\s+वित्तीय", False),
         ),
     ),
     (
         "authorised_persons",
         (
-            r"\bauthori[sz]ed\s+persons?\b",
-            r"\bfull[- ]fledged\s+money\s+changers?\b",
-            r"\bffmcs?\b",
+            (r"\bauthori[sz]ed\s+persons?\b", True),
+            (r"\bfull[- ]fledged\s+money\s+changers?\b", True),
+            (r"\bffmcs?\b", True),
         ),
     ),
     (
         "commercial_banks",
         (
-            r"\bscheduled\s+commercial\s+banks?\b",
-            r"\bcommercial\s+banks?\b",
-            r"\bscbs?\b",
-            r"\bprivate\s+sector\s+banks?\b",
-            r"\bpublic\s+sector\s+banks?\b",
+            (r"\bscheduled\s+commercial\s+banks?\b", True),
+            (r"\bcommercial\s+banks?\b", True),
+            (r"\bscbs?\b", True),
+            (r"\bprivate\s+sector\s+banks?\b", True),
+            (r"\bpublic\s+sector\s+banks?\b", True),
+            (r"वाणिज्यिक\s+बैंक", False),
         ),
     ),
 )
 
 _COMPILED_ENTITY_RULES: tuple[tuple[str, tuple[re.Pattern[str], ...]], ...] = tuple(
-    (entity, tuple(re.compile(pat, re.IGNORECASE) for pat in pats))
+    (
+        entity,
+        tuple(re.compile(pat, re.IGNORECASE if ic else 0) for pat, ic in pats),
+    )
     for entity, pats in _ENTITY_ALIAS_RULES
 )
 
 _DPDP_MARKER_RE = re.compile(
-    r"\b(?:dpdp|digital\s+personal\s+data\s+protection|data\s+fiduciar(?:y|ies)|data\s+principals?)\b",
+    r"\b(?:dpdp|digital\s+personal\s+data\s+protection|data\s+fiduciar(?:y|ies)|data\s+principals?|data\s+protection\s+board|consent\s+managers?)\b",
+    re.IGNORECASE,
+)
+
+# Strip parenthetical official edition dates such as "(Updated as on December 29, 2025)"
+# before extracting `as_of` so citation titles never time-travel queries (AUD-14).
+_TITLE_DATE_PAREN_RE = re.compile(
+    r"\(\s*(?:updated|amended|consolidated|revised)\s+(?:as\s+(?:on|of)|up\s+to)\s+[^)]+\)",
     re.IGNORECASE,
 )
 
@@ -141,6 +161,11 @@ _TEMPORAL_ISO_RE = re.compile(
     r"(?P<year>(?:19|20)\d{2})-(?P<month>0[1-9]|1[0-2])-(?P<day>0[1-9]|[12]\d|3[01])\b",
     re.IGNORECASE,
 )
+_TEMPORAL_INDIAN_NUM_RE = re.compile(
+    r"\b(?:as\s+of|as\s+on|on|in\s+force\s+(?:on|as\s+of)|effective(?:\s+on)?)\s+"
+    r"(?P<day>0?[1-9]|[12]\d|3[01])[/-](?P<month>0?[1-9]|1[0-2])[/-](?P<year>(?:19|20)\d{2})\b",
+    re.IGNORECASE,
+)
 _TEMPORAL_DMY_RE = re.compile(
     rf"\b(?:as\s+of|as\s+on|on|in\s+force\s+(?:on|as\s+of)|effective(?:\s+on)?)\s+"
     rf"(?P<day>\d{{1,2}})(?:st|nd|rd|th)?\s+(?P<month>{_MONTH_ALT}),?\s+(?P<year>(?:19|20)\d{{2}})\b",
@@ -151,13 +176,21 @@ _TEMPORAL_MDY_RE = re.compile(
     rf"(?P<month>{_MONTH_ALT})\s+(?P<day>\d{{1,2}})(?:st|nd|rd|th)?,?\s+(?P<year>(?:19|20)\d{{2}})\b",
     re.IGNORECASE,
 )
+_TEMPORAL_FY_RE = re.compile(
+    r"\bFY\s*(?P<start_year>(?:19|20)\d{2})\s*[-–/]\s*(?P<end_yy>\d{2})\b",
+    re.IGNORECASE,
+)
 _TEMPORAL_MY_RE = re.compile(
     rf"\b(?:as\s+of|as\s+on|by|in|during|in\s+force\s+(?:in|during)|post[- ]?)\s*"
     rf"(?P<month>{_MONTH_ALT}),?\s+(?P<year>(?:19|20)\d{{2}})\b",
     re.IGNORECASE,
 )
+_TEMPORAL_BEFORE_YEAR_RE = re.compile(
+    r"\bbefore\s+(?P<year>(?:19|20)\d{2})\b(?!\s*[-–]\s*\d{2}\b)",
+    re.IGNORECASE,
+)
 _TEMPORAL_YEAR_RE = re.compile(
-    r"\b(?:as\s+of|as\s+on|in\s+force\s+(?:in|during)|in\s+the\s+year|during)\s+"
+    r"\b(?:as\s+of|as\s+on|in\s+force\s+(?:in|during)|in\s+the\s+year|in|during)\s+"
     r"(?P<year>(?:19|20)\d{2})\b(?!\s*[-–]\s*\d{2}\b)",
     re.IGNORECASE,
 )
@@ -184,29 +217,46 @@ def extract_entities(query: str) -> list[str]:
 
 def extract_as_of(query: str) -> str | None:
     """Extract an explicit `YYYY-MM-DD` query point-in-time date, or `None` if implicit."""
+    cleaned = _TITLE_DATE_PAREN_RE.sub(" ", query or "")
     for pat, fmt in (
         (_TEMPORAL_ISO_RE, "iso"),
+        (_TEMPORAL_INDIAN_NUM_RE, "num_dmy"),
         (_TEMPORAL_DMY_RE, "dmy"),
         (_TEMPORAL_MDY_RE, "mdy"),
     ):
-        m = pat.search(query)
+        m = pat.search(cleaned)
         if m:
             y = int(m.group("year"))
-            mo = int(m.group("month")) if fmt == "iso" else _MONTHS[m.group("month").lower()]
+            mo = (
+                int(m.group("month"))
+                if fmt in ("iso", "num_dmy")
+                else _MONTHS[m.group("month").lower()]
+            )
             d = int(m.group("day"))
             try:
                 return date(y, mo, d).isoformat()
             except ValueError:
                 continue
 
-    m_my = _TEMPORAL_MY_RE.search(query)
+    m_fy = _TEMPORAL_FY_RE.search(cleaned)
+    if m_fy:
+        sy = int(m_fy.group("start_year"))
+        ey = int(f"{str(sy)[:2]}{m_fy.group('end_yy')}")
+        return date(ey, 3, 31).isoformat()
+
+    m_my = _TEMPORAL_MY_RE.search(cleaned)
     if m_my:
         y = int(m_my.group("year"))
         mo = _MONTHS[m_my.group("month").lower()]
         last_day = calendar.monthrange(y, mo)[1]
         return date(y, mo, last_day).isoformat()
 
-    m_y = _TEMPORAL_YEAR_RE.search(query)
+    m_bef = _TEMPORAL_BEFORE_YEAR_RE.search(cleaned)
+    if m_bef:
+        y = int(m_bef.group("year"))
+        return date(y - 1, 12, 31).isoformat()
+
+    m_y = _TEMPORAL_YEAR_RE.search(cleaned)
     if m_y:
         y = int(m_y.group("year"))
         # For pre-2025 Master Circular years ("in 2013"), use mid-year July 1 issue date;

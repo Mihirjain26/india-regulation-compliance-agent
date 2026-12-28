@@ -820,6 +820,14 @@ def create_api_app(
         request: Request,
         caller_ctx: CallerDep,
     ) -> AgentQueryResponse:
+        if cfg.retrieval_backend == "pgvector" and payload.mode in ("dense_qwen3", "hybrid_qwen3"):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=(
+                    f"Retrieval mode '{payload.mode}' (Qwen3 1024d) is not supported on the pgvector backend; "
+                    "use 'hybrid', 'dense', or 'bm25'."
+                ),
+            )
         explicit_tid = (payload.thread_id or "").strip() or None
         compiled = request.app.state.graph
         try:

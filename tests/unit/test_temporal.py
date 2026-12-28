@@ -164,10 +164,10 @@ def test_synthetic_boundaries_handoff_gap_and_expiry(mini_tg: TemporalGraph) -> 
     assert mini_tg.status("ED_2015", "2016-02-25").status_verified is True
     assert mini_tg.status("ED_2015", "2026-08-26").successor_verified is False
 
-    # Valid-until sunset boundary -> expired (not superseded until 2025 Directions).
+    # Valid-until sunset boundary stays `expired` even after 2025 Directions repeal date (V11-07 / AUD-16).
     assert mini_tg.status("CIR_EXPIRE", "2022-03-31").status == "in_force"
     assert mini_tg.status("CIR_EXPIRE", "2022-04-01").status == "expired"
-    assert mini_tg.status("CIR_EXPIRE", "2026-08-26").status == "superseded"
+    assert mini_tg.status("CIR_EXPIRE", "2026-08-26").status == "expired"
 
     kept, exc_sup, exc_fut = exclude_superseded_chunks(
         [
@@ -207,7 +207,7 @@ def test_synthetic_boundaries_handoff_gap_and_expiry(mini_tg: TemporalGraph) -> 
         (ACT_UCB_AADHAAR_2014, "2026-08-26", "superseded", True, False),
         (ACT_COVID_2021, "2022-03-31", "in_force", True, True),
         (ACT_COVID_2021, "2022-04-01", "expired", True, False),
-        (ACT_COVID_2021, "2026-08-26", "superseded", True, False),
+        (ACT_COVID_2021, "2026-08-26", "expired", True, False),
         ("UNKNOWN_ACT_ID", "2026-08-26", "unknown", False, False),
     ],
 )
@@ -386,9 +386,10 @@ def test_unverified_edges_excludes_repeal_clause_keeps_series_convention(tg: Tem
         graph=tg,
     )
     assert any(e.basis == "series_convention" for e in res_nbfc.unverified_edges)
-    assert all(e.basis != "repeal_clause" for e in res_nbfc.unverified_edges)
+    # V11-07 / AUD-16: unverified repeal_clause edges are now reported honestly too.
+    assert any(e.basis == "repeal_clause" for e in res_nbfc.unverified_edges)
 
-    # Current 2025 Direction uses repeal_clause incoming edges (not series_convention) -> 0 unverified_edges.
+    # V11-07 / AUD-16: Current 2025 Direction now honestly reports its incoming unverified repeal_clause edges.
     res_cb_2026 = check_temporal(
         "What is the Small Account balance cap?",
         as_of="2026-08-26",
@@ -397,7 +398,8 @@ def test_unverified_edges_excludes_repeal_clause_keeps_series_convention(tg: Tem
         chunks=[{"act_id": ACT_CB_2025, "section_path": "Section 28"}],
         graph=tg,
     )
-    assert res_cb_2026.unverified_edges == ()
+    assert res_cb_2026.unverified_edges
+    assert all(e.basis == "repeal_clause" and not e.verified for e in res_cb_2026.unverified_edges)
 
     # DBOD 9031 inforce on 2015-01-01 uses cover_letter verified lineage (`8179 -> 9031 -> 9848`) -> 0 unverified edges.
     res_dbod14 = check_temporal(
@@ -419,7 +421,8 @@ def test_unverified_edges_excludes_repeal_clause_keeps_series_convention(tg: Tem
         graph=tg,
     )
     assert res_dbr15.unverified_edges
-    assert {e.basis for e in res_dbr15.unverified_edges} == {"applicability_scope"}
+    # V11-07 / AUD-16: citing 9848 now surfaces both applicability_scope and unverified repeal_clause edges.
+    assert {e.basis for e in res_dbr15.unverified_edges} == {"applicability_scope", "repeal_clause"}
 
 
 @pytest.mark.parametrize(
@@ -542,4 +545,5 @@ def test_tmp_04_pre_filter_act_id_set_excludes_older_dbod_editions(tg: TemporalG
     assert ACT_DBR_2015_9848 in acts
     assert ACT_DBOD_2013 not in acts
     assert ACT_DBOD_2014 not in acts
-    assert DPDP_ACT_ID in acts and DPDP_RULES_ID in acts
+    # V11-07 / AUD-13: DPDP instruments did not exist in 2015.
+    assert DPDP_ACT_ID not in acts and DPDP_RULES_ID not in acts

@@ -389,7 +389,7 @@ series:
       basis: cover_letter
       verified: true
       evidence: RBI page cover letter for 8127 cites UBD.BPD.(PCB).MC No. 16/12.05.001/2012-13
-        dated July 2, 2012 (consolidates instructions up to June 30, 2013).
+        dated July 2, 2012 (consolidates instructions up to June 30, 2012).
       source_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=8127&Mode=0
       status_source: https://rbi.org.in/scripts/NotificationUserWithdrawnCircular.aspx
     - from: REG_RBI_31ubm010713f
@@ -566,6 +566,7 @@ interim_circulars:
   - act_id: REG_RBI_bank3e531d5f98a343768c4e3396654fffb5
     rbi_id: 10808
     page_date: '2016-12-31'
+    valid_until: '2017-06-30'
     rbi_ref: DCM (Plg) No.2170/10.27.00/2016-17
     dept: DCM
     series: gap_2016_2025

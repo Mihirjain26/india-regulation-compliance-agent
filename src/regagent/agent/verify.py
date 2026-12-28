@@ -10,16 +10,23 @@ from regagent.schemas import FlagType, Verdict
 from regagent.temporal.check import TemporalCheckResult
 
 # Out-of-scope RBI domains documented in slice audits (una_01..una_06).
+# Cross-statute regulators (`FEMA`, `SEBI`, `Companies Act`) are only treated as out-of-scope
+# when the question is NOT anchored in KYC/AML/PMLA/CKYCR/authorised-person obligations (AUD-18).
 _OUT_OF_SCOPE_DOMAIN_PAT = re.compile(
     r"\b(?:"
     r"digital\s+lending\s+directions?|lending\s+service\s+provider|first\s+loss\s+default\s+guarantee|fldg"
     r"|outsourcing\s+of\s+information\s+technology|it\s+outsourcing"
-    r"|fema\b|liberalised\s+remittance|lrs\s+limit"
+    r"|liberalised\s+remittance|lrs\s+limit"
     r"|upi\s+transaction\s+limit|rtgs\s+settlement\s+window|neft\s+batch"
     r"|basel\s+iii|capital\s+adequacy\s+ratio|crar|slr|crr\b"
-    r"|virtual\s+digital\s+asset|cryptocurrency"
-    r"|sebi\b|irdai\b|cgst\b|gst\s+rules|companies\s+act"
+    r"|virtual\s+digital\s+asset|cryptocurrenc(?:y|ies)|crypto\b"
+    r"|irdai\b|cgst\b|gst\s+rules"
     r")\b",
+    re.IGNORECASE,
+)
+_CROSS_STATUTE_REG_PAT = re.compile(r"\b(?:fema|sebi|companies\s+act)\b", re.IGNORECASE)
+_IN_SCOPE_KYC_ANCHOR_PAT = re.compile(
+    r"\b(?:kyc|v-?cip|ckycr|ckyc|pmla|aml|ovd|periodic\s+updation|authori[sz]ed\s+persons?|ffmc|cdd|edd|dpdp)\b",
     re.IGNORECASE,
 )
 
@@ -73,12 +80,18 @@ class VerificationOutcome:
 def check_out_of_scope_query(query: str) -> str | None:
     """Detect non-KYC/non-DPDP RBI domains intentionally omitted from canonical corpus slice."""
     m = _OUT_OF_SCOPE_DOMAIN_PAT.search(query)
-    if not m:
-        return None
-    return (
-        f"Query targets '{m.group(0)}', which lies outside the canonical 51-instrument RBI KYC "
-        "and DPDP Act/Rules slice (`configs/slice.yaml`)."
-    )
+    if m:
+        return (
+            f"Query targets '{m.group(0)}', which lies outside the canonical 51-instrument RBI KYC "
+            "and DPDP Act/Rules slice (`configs/slice.yaml`)."
+        )
+    m_reg = _CROSS_STATUTE_REG_PAT.search(query)
+    if m_reg and not _IN_SCOPE_KYC_ANCHOR_PAT.search(query):
+        return (
+            f"Query targets '{m_reg.group(0)}' outside KYC/AML/DPDP scope, which lies outside the "
+            "canonical 51-instrument RBI KYC and DPDP Act/Rules slice (`configs/slice.yaml`)."
+        )
+    return None
 
 
 def verify_quotes_against_hits(

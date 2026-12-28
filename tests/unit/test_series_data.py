@@ -157,9 +157,8 @@ def test_dpdp_commencement_yaml_has_approximate_flag_on_eighteen_months(tg: Temp
 
 
 def test_eligible_act_ids_pre_retrieval_sets(tg: TemporalGraph) -> None:
+    # V11-07 / AUD-13: pre-2023 dates must NOT leak DPDP Act 2023 (2023-08-11) or DPDP Rules 2025 (2025-11-13).
     assert tg.eligible_act_ids("commercial_banks", "2015-08-01") == [
-        DPDP_ACT_ID,
-        DPDP_RULES_ID,
         ACT_DBR_2015_9848,
     ]
     assert tg.eligible_act_ids("all_india_financial_institutions", "2026-01-15") == [
@@ -168,10 +167,8 @@ def test_eligible_act_ids_pre_retrieval_sets(tg: TemporalGraph) -> None:
         ACT_AIFI_2025,
         ACT_AIFI_AMEND_2025,
     ]
-    assert tg.eligible_act_ids("nbfcs", "2020-05-01") == [DPDP_ACT_ID, DPDP_RULES_ID]
+    assert tg.eligible_act_ids("nbfcs", "2020-05-01") == []
     assert tg.eligible_act_ids("all_regulated_entities", "2022-01-15") == [
-        DPDP_ACT_ID,
-        DPDP_RULES_ID,
         ACT_COVID_2021,
     ]
     ucb_apr15 = tg.eligible_act_ids("urban_cooperative_banks", "2015-04-01", include_consolidated=True)

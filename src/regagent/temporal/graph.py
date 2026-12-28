@@ -434,11 +434,27 @@ class TemporalGraph:
         latest = eligible[-1]
 
         if follow_consolidation:
+            _primary_entity = {
+                "banks_dbod": "commercial_banks",
+                "nbfc_dnbs": "nbfcs",
+                "ucb_ubd": "urban_cooperative_banks",
+                "rrb_rpcd": "regional_rural_banks",
+            }.get(series_name)
+            first_match: InstrumentRecord | None = None
+            preferred_match: InstrumentRecord | None = None
             for edge in self.edges_from(latest.act_id):
-                if edge.relation == "superseded_by":
+                if edge.relation in ("superseded_by", "succeeded_by_consolidation"):
                     target = self._instruments.get(edge.target)
                     if target and target.effective_date <= as_of:
-                        latest = target
+                        if first_match is None:
+                            first_match = target
+                        if _primary_entity and _primary_entity in target.entity_types:
+                            preferred_match = target
+                            break
+            if preferred_match is not None:
+                latest = preferred_match
+            elif first_match is not None:
+                latest = first_match
 
         if include_withdrawn:
             return latest
@@ -561,7 +577,10 @@ class TemporalGraph:
                 eligible.add(inst.act_id)
 
         if include_dpdp:
-            eligible.update(DPDP_ACTS)
+            for dpdp_id in DPDP_ACTS:
+                dpdp_inst = self._instruments.get(dpdp_id)
+                if dpdp_inst is None or d >= dpdp_inst.effective_date:
+                    eligible.add(dpdp_id)
 
         return sorted(eligible)
 
@@ -690,6 +709,21 @@ class TemporalGraph:
         in_gap: bool,
         out_edges: tuple[TemporalEdge, ...],
     ) -> InstrumentStatus:
+        # Explicit expiry on self-limiting circulars (e.g. COVID 12213, SBN 10808) stays
+        # `expired` even after the 2025-11-28 Directions repeal date (AUD-16).
+        if inst.valid_until is not None and as_of > inst.valid_until:
+            return InstrumentStatus(
+                act_id=inst.act_id,
+                as_of=as_of,
+                status="expired",
+                is_withdrawn=False,
+                in_coverage_gap=in_gap,
+                status_verified=True,
+                status_basis=("circular_text",),
+                successor_verified=False,
+                notes=(f"Circular relaxation expired after {inst.valid_until.isoformat()}.",),
+            )
+
         # From 2025-11-28 onward, 2025 Directions repealed all pre-Nov 2025 KYC instructions.
         if as_of >= DIRECTIONS_2025_EFFECTIVE:
             consol_edges = [
