@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
 
@@ -37,6 +38,15 @@ ALLOWED_EDGE_BASES = frozenset(
 VERIFIED_EDGE_BASES = frozenset({"cover_letter", "annex_named"})
 
 DEFAULT_SNAPSHOT_CUTOFF = date(2026, 8, 26)
+try:
+    _IST_TZ: timezone | ZoneInfo = ZoneInfo("Asia/Kolkata")
+except ZoneInfoNotFoundError:
+    _IST_TZ = timezone(timedelta(hours=5, minutes=30))
+
+
+def today_ist() -> date:
+    """Return today's calendar date in Asia/Kolkata (IST) for consistent India regulatory defaults."""
+    return datetime.now(_IST_TZ).date()
 DIRECTIONS_2025_EFFECTIVE = date(2025, 11, 28)
 CORPUS_GAP_START = date(2016, 2, 25)
 CORPUS_GAP_END = date(2025, 11, 27)

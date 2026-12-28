@@ -34,6 +34,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from regagent.agent import (
+    CircuitOpenError,
     DeterministicExtractiveLlmClient,
     GeminiLlmClient,
     ThreadConflictError,
@@ -62,6 +63,7 @@ from regagent.persistence import (
     InMemoryLedgerSink,
     PostgresLedgerSink,
     open_checkpointer,
+    open_shared_pool,
 )
 from regagent.retrieval.hybrid import SearchMode
 from regagent.retrieval.pgvector_store import PgVectorRegulationBackend
@@ -417,14 +419,27 @@ def create_api_app(
             slice_path=cfg.slice_config_path,
         )
         with ExitStack() as stack:
+            shared_pool = None
+            need_pg_pool = bool(cfg.postgres_dsn.strip()) and (
+                (backend is None and cfg.retrieval_backend == "pgvector")
+                or ledger is None
+                or checkpointer is None
+            )
+            if need_pg_pool:
+                shared_pool = open_shared_pool(
+                    cfg.postgres_dsn.strip(),
+                    min_size=cfg.postgres_pool_min,
+                    max_size=max(2, cfg.postgres_pool_max),
+                )
+                stack.callback(shared_pool.close)
+
             if backend is not None:
                 active_backend = backend
             elif cfg.retrieval_backend == "pgvector":
                 active_backend = PgVectorRegulationBackend(
                     dsn=cfg.postgres_dsn.strip(),
+                    pool=shared_pool,
                     settings=cfg,
-                    min_size=cfg.postgres_pool_min,
-                    max_size=max(2, cfg.postgres_pool_max // 2),
                 )
             else:
                 active_backend = QdrantRegulationBackend(settings=cfg)
@@ -450,9 +465,8 @@ def create_api_app(
             elif cfg.postgres_dsn.strip():
                 active_ledger = PostgresLedgerSink(
                     cfg.postgres_dsn.strip(),
+                    pool=shared_pool,
                     guard=active_guard,
-                    min_size=cfg.postgres_pool_min,
-                    max_size=max(1, cfg.postgres_pool_max // 2),
                     setup_schema=True,
                 )
                 stack.callback(active_ledger.close)
@@ -471,8 +485,7 @@ def create_api_app(
                 if checkpointer is not None
                 else open_checkpointer(
                     cfg.postgres_dsn,
-                    min_size=cfg.postgres_pool_min,
-                    max_size=max(1, cfg.postgres_pool_max // 2),
+                    pool=shared_pool,
                 )
             )
             active_saver = stack.enter_context(saver_cm)
@@ -807,7 +820,7 @@ def create_api_app(
         request: Request,
         caller_ctx: CallerDep,
     ) -> AgentQueryResponse:
-        tid = (payload.thread_id or "").strip() or str(uuid.uuid4())
+        explicit_tid = (payload.thread_id or "").strip() or None
         compiled = request.app.state.graph
         try:
             result = run_agent_query(
@@ -816,7 +829,7 @@ def create_api_app(
                 query=payload.query,
                 entity=payload.entity,
                 as_of=payload.as_of,
-                thread_id=tid,
+                thread_id=explicit_tid,
                 mode=payload.mode,
                 k=payload.k,
                 clarify_bare_bank=payload.clarify_bare_bank,
@@ -826,10 +839,16 @@ def create_api_app(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Caller lacks permission to access this thread_id.",
             ) from None
-        except ThreadConflictError:
+        except ThreadConflictError as exc:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="Thread is paused awaiting clarification; use POST /v1/resume.",
+                detail=str(exc) or "Thread conflict; retry with a new thread_id or POST /v1/resume.",
+            ) from None
+        except CircuitOpenError:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Upstream LLM temporarily unavailable; please retry shortly.",
+                headers={"Retry-After": "30"},
             ) from None
         except ValueError as exc:
             raise HTTPException(
@@ -841,6 +860,7 @@ def create_api_app(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Safety guard failed closed; downstream execution blocked.",
             ) from None
+        tid = str(result.get("thread_id") or explicit_tid or "")
         return _format_graph_response(result, thread_id=tid, caller_ctx=caller_ctx)
 
     @app.post("/v1/resume", response_model=AgentQueryResponse)
@@ -877,10 +897,16 @@ def create_api_app(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Caller lacks permission to resume this thread.",
             ) from None
-        except ThreadConflictError:
+        except ThreadConflictError as exc:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="Thread is not paused awaiting clarification.",
+                detail=str(exc) or "Thread is not paused awaiting clarification.",
+            ) from None
+        except CircuitOpenError:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Upstream LLM temporarily unavailable; please retry shortly.",
+                headers={"Retry-After": "30"},
             ) from None
         except SanitizedSinkError:
             raise HTTPException(

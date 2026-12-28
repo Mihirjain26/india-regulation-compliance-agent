@@ -14,6 +14,7 @@ from regagent.agent.injection import (
     quarantine_chunks,
 )
 from regagent.agent.llm import (
+    CircuitOpenError,
     DeterministicExtractiveLlmClient,
     GeminiLlmClient,
     build_synthesis_prompt,
@@ -30,6 +31,7 @@ from regagent.agent.verify import (
 
 __all__ = [
     "VALID_ENTITY_OPTIONS",
+    "CircuitOpenError",
     "DeterministicExtractiveLlmClient",
     "GeminiLlmClient",
     "InjectionScanResult",

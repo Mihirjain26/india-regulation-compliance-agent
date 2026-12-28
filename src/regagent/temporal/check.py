@@ -18,6 +18,7 @@ from regagent.temporal.graph import (
     TemporalEdge,
     TemporalGraph,
     parse_as_of,
+    today_ist,
 )
 
 STALE_SNAPSHOT_DAYS = 180
@@ -246,7 +247,7 @@ def check_temporal(
     """Run deterministic temporal, coverage-gap, supersession, and commencement checks."""
     tg = graph or TemporalGraph.from_yaml()
     cutoff = parse_as_of(snapshot_cutoff, default=tg.snapshot_cutoff)
-    current_today = parse_as_of(today) if today is not None else date.today()
+    current_today = parse_as_of(today) if today is not None else today_ist()
 
     has_explicit_arg = as_of is not None and (isinstance(as_of, date) or bool(str(as_of).strip()))
     explicit_as_of_arg = parse_as_of(as_of) if has_explicit_arg else None

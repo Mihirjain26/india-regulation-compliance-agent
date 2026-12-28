@@ -21,6 +21,46 @@ from regagent.guardrails import PiiGuard, get_default_guard, sanitize_payload
 
 _logger = logging.getLogger(__name__)
 
+
+def _make_pool_configure(statement_timeout_ms: int):
+    timeout_val = max(0, int(statement_timeout_ms))
+
+    def _configure(conn: Any) -> None:
+        if timeout_val > 0:
+            conn.execute(f"SET statement_timeout = {timeout_val}")
+
+    return _configure
+
+
+def open_shared_pool(
+    dsn: str,
+    *,
+    min_size: int = 1,
+    max_size: int = 10,
+    timeout: float = 5.0,
+    connect_timeout: int = 5,
+    statement_timeout_ms: int = 8000,
+) -> ConnectionPool[Any]:
+    """Open one shared pooled-Neon-safe ConnectionPool (`prepare_threshold=None`, timeouts set)."""
+    clean_dsn = (dsn or "").strip()
+    if not clean_dsn:
+        raise ValueError("open_shared_pool requires a non-empty PostgreSQL DSN.")
+    return ConnectionPool(
+        conninfo=clean_dsn,
+        min_size=min_size,
+        max_size=max_size,
+        timeout=timeout,
+        check=ConnectionPool.check_connection,
+        configure=_make_pool_configure(statement_timeout_ms),
+        kwargs={
+            "autocommit": True,
+            "prepare_threshold": None,
+            "row_factory": dict_row,
+            "connect_timeout": max(1, int(connect_timeout)),
+        },
+        open=True,
+    )
+
 _CREATE_LEDGER_STMTS: tuple[str, ...] = (
     """
     CREATE TABLE IF NOT EXISTS regagent_audit_ledger (
@@ -134,32 +174,40 @@ class PostgresLedgerSink:
 
     def __init__(
         self,
-        dsn: str,
+        dsn: str | None = None,
         *,
+        pool: ConnectionPool[Any] | None = None,
         guard: PiiGuard | None = None,
         min_size: int = 1,
         max_size: int = 5,
         timeout: float = 5.0,
+        connect_timeout: int = 5,
+        statement_timeout_ms: int = 8000,
         setup_schema: bool = True,
     ) -> None:
-        if not dsn or not dsn.strip():
-            raise ValueError("PostgresLedgerSink requires a non-empty PostgreSQL DSN.")
-        self._dsn = dsn.strip()
         self._guard = guard
-        self._pool = ConnectionPool(
-            conninfo=self._dsn,
-            min_size=min_size,
-            max_size=max_size,
-            timeout=timeout,
-            check=ConnectionPool.check_connection,
-            kwargs={"autocommit": True, "prepare_threshold": None, "row_factory": dict_row},
-            open=True,
-        )
+        self._owns_pool = pool is None
+        if pool is not None:
+            self._dsn = (dsn or "").strip()
+            self._pool = pool
+        else:
+            if not dsn or not dsn.strip():
+                raise ValueError("PostgresLedgerSink requires a non-empty PostgreSQL DSN.")
+            self._dsn = dsn.strip()
+            self._pool = open_shared_pool(
+                self._dsn,
+                min_size=min_size,
+                max_size=max_size,
+                timeout=timeout,
+                connect_timeout=connect_timeout,
+                statement_timeout_ms=statement_timeout_ms,
+            )
         if setup_schema:
             try:
                 self.setup()
             except Exception:
-                self._pool.close()
+                if self._owns_pool:
+                    self._pool.close()
                 raise
 
     def setup(self) -> None:
@@ -236,32 +284,41 @@ class PostgresLedgerSink:
         return True
 
     def close(self) -> None:
-        self._pool.close()
+        if self._owns_pool:
+            self._pool.close()
 
 
 @contextmanager
 def open_checkpointer(
     postgres_dsn: str | None = None,
     *,
+    pool: ConnectionPool[Any] | None = None,
     min_size: int = 1,
     max_size: int = 5,
     timeout: float = 5.0,
+    connect_timeout: int = 5,
+    statement_timeout_ms: int = 8000,
 ) -> Iterator[BaseCheckpointSaver[Any]]:
-    """Yield an initialized `PostgresSaver` when `postgres_dsn` is configured, else `MemorySaver`."""
+    """Yield an initialized `PostgresSaver` reusing `pool` when supplied, else `MemorySaver`."""
+    if pool is not None:
+        saver = PostgresSaver(pool)
+        saver.setup()
+        yield saver
+        return
+
     dsn = (postgres_dsn or "").strip()
     if not dsn:
         yield MemorySaver()
         return
 
-    with ConnectionPool(
-        conninfo=dsn,
+    with open_shared_pool(
+        dsn,
         min_size=min_size,
         max_size=max_size,
         timeout=timeout,
-        check=ConnectionPool.check_connection,
-        kwargs={"autocommit": True, "prepare_threshold": None, "row_factory": dict_row},
-        open=True,
-    ) as pool:
-        saver = PostgresSaver(pool)
+        connect_timeout=connect_timeout,
+        statement_timeout_ms=statement_timeout_ms,
+    ) as owned_pool:
+        saver = PostgresSaver(owned_pool)
         saver.setup()
         yield saver

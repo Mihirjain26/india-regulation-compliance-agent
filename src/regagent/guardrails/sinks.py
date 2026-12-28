@@ -86,6 +86,10 @@ class SanitizedSinkError(RuntimeError):
     """Exception whose message and traceback have been scrubbed by `PiiGuard`."""
 
 
+class CircuitOpenError(RuntimeError):
+    """Raised when an upstream LLM circuit breaker is open after repeated transient failures."""
+
+
 @dataclass(frozen=True)
 class SafeLlmCallResult:
     """Outcome of a sink-guarded LLM call (safe prompt sent, safe output returned)."""
@@ -499,6 +503,12 @@ class SafeSinkDispatcher:
 
         try:
             raw_reply = self.llm_client.generate(safe_prompt, **llm_kwargs)
+        except CircuitOpenError:
+            self.write_trace(
+                "llm_circuit_open",
+                {"status": "circuit_open", "ingress_audit": ingress_audit, "metadata": metadata or {}},
+            )
+            raise
         except Exception as exc:  # noqa: BLE001 - scrub arbitrary downstream client failures
             scrubbed_err = sanitize_error_message(exc, guard=self.guard, include_traceback=True)
             self.write_trace(

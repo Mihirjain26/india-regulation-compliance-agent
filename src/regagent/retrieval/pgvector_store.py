@@ -3,17 +3,22 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 from collections.abc import Sequence
 from datetime import date
 from typing import Any
 
 from google.genai import errors as genai_errors
-from psycopg.rows import dict_row
-from psycopg_pool import ConnectionPool
 
 from regagent.config import Settings
-from regagent.ingest.embed import EmbedClient, embed_query
+from regagent.ingest.embed import (
+    NETWORK_ERRORS,
+    EmbedClient,
+    GeminiEmbedClient,
+    embed_query,
+)
 from regagent.mcp.auth import filter_hits_by_role
+from regagent.persistence.postgres import open_shared_pool
 from regagent.retrieval.hybrid import SearchMode, apply_temporal_pre_filter
 from regagent.temporal.check import exclude_superseded_chunks
 from regagent.temporal.graph import TemporalGraph
@@ -290,6 +295,7 @@ class PgVectorRegulationBackend:
     ) -> None:
         self._settings = settings or Settings()
         self._embed_client = embed_client
+        self._embed_lock = threading.Lock()
         self._precomputed = precomputed_query_vectors
         self._owns_pool = pool is None
 
@@ -299,15 +305,26 @@ class PgVectorRegulationBackend:
             active_dsn = (dsn or self._settings.postgres_dsn or "").strip()
             if not active_dsn:
                 raise ValueError("PgVectorRegulationBackend requires REGAGENT_POSTGRES_DSN.")
-            self._pool = ConnectionPool(
-                conninfo=active_dsn,
+            self._pool = open_shared_pool(
+                active_dsn,
                 min_size=min_size if min_size is not None else self._settings.postgres_pool_min,
                 max_size=max_size if max_size is not None else max(2, self._settings.postgres_pool_max // 2),
                 timeout=timeout,
-                check=ConnectionPool.check_connection,
-                kwargs={"autocommit": True, "prepare_threshold": None, "row_factory": dict_row},
-                open=True,
             )
+
+    def _get_embed_client(self) -> EmbedClient | None:
+        if self._embed_client is not None:
+            return self._embed_client
+        if not self._settings.gemini_api_key:
+            return None
+        with self._embed_lock:
+            if self._embed_client is None:
+                self._embed_client = GeminiEmbedClient(
+                    self._settings.gemini_api_key,
+                    timeout_seconds=self._settings.embed_timeout_seconds,
+                    max_retries=self._settings.embed_max_retries,
+                )
+        return self._embed_client
 
     def close(self) -> None:
         if self._owns_pool:
@@ -509,7 +526,7 @@ class PgVectorRegulationBackend:
             try:
                 qvec = embed_query(
                     query,
-                    client=self._embed_client,
+                    client=self._get_embed_client(),
                     settings=self._settings,
                     precomputed=self._precomputed,
                 )
@@ -517,7 +534,7 @@ class PgVectorRegulationBackend:
                     hits = self._run_dense(qvec, effective_filters, k)
                 else:
                     hits = self._run_hybrid_rrf(query, qvec, effective_filters, k)
-            except (ValueError, genai_errors.APIError) as exc:
+            except (ValueError, genai_errors.APIError, *NETWORK_ERRORS) as exc:
                 _logger.warning(
                     "pgvector dense/hybrid mode=%s unavailable (%s); falling back to SQL BM25.",
                     mode,

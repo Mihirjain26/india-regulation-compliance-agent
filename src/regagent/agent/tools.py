@@ -10,7 +10,13 @@ from typing import Any
 from regagent.mcp.auth import CallerRbacContext, filter_hits_by_role
 from regagent.mcp.server import RegulationBackend, _merge_public_and_memo_hits
 from regagent.retrieval.hybrid import SearchMode
-from regagent.temporal.graph import DPDP_ACT_ID, DPDP_RULES_ID, TemporalGraph
+from regagent.temporal.graph import (
+    DPDP_ACT_ID,
+    DPDP_RULES_ID,
+    TemporalGraph,
+    parse_as_of,
+    today_ist,
+)
 
 
 @dataclass(frozen=True)
@@ -99,11 +105,14 @@ def run_routed_retrieval(
     mode: SearchMode,
     multihop_dpdp: bool,
     repeal_boost: bool,
+    today: date | str | None = None,
 ) -> RoutedSearchOutput:
     """Execute server-RBAC retrieval with multi-hop DPDP splitting and repeal-clause boosting."""
     top_k = max(1, min(int(k), 25))
     target_entities = [e for e in entities if e != "all_regulated_entities"]
     backend_entity = target_entities[0] if len(target_entities) == 1 else None
+    effective_today = parse_as_of(today) if today is not None else today_ist()
+    retrieval_as_of = as_of or effective_today.isoformat()
 
     base_filters: dict[str, Any] = {"min_role": list(caller_ctx.allowed_roles)}
     if target_entities:
@@ -113,7 +122,7 @@ def run_routed_retrieval(
             {
                 aid
                 for ent in target_entities
-                for aid in temporal_graph.eligible_act_ids(entity=ent, as_of=as_of)
+                for aid in temporal_graph.eligible_act_ids(entity=ent, as_of=retrieval_as_of)
             }
         )
     if as_of:
@@ -137,7 +146,7 @@ def run_routed_retrieval(
             mode=mode,
             temporal_graph=temporal_graph,
             entity=backend_entity,
-            as_of=as_of,
+            as_of=retrieval_as_of,
         )
         dpdp_subquery = _extract_dpdp_subquery(safe_query)
         dpdp_hits = backend.search_public(
@@ -147,7 +156,7 @@ def run_routed_retrieval(
             mode=mode,
             temporal_graph=temporal_graph,
             entity=None,
-            as_of=as_of,
+            as_of=retrieval_as_of,
         )
         public_hits = _interleave_dedup(rbi_hits, dpdp_hits, k=top_k)
         strategy = "multihop_kyc_dpdp"
@@ -159,10 +168,10 @@ def run_routed_retrieval(
             mode=mode,
             temporal_graph=temporal_graph,
             entity=backend_entity,
-            as_of=as_of,
+            as_of=retrieval_as_of,
         )
         if repeal_boost:
-            check_date: date | str | None = as_of
+            check_date: date | str = retrieval_as_of
             active_ed = (
                 temporal_graph.current_edition(backend_entity, check_date)
                 if backend_entity
@@ -178,7 +187,7 @@ def run_routed_retrieval(
                 mode=mode,
                 temporal_graph=temporal_graph,
                 entity=backend_entity,
-                as_of=as_of,
+                as_of=retrieval_as_of,
             )
             if repeal_hits:
                 public_hits = _prepend_secondary(public_hits, repeal_hits, k=top_k, anchor_rank=1)

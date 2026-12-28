@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 from collections.abc import Sequence
 from datetime import date
 from typing import Any, Literal, Protocol
@@ -19,7 +20,7 @@ from regagent.guardrails import (
     install_handler_log_redaction,
     sanitize_error_message,
 )
-from regagent.ingest.embed import EmbedClient
+from regagent.ingest.embed import NETWORK_ERRORS, EmbedClient, GeminiEmbedClient
 from regagent.ingest.memos import load_synthetic_memos, memo_chunk_to_hit
 from regagent.mcp.auth import (
     REQUIRE_COMPLIANCE_OFFICER,
@@ -197,7 +198,22 @@ class QdrantRegulationBackend:
             timeout=self._settings.qdrant_timeout_seconds,
         )
         self._embed_client = embed_client
+        self._embed_lock = threading.Lock()
         self._precomputed = precomputed_query_vectors
+
+    def _get_embed_client(self) -> EmbedClient | None:
+        if self._embed_client is not None:
+            return self._embed_client
+        if not self._settings.gemini_api_key:
+            return None
+        with self._embed_lock:
+            if self._embed_client is None:
+                self._embed_client = GeminiEmbedClient(
+                    self._settings.gemini_api_key,
+                    timeout_seconds=self._settings.embed_timeout_seconds,
+                    max_retries=self._settings.embed_max_retries,
+                )
+        return self._embed_client
 
     def close(self) -> None:
         if self._owns_client:
@@ -225,14 +241,14 @@ class QdrantRegulationBackend:
                 filters=filters,
                 k=k,
                 client=self._client,
-                embed_client=self._embed_client,
+                embed_client=self._get_embed_client(),
                 precomputed_query_vectors=self._precomputed,
                 settings=self._settings,
                 temporal_graph=temporal_graph,
                 entity=entity,
                 as_of=as_of,
             )
-        except (ValueError, genai_errors.APIError) as exc:
+        except (ValueError, genai_errors.APIError, *NETWORK_ERRORS) as exc:
             if mode == "bm25":
                 raise
             _mcp_logger.warning(

@@ -43,7 +43,12 @@ class Settings(BaseSettings):
 
     llm_provider: str = "gemini"
     llm_model: str = "gemini-3.5-flash-lite"
-    llm_timeout_seconds: float = 30.0
+    llm_timeout_seconds: float = 15.0
+    llm_total_budget_seconds: float = 25.0
+    llm_input_usd_per_1m: float = 0.0
+    llm_output_usd_per_1m: float = 0.0
+    embed_timeout_seconds: float = 6.0
+    embed_max_retries: int = 2
     judge_provider: str = "groq"
     judge_model: str = ""
 

@@ -12,7 +12,7 @@ from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
 from tenacity import (
-    retry,
+    Retrying,
     retry_if_exception,
     stop_after_attempt,
     wait_exponential_jitter,
@@ -25,11 +25,28 @@ logger = logging.getLogger(__name__)
 _TOKEN_PATTERN = re.compile(r"[A-Za-z]+|\d|[^\w\s]")
 
 
+def _collect_http_network_errors() -> tuple[type[BaseException], ...]:
+    errs: list[type[BaseException]] = [TimeoutError, ConnectionError]
+    for mod_name in ("httpx", "httpx2"):
+        try:
+            mod = __import__(mod_name)
+        except ImportError:
+            continue
+        for attr in ("TimeoutException", "TransportError"):
+            cls = getattr(mod, attr, None)
+            if isinstance(cls, type) and issubclass(cls, BaseException):
+                errs.append(cls)
+    return tuple(errs)
+
+
+NETWORK_ERRORS: tuple[type[BaseException], ...] = _collect_http_network_errors()
+
+
 def _is_retryable_gemini_error(exc: BaseException) -> bool:
-    """Retry transient Gemini 408/429/5xx and network errors; fail fast on 400/401/403."""
+    """Retry transient Gemini 408/429/5xx and network errors; fail fast on 400/401/403/FS errors."""
     if isinstance(exc, genai_errors.APIError):
         return int(getattr(exc, "code", 0) or 0) in (408, 429, 500, 502, 503, 504)
-    return isinstance(exc, (TimeoutError, ConnectionError, OSError))
+    return isinstance(exc, NETWORK_ERRORS)
 
 
 class EmbedClient(Protocol):
@@ -48,20 +65,25 @@ class EmbedClient(Protocol):
 class GeminiEmbedClient:
     """Thin `google-genai` wrapper with `tenacity` exponential backoff for rate limits."""
 
-    def __init__(self, api_key: str) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        *,
+        timeout_seconds: float = 6.0,
+        max_retries: int = 2,
+    ) -> None:
         if not api_key:
             raise ValueError(
                 "Gemini API key is required for live embedding. "
                 "Set GEMINI_API_KEY or REGAGENT_GEMINI_API_KEY in .env."
             )
-        self._client = genai.Client(api_key=api_key)
+        timeout_ms = max(1000, int(float(timeout_seconds) * 1000))
+        self._max_retries = max(1, int(max_retries))
+        self._client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(timeout=timeout_ms),
+        )
 
-    @retry(
-        retry=retry_if_exception(_is_retryable_gemini_error),
-        wait=wait_exponential_jitter(initial=2.0, max=60.0),
-        stop=stop_after_attempt(6),
-        reraise=True,
-    )
     def embed_batch(
         self,
         texts: list[str],
@@ -73,12 +95,21 @@ class GeminiEmbedClient:
         cfg_kwargs: dict[str, Any] = {"task_type": task_type}
         if dimensions is not None and dimensions != 3072:
             cfg_kwargs["output_dimensionality"] = dimensions
-        resp = self._client.models.embed_content(
-            model=model,
-            contents=texts,
-            config=types.EmbedContentConfig(**cfg_kwargs),
-        )
-        return [list(emb.values) for emb in resp.embeddings]
+        config = types.EmbedContentConfig(**cfg_kwargs)
+        for attempt in Retrying(
+            retry=retry_if_exception(_is_retryable_gemini_error),
+            wait=wait_exponential_jitter(initial=0.5, max=4.0),
+            stop=stop_after_attempt(self._max_retries),
+            reraise=True,
+        ):
+            with attempt:
+                resp = self._client.models.embed_content(
+                    model=model,
+                    contents=texts,
+                    config=config,
+                )
+                return [list(emb.values) for emb in resp.embeddings]
+        raise RuntimeError("embed_batch exhausted retries unexpectedly.")
 
 
 def estimate_tokens(text: str) -> int:
@@ -223,7 +254,11 @@ def embed_documents_cached(
     if not pending:
         return result
 
-    embed_client = client or GeminiEmbedClient(cfg.gemini_api_key)
+    embed_client = client or GeminiEmbedClient(
+        cfg.gemini_api_key,
+        timeout_seconds=30.0,
+        max_retries=6,
+    )
     batches = _token_batches(
         pending,
         max_batch_items=batch_size,
@@ -274,7 +309,11 @@ def embed_query(
     if precomputed is not None and query in precomputed:
         return precomputed[query]
     cfg = settings or Settings()
-    embed_client = client or GeminiEmbedClient(cfg.gemini_api_key)
+    embed_client = client or GeminiEmbedClient(
+        cfg.gemini_api_key,
+        timeout_seconds=cfg.embed_timeout_seconds,
+        max_retries=cfg.embed_max_retries,
+    )
     return embed_client.embed_batch(
         [query],
         model=cfg.embedding_model,

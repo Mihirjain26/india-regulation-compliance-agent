@@ -1,8 +1,15 @@
 """Stateful LangGraph router, HITL disambiguation, multi-hop search, and quote verification."""
 from __future__ import annotations
 
+import html
+import json
+import logging
 import re
+import threading
+import time
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date
 from typing import Any, Literal, TypedDict
 
@@ -41,7 +48,78 @@ from regagent.retrieval.extract import extract_entities, extract_query_filters
 from regagent.retrieval.hybrid import SearchMode
 from regagent.schemas import FlagType, Verdict
 from regagent.temporal.check import check_temporal, find_cited_legacy_instruments
-from regagent.temporal.graph import TemporalGraph, parse_as_of
+from regagent.temporal.graph import TemporalGraph, parse_as_of, today_ist
+
+_telemetry_logger = logging.getLogger("regagent.telemetry")
+
+
+class _ThreadLockRegistry:
+    """Bounded ref-counted per-thread_id non-blocking lock registry (zero memory leak)."""
+
+    def __init__(self) -> None:
+        self._guard = threading.Lock()
+        self._entries: dict[str, list[Any]] = {}
+
+    @contextmanager
+    def acquire_nowait(self, thread_id: str) -> Iterator[None]:
+        with self._guard:
+            entry = self._entries.get(thread_id)
+            if entry is None:
+                entry = [threading.Lock(), 0]
+                self._entries[thread_id] = entry
+            lock: threading.Lock = entry[0]
+            if not lock.acquire(blocking=False):
+                raise ThreadConflictError(
+                    "Thread already has a request in flight; retry once it completes.",
+                    code="thread_busy",
+                )
+            entry[1] += 1
+        try:
+            yield
+        finally:
+            lock.release()
+            with self._guard:
+                cur = self._entries.get(thread_id)
+                if cur is not None:
+                    cur[1] -= 1
+                    if cur[1] <= 0 and not cur[0].locked():
+                        self._entries.pop(thread_id, None)
+
+
+_THREAD_LOCKS = _ThreadLockRegistry()
+
+
+def _has_pending_interrupt(snapshot: Any) -> bool:
+    tasks = getattr(snapshot, "tasks", None) or ()
+    return any(bool(getattr(t, "interrupts", None)) for t in tasks)
+
+
+def _compute_token_usage(raw_usage: dict[str, Any] | None, cfg: Settings) -> dict[str, Any]:
+    if not raw_usage:
+        return {}
+    prompt_toks = int(raw_usage.get("prompt_tokens") or 0)
+    out_toks = int(raw_usage.get("output_tokens") or 0)
+    total_toks = int(raw_usage.get("total_tokens") or (prompt_toks + out_toks))
+    out: dict[str, Any] = {
+        "prompt_tokens": prompt_toks,
+        "output_tokens": out_toks,
+        "total_tokens": total_toks,
+    }
+    in_rate = float(getattr(cfg, "llm_input_usd_per_1m", 0.0) or 0.0)
+    out_rate = float(getattr(cfg, "llm_output_usd_per_1m", 0.0) or 0.0)
+    if in_rate > 0.0 or out_rate > 0.0:
+        out["est_cost_usd"] = round(
+            (prompt_toks / 1_000_000.0) * in_rate + (out_toks / 1_000_000.0) * out_rate,
+            8,
+        )
+    return out
+
+
+def _emit_telemetry(event: dict[str, Any]) -> None:
+    try:
+        _telemetry_logger.info(json.dumps(event, sort_keys=True, default=str))
+    except Exception:  # noqa: BLE001 - telemetry must never break requests
+        _telemetry_logger.debug("Dropped telemetry event due to serialization error.")
 
 VALID_ENTITY_OPTIONS: tuple[str, ...] = (
     "commercial_banks",
@@ -87,7 +165,11 @@ _ENTITY_SCOPED_HINT_RE = re.compile(
 
 
 class ThreadConflictError(RuntimeError):
-    """Raised when starting a query on a paused thread or resuming a non-interrupted thread."""
+    """Raised when a thread is busy, paused, not paused, or stuck in a failed checkpoint."""
+
+    def __init__(self, message: str = "", *, code: str = "thread_conflict") -> None:
+        super().__init__(message)
+        self.code = code
 
 
 _SAFE_THREAD_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
@@ -135,6 +217,9 @@ class RegAgentState(TypedDict, total=False):
     kept_hits: list[dict[str, Any]]
     retrieval_mode_used: str
     retrieval_strategy: str
+    retrieval_ms: float
+    llm_ms: float
+    token_usage: dict[str, Any]
     temporal_summary: dict[str, Any]
     quarantined_xml: str
     stripped_injection_chunks: list[str]
@@ -184,6 +269,7 @@ def build_compliance_graph(
 ) -> Any:
     """Compile the stateful Phase 5b LangGraph compliance agent over RBAC & zero-leak boundaries."""
     cfg = settings or Settings()
+    effective_today = parse_as_of(today) if today is not None else today_ist()
     tg = temporal_graph or TemporalGraph.from_yaml(
         series_path=cfg.series_graph_path,
         slice_path=cfg.slice_config_path,
@@ -398,6 +484,7 @@ def build_compliance_graph(
             allowed_roles=tuple(state["allowed_roles"]),  # type: ignore[arg-type]
             scopes=tuple(state.get("caller_scopes") or ("read",)),
         )
+        t_ret0 = time.perf_counter()
         routed = run_routed_retrieval(
             backend=backend,
             temporal_graph=tg,
@@ -409,13 +496,16 @@ def build_compliance_graph(
             mode=state.get("retrieval_mode") or "hybrid",
             multihop_dpdp=bool(state.get("needs_multihop")),
             repeal_boost=bool(state.get("needs_repeal_boost")),
+            today=effective_today,
         )
+        retrieval_ms = round((time.perf_counter() - t_ret0) * 1000.0, 2)
         return {
             "public_hits": routed.public_hits,
             "memo_hits": routed.memo_hits,
             "kept_hits": routed.hits,
             "retrieval_mode_used": routed.retrieval_mode,
             "retrieval_strategy": routed.retrieval_strategy,
+            "retrieval_ms": retrieval_ms,
         }
 
     def temporal_and_rbac_gate(state: RegAgentState) -> dict[str, Any]:
@@ -424,7 +514,7 @@ def build_compliance_graph(
         temporal = check_temporal(
             state["safe_query"],
             as_of=state.get("as_of"),
-            today=today,
+            today=effective_today,
             entity=entity_arg,
             chunks=state.get("kept_hits") or (),
             graph=tg,
@@ -435,7 +525,7 @@ def build_compliance_graph(
         temporal = check_temporal(
             state["safe_query"],
             as_of=state.get("as_of"),
-            today=today,
+            today=effective_today,
             entity=entity_arg,
             chunks=kept_hits,
             graph=tg,
@@ -446,17 +536,13 @@ def build_compliance_graph(
         quarantined: QuarantinedContext = quarantine_chunks(kept_hits)
         # Attach stripped body text solely for exact-quote verification so unstripped poison
         # cannot verify inside verify_quotes_against_hits().
-        import re as _re_local
-
         stripped_map: dict[str, str] = {}
-        for q_m in _re_local.finditer(
+        for q_m in re.finditer(
             r'<retrieved_evidence\s+idx="\d+"[^>]*>\s*(.*?)\s*</retrieved_evidence>',
             quarantined.prompt_xml,
-            _re_local.DOTALL,
+            re.DOTALL,
         ):
-            import html as _html_local
-
-            stripped_map[str(len(stripped_map))] = _html_local.unescape(q_m.group(1))
+            stripped_map[str(len(stripped_map))] = html.unescape(q_m.group(1))
         for i, h in enumerate(kept_hits):
             if str(i) in stripped_map:
                 h["quarantined_body"] = stripped_map[str(i)]
@@ -479,13 +565,15 @@ def build_compliance_graph(
         temporal = check_temporal(
             state["safe_query"],
             as_of=state.get("as_of"),
-            today=today,
+            today=effective_today,
             entity=entity_arg,
             chunks=state.get("kept_hits") or (),
             graph=tg,
         )
         kept_hits = list(state.get("kept_hits") or ())
         extra_flags: tuple[FlagType, ...] = tuple(state.get("extra_flags") or ())
+        llm_ms = 0.0
+        token_usage: dict[str, Any] = {}
 
         # Skip LLM synthesis cleanly when deterministic gap refusal already applies.
         if temporal.recommended_verdict == "refuse":
@@ -517,6 +605,7 @@ def build_compliance_graph(
             )
             # safe_query is already scrubbed by ingress_guard; avoid running PiiGuard over
             # <retrieved_evidence> corpus passages where circular numbers trigger IN_PHONE FPs.
+            t_llm0 = time.perf_counter()
             llm_res = active_sinks.call_llm(
                 prompt,
                 redact_prompt=False,
@@ -527,6 +616,12 @@ def build_compliance_graph(
                     "retrieval_strategy": state.get("retrieval_strategy"),
                 },
             )
+            llm_ms = round((time.perf_counter() - t_llm0) * 1000.0, 2)
+            usage_fn = getattr(active_sinks.llm_client, "get_last_usage", None)
+            if callable(usage_fn):
+                raw_usage = usage_fn()
+                if isinstance(raw_usage, dict):
+                    token_usage = _compute_token_usage(raw_usage, cfg)
             parsed = parse_llm_json_payload(llm_res.safe_response)
             raw_verdict = str(parsed.get("verdict") or "refuse")
             draft_verdict: Verdict = (
@@ -585,6 +680,9 @@ def build_compliance_graph(
             "verified_quote_count": len(verified_quote_dicts),
             "rejected_quote_count": len(outcome.rejected_quotes),
             "retrieval_strategy": state.get("retrieval_strategy"),
+            "retrieval_ms": float(state.get("retrieval_ms") or 0.0),
+            "llm_ms": llm_ms,
+            "token_usage": token_usage,
             "stripped_injection_chunks": list(state.get("stripped_injection_chunks") or ()),
             "gate_reason": outcome.gate_reason,
             "pii_audit": state.get("pii_audit") or {},
@@ -600,6 +698,8 @@ def build_compliance_graph(
             "rejected_quotes": list(outcome.rejected_quotes),
             "temporal_summary": post_temporal_summary,
             "gate_reason": outcome.gate_reason,
+            "llm_ms": llm_ms,
+            "token_usage": token_usage,
         }
 
     def emit_refusal(state: RegAgentState) -> dict[str, Any]:
@@ -697,6 +797,8 @@ def build_compliance_graph(
     # Attach sink dispatcher & config helpers so entrypoints validate/scrub pre-checkpoint.
     compiled._regagent_sinks = active_sinks  # type: ignore[attr-defined]
     compiled._regagent_hmac_key = cfg.pii_audit_hmac_key or None  # type: ignore[attr-defined]
+    compiled._regagent_cfg = cfg  # type: ignore[attr-defined]
+    compiled._regagent_today = effective_today  # type: ignore[attr-defined]
     compiled._validate_thread_id = _validate_thread_id  # type: ignore[attr-defined]
     return compiled
 
@@ -714,7 +816,9 @@ def run_agent_query(
     clarify_bare_bank: bool = True,
 ) -> dict[str, Any]:
     """Invoke the compiled LangGraph compliance graph with server-verified RBAC identity."""
-    raw_tid = (thread_id or "").strip() or str(uuid.uuid4())
+    t_total0 = time.perf_counter()
+    explicit_tid = (thread_id or "").strip()
+    raw_tid = explicit_tid or str(uuid.uuid4())
     if not _SAFE_THREAD_ID_RE.match(raw_tid):
         raise ValueError("Invalid thread_id; must match ^[A-Za-z0-9._-]{1,128}$.")
 
@@ -729,71 +833,161 @@ def run_agent_query(
         # Validates calendar day (rejects 2025-02-30).
         date.fromisoformat(clean_as_of)
 
-    config = {"configurable": {"thread_id": raw_tid}}
-    existing = compiled_graph.get_state(config)
-    if existing.values:
-        saved_subject = str(existing.values.get("caller_subject") or "")
-        if not saved_subject or saved_subject != caller_ctx.subject:
-            raise PermissionError("Cannot overwrite or reuse another caller's thread_id.")
-        if existing.next:
-            raise ThreadConflictError(
-                "Thread has a pending clarification interrupt; call resume_agent_query() instead."
-            )
+    with _THREAD_LOCKS.acquire_nowait(raw_tid):
+        config = {"configurable": {"thread_id": raw_tid}}
+        if explicit_tid:
+            existing = compiled_graph.get_state(config)
+            if existing.values:
+                saved_subject = str(existing.values.get("caller_subject") or "")
+                if not saved_subject or saved_subject != caller_ctx.subject:
+                    raise PermissionError("Cannot overwrite or reuse another caller's thread_id.")
+                if _has_pending_interrupt(existing):
+                    raise ThreadConflictError(
+                        "Thread has a pending clarification interrupt; call resume_agent_query() instead.",
+                        code="thread_paused",
+                    )
+                if existing.next:
+                    raise ThreadConflictError(
+                        "Thread has an incomplete failed checkpoint; start a new thread_id.",
+                        code="thread_failed_retryable",
+                    )
 
-    attached_sinks = getattr(compiled_graph, "_regagent_sinks", None)
-    if attached_sinks is not None:
-        safe_query, pre_pii_audit = attached_sinks.redact_input(query)
-    else:
-        hmac_key = getattr(compiled_graph, "_regagent_hmac_key", None)
-        res = PiiGuard(audit_hmac_key=hmac_key).redact(query)
-        safe_query, pre_pii_audit = res.redacted_text, res.to_audit_dict()
+        attached_sinks = getattr(compiled_graph, "_regagent_sinks", None)
+        if attached_sinks is not None:
+            safe_query, pre_pii_audit = attached_sinks.redact_input(query)
+        else:
+            hmac_key = getattr(compiled_graph, "_regagent_hmac_key", None)
+            res = PiiGuard(audit_hmac_key=hmac_key).redact(query)
+            safe_query, pre_pii_audit = res.redacted_text, res.to_audit_dict()
 
-    # Explicitly reset every derived field so reusing a caller's own thread_id never carries
-    # stale hits, verdicts, flags, or refusal reasons from a prior turn.
-    initial_state: RegAgentState = {
-        "caller_subject": caller_ctx.subject,
-        "caller_role": caller_ctx.role,
-        "allowed_roles": caller_ctx.allowed_roles,
-        "caller_scopes": caller_ctx.scopes,
-        "thread_id": raw_tid,
-        "raw_query": safe_query,
-        "explicit_entity": clean_entity,
-        "explicit_as_of": clean_as_of,
-        "retrieval_mode": mode,
-        "k": k,
-        "clarify_bare_bank": clarify_bare_bank,
-        "safe_query": "",
-        "pre_pii_audit": pre_pii_audit,
-        "pii_audit": {},
-        "injection_detected": False,
-        "injection_reason": None,
-        "out_of_scope_reason": None,
-        "entities": [],
-        "as_of": None,
-        "mentions_dpdp": False,
-        "clarify_reason": None,
-        "clarify_options": [],
-        "clarify_question": None,
-        "extra_flags": [],
-        "needs_multihop": False,
-        "needs_repeal_boost": False,
-        "public_hits": [],
-        "memo_hits": [],
-        "kept_hits": [],
-        "retrieval_mode_used": "",
-        "retrieval_strategy": "",
-        "temporal_summary": {},
-        "quarantined_xml": "",
-        "stripped_injection_chunks": [],
-        "verdict": None,  # type: ignore[typeddict-item]
-        "flags": [],
-        "answer": "",
-        "citations": [],
-        "verified_quotes": [],
-        "rejected_quotes": [],
-        "gate_reason": None,
-    }
-    return compiled_graph.invoke(initial_state, config=config)
+        # Fast-refusal path on brand-new threads: skip PostgresSaver checkpoint I/O (V11-09 / AUD-29).
+        if not explicit_tid:
+            inj = detect_prompt_injection(safe_query)
+            oos = None if inj.is_injection else check_out_of_scope_query(safe_query)
+            if inj.is_injection or oos is not None:
+                gate_reason = "prompt_injection_refused" if inj.is_injection else "out_of_scope_domain"
+                reason = inj.reason if inj.is_injection else str(oos)
+                ledger_entry = {
+                    "tool": "langgraph_agent",
+                    "thread_id": raw_tid,
+                    "caller_subject": caller_ctx.subject,
+                    "caller_role": caller_ctx.role,
+                    "safe_query": safe_query,
+                    "verdict": "refuse",
+                    "flags": [],
+                    "hit_act_ids": [],
+                    "gate_reason": gate_reason,
+                    "retrieval_ms": 0.0,
+                    "llm_ms": 0.0,
+                    "token_usage": {},
+                    "pii_audit": pre_pii_audit,
+                }
+                if attached_sinks is not None:
+                    attached_sinks.write_trace("agent.refused", ledger_entry)
+                    attached_sinks.write_ledger(ledger_entry)
+                total_ms = round((time.perf_counter() - t_total0) * 1000.0, 2)
+                _emit_telemetry(
+                    {
+                        "event": "query_completed",
+                        "thread_id": raw_tid,
+                        "verdict": "refuse",
+                        "gate_reason": gate_reason,
+                        "mode": mode,
+                        "strategy": "skipped",
+                        "retrieval_ms": 0.0,
+                        "llm_ms": 0.0,
+                        "total_ms": total_ms,
+                        "token_usage": {},
+                        "fast_refusal": True,
+                    }
+                )
+                return {
+                    "thread_id": raw_tid,
+                    "safe_query": safe_query,
+                    "pii_audit": pre_pii_audit,
+                    "verdict": "refuse",
+                    "flags": [],
+                    "answer": f"Refused: {reason}",
+                    "kept_hits": [],
+                    "citations": [],
+                    "verified_quotes": [],
+                    "rejected_quotes": [],
+                    "retrieval_mode_used": mode,
+                    "retrieval_strategy": "skipped",
+                    "retrieval_ms": 0.0,
+                    "llm_ms": 0.0,
+                    "token_usage": {},
+                    "temporal_summary": {},
+                    "stripped_injection_chunks": [],
+                    "gate_reason": gate_reason,
+                }
+
+        # Explicitly reset every derived field so reusing a caller's own thread_id never carries
+        # stale hits, verdicts, flags, or refusal reasons from a prior turn.
+        initial_state: RegAgentState = {
+            "caller_subject": caller_ctx.subject,
+            "caller_role": caller_ctx.role,
+            "allowed_roles": caller_ctx.allowed_roles,
+            "caller_scopes": caller_ctx.scopes,
+            "thread_id": raw_tid,
+            "raw_query": safe_query,
+            "explicit_entity": clean_entity,
+            "explicit_as_of": clean_as_of,
+            "retrieval_mode": mode,
+            "k": k,
+            "clarify_bare_bank": clarify_bare_bank,
+            "safe_query": "",
+            "pre_pii_audit": pre_pii_audit,
+            "pii_audit": {},
+            "injection_detected": False,
+            "injection_reason": None,
+            "out_of_scope_reason": None,
+            "entities": [],
+            "as_of": None,
+            "mentions_dpdp": False,
+            "clarify_reason": None,
+            "clarify_options": [],
+            "clarify_question": None,
+            "extra_flags": [],
+            "needs_multihop": False,
+            "needs_repeal_boost": False,
+            "public_hits": [],
+            "memo_hits": [],
+            "kept_hits": [],
+            "retrieval_mode_used": "",
+            "retrieval_strategy": "",
+            "retrieval_ms": 0.0,
+            "llm_ms": 0.0,
+            "token_usage": {},
+            "temporal_summary": {},
+            "quarantined_xml": "",
+            "stripped_injection_chunks": [],
+            "verdict": None,  # type: ignore[typeddict-item]
+            "flags": [],
+            "answer": "",
+            "citations": [],
+            "verified_quotes": [],
+            "rejected_quotes": [],
+            "gate_reason": None,
+        }
+        result = compiled_graph.invoke(initial_state, config=config)
+        total_ms = round((time.perf_counter() - t_total0) * 1000.0, 2)
+        _emit_telemetry(
+            {
+                "event": "query_completed",
+                "thread_id": raw_tid,
+                "verdict": result.get("verdict"),
+                "gate_reason": result.get("gate_reason"),
+                "mode": result.get("retrieval_mode_used") or mode,
+                "strategy": result.get("retrieval_strategy"),
+                "retrieval_ms": float(result.get("retrieval_ms") or 0.0),
+                "llm_ms": float(result.get("llm_ms") or 0.0),
+                "total_ms": total_ms,
+                "token_usage": result.get("token_usage") or {},
+                "fast_refusal": False,
+            }
+        )
+        return result
 
 
 def resume_agent_query(
@@ -808,41 +1002,50 @@ def resume_agent_query(
     if not _SAFE_THREAD_ID_RE.match(clean_tid):
         raise ValueError("Invalid thread_id; must match ^[A-Za-z0-9._-]{1,128}$.")
 
-    config = {"configurable": {"thread_id": clean_tid}}
-    snapshot = compiled_graph.get_state(config)
-    if not snapshot.values:
-        raise KeyError(f"Unknown or uninitialized thread_id {clean_tid!r}.")
-    saved_subject = str(snapshot.values.get("caller_subject") or "")
-    # Fail closed on missing owner AND require exact subject equality so role downgrades and
-    # cross-subject attribution mismatches can never occur.
-    if not saved_subject or saved_subject != caller_ctx.subject:
-        raise PermissionError("Caller subject mismatch on checkpoint thread resume.")
-    if not snapshot.next:
-        raise ThreadConflictError(f"Thread {clean_tid!r} is not paused awaiting clarification.")
+    with _THREAD_LOCKS.acquire_nowait(clean_tid):
+        config = {"configurable": {"thread_id": clean_tid}}
+        snapshot = compiled_graph.get_state(config)
+        if not snapshot.values:
+            raise KeyError(f"Unknown or uninitialized thread_id {clean_tid!r}.")
+        saved_subject = str(snapshot.values.get("caller_subject") or "")
+        # Fail closed on missing owner AND require exact subject equality so role downgrades and
+        # cross-subject attribution mismatches can never occur.
+        if not saved_subject or saved_subject != caller_ctx.subject:
+            raise PermissionError("Caller subject mismatch on checkpoint thread resume.")
+        if not snapshot.next:
+            raise ThreadConflictError(
+                f"Thread {clean_tid!r} is not paused awaiting clarification.",
+                code="thread_not_paused",
+            )
+        if not _has_pending_interrupt(snapshot):
+            raise ThreadConflictError(
+                "Thread stopped without a clarification interrupt (failed checkpoint); cannot resume.",
+                code="thread_failed_retryable",
+            )
 
-    attached_sinks = getattr(compiled_graph, "_regagent_sinks", None)
-    guard = attached_sinks.guard if attached_sinks is not None else PiiGuard(
-        audit_hmac_key=getattr(compiled_graph, "_regagent_hmac_key", None)
-    )
-    if isinstance(resume_value, str):
-        safe_resume: Any = (
-            attached_sinks.redact_input(resume_value)[0]
-            if attached_sinks is not None
-            else guard.redact(resume_value).redacted_text
+        attached_sinks = getattr(compiled_graph, "_regagent_sinks", None)
+        guard = attached_sinks.guard if attached_sinks is not None else PiiGuard(
+            audit_hmac_key=getattr(compiled_graph, "_regagent_hmac_key", None)
         )
-    else:
-        safe_resume, _ = sanitize_payload(resume_value, guard=guard)
+        if isinstance(resume_value, str):
+            safe_resume: Any = (
+                attached_sinks.redact_input(resume_value)[0]
+                if attached_sinks is not None
+                else guard.redact(resume_value).redacted_text
+            )
+        else:
+            safe_resume, _ = sanitize_payload(resume_value, guard=guard)
 
-    # Atomically refresh caller role/allowed_roles from the current bearer token so a role
-    # downgrade takes effect immediately on resume.
-    return compiled_graph.invoke(
-        Command(
-            resume=safe_resume,
-            update={
-                "caller_role": caller_ctx.role,
-                "allowed_roles": caller_ctx.allowed_roles,
-                "caller_scopes": caller_ctx.scopes,
-            },
-        ),
-        config=config,
-    )
+        # Atomically refresh caller role/allowed_roles from the current bearer token so a role
+        # downgrade takes effect immediately on resume.
+        return compiled_graph.invoke(
+            Command(
+                resume=safe_resume,
+                update={
+                    "caller_role": caller_ctx.role,
+                    "allowed_roles": caller_ctx.allowed_roles,
+                    "caller_scopes": caller_ctx.scopes,
+                },
+            ),
+            config=config,
+        )
