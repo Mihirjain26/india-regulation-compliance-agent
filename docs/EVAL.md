@@ -104,3 +104,22 @@ Runs **strictly on user inputs, memory/logs, and LLM outputs** (never corpus ing
 | **Post-Fix `regagent` `PiiGuard`** | **95.6% / 97.7% / 96.6%** | **94.6% / 95.5% / 95.1%** | **100.0% R (`30/30`)** | **84.6% R (`11/13`)** | **`0` FPs (`100%`)** |
 
 Details, threat model & missed cases: [docs/pii_guard_eval.md](pii_guard_eval.md).
+
+---
+
+## 4. Neon `pgvector` vs. Qdrant Parity (`dev`, `n = 45`, Zero Gemini Embedding Calls)
+
+| Variant | Qdrant `v1.0` R@5 / R@10 / nDCG@10 | Neon `ts_rank_cd` R@5 / R@10 / nDCG@10 | Neon **SQL Okapi BM25** R@5 / R@10 / nDCG@10 | Leak (Qdrant / Neon) |
+|---|---|---|---|---|
+| `B_bm25_ctx` (unfiltered) | `61.1%` / `65.6%` / `0.515` | `35.56%` / `44.44%` / `0.2711` | **`64.44%` / `68.89%` / `0.5388`** | `9/35` / `14/35` |
+| `B_bm25_ctx_filtered` (oracle) | `85.6%` / `91.1%` / `0.740` | `64.44%` / `73.33%` / `0.6081` | **`83.33%` / `84.44%` / `0.7614`** | `0/35` / `0/35` |
+| `B_bm25_ctx_extracted` | `83.3%` / `87.8%` / `0.716` | `60.00%` / `68.89%` / `0.5582` | **`80.00%` / `84.44%` / `0.7327`** | `3/35` / `4/35` |
+| `A_dense_gemini` (unfiltered) | `67.8%` / `81.1%` / `0.631` | **`67.78%` / `81.11%` / `0.6311`** | **`67.78%` / `81.11%` / `0.6311`** | `14/35` / `14/35` |
+| `A_dense_gemini_filtered` (oracle) | `92.2%` / `96.7%` / `0.862` | **`92.22%` / `96.67%` / `0.8617`** | **`92.22%` / `96.67%` / `0.8617`** | `0/35` / `0/35` |
+| `A_dense_gemini_filtered_temporal` | `97.8%` / `98.9%` / `0.904` | **`97.78%` / `98.89%` / `0.9044`** | **`97.78%` / `98.89%` / `0.9044`** | `0/35` / `0/35` |
+| `D_hybrid_gemini` (unfiltered) | `73.3%` / `76.7%` / `0.645` | `56.67%` / `66.67%` / `0.4791` | **`70.00%` / `78.89%` / `0.6399`** | `10/35` / `9/35` |
+| `D_hybrid_gemini_filtered` (oracle) | `92.2%` / `96.7%` / `0.845` | `81.11%` / `86.67%` / `0.7687` | **`90.00%` / `93.33%` / `0.8149`** | `0/35` / `0/35` |
+| `D_hybrid_gemini_extracted` | `87.8%` / `94.4%` / `0.818` | `77.78%` / `82.22%` / `0.7227` | **`85.56%` / `92.22%` / `0.7791`** | `3/35` / `5/35` |
+| `D_hybrid_gemini_filtered_temporal` | `96.7%` / `98.9%` / `0.891` | `85.56%` / `88.89%` / `0.8141` | **`94.44%` / `95.56%` / `0.8625`** | `0/35` / `0/35` |
+
+*Source: Neon Postgres 17 + `pgvector 0.8.7` (`halfvec(3072)` HNSW), `79 MB` DB, measured on `v1.0.0-live` prior to V1.1 Wave 3 `title`/`section_path` DDL & ref-token enhancements. See [DEPLOY.md](../DEPLOY.md) for deployment specs.*

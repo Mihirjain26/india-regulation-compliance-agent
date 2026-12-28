@@ -31,7 +31,7 @@ flowchart TD
     UI["Web UI (GET /) & API (/v1/*)"] --> AUTH["Bearer JWT RBAC + extra='forbid'"]
     AUTH --> PII["Presidio PII Guard (pre-checkpoint scrub)"]
     PII --> RT["LangGraph Router & HITL interrupt()"]
-    RT --> QD["Qdrant Hybrid RRF + Temporal eligible_act_ids()"]
+    RT --> QD["Hybrid RRF (Qdrant or Neon pgvector) + eligible_act_ids()"]
     QD --> GATE["Deterministic Temporal & Flag Gate"]
     GATE --> GEN["Gemini 3.5 Flash-Lite + Substring Quote Verifier"]
     GEN --> PG["PostgresSaver Checkpoints & Audit Ledger"]
@@ -42,7 +42,7 @@ flowchart TD
 - **Evaluation discipline:** Frozen 76-query golden set (54 dev / 22 held-out, SHA-256 recorded), `pre-heldout` git tag (`f3e4762`), pre-registered blind run 1 (plus 2 LLM-variance runs), Wilson CIs, and a 23-item failure log ([docs/failure_modes.md](docs/failure_modes.md)).
 - **Deterministic temporal truth outside the LLM:** Upstream `vaquill/open-india-law` tags all 2,640 RBI instruments `in_force` — including all 21 withdrawn pre-2016 Master Circulars. Hand-audited `knowledge/series.yaml` (48 edges) + `commencement.yaml` (`on or about 2027-05-13`) keeps legal flags deterministic even when `temperature=0.0` flips LLM verdicts.
 - **Error analysis & negative results:** Fixing one spurious `superseded` flag on in-force 2025 `Repeal and Saving` sections resolved 11 of 22 dev mismatches; `not_yet_effective` false positives (FP = 2) and the dropped FlashRank MiniLM reranker (`FM-20`) are logged directly.
-- **Safety and reliability measures:** FastMCP HTTP RBAC (verified with 7 hand-written mutations of the auth and filter code), pre-checkpoint PII scrubbing (verified zero raw PII in Postgres SQL tables/blobs), fail-closed sink/log redaction, XML-escaped prompt-injection quarantine, `TrustedHostMiddleware`/Origin/rate/body limits, **305 unit tests in GitHub Actions CI**, and **7 live Docker Qdrant/Postgres tests locally** (`312` total).
+- **Safety and reliability measures:** FastMCP HTTP RBAC (verified with 7 hand-written mutations of the auth and filter code), pre-checkpoint PII scrubbing (verified zero raw PII in Postgres SQL tables/blobs), fail-closed sink/log redaction, XML-escaped prompt-injection quarantine, `TrustedHostMiddleware`/Origin/rate/body limits (64 KB streaming cap, PII-scrubbed `422`), LLM circuit breaker, per-`thread_id` concurrency lock, and **`319` unit tests (incl. 40-query deterministic eval gate) + `pip-audit` in GitHub Actions CI**.
 
 ---
 
@@ -84,7 +84,7 @@ docker run -d --name regagent-api --network india-regulation-compliance-agent_de
   -e REGAGENT_REQUIRE_LIVE_LLM=true regagent:v1
 ```
 - **Web UI:** `http://127.0.0.1:8000` (starter prompts, inline retrieval method selector beside **Ask Agent**, PII mask counts, clickable HITL buttons, serif verbatim quotes + rejected-quote/citation/temporal drawers, `compliance_officer` Audit Ledger tab with `audit` scope)
-- **Health & Swagger UI:** `/healthz`, `/readyz`, `/health`, and `http://127.0.0.1:8000/docs` (`HTTPBearer` Authorize lock button)
+- **Health & Swagger UI:** `/healthz`, `/readyz`, `/ready`, `/health`, and `http://127.0.0.1:8000/docs` (`HTTPBearer` Authorize lock button)
 - **Generate a local JWT (1 hr):**
   ```bash
   uv run python -c "from regagent.config import Settings; from regagent.mcp.auth import issue_rbac_jwt; print(issue_rbac_jwt(subject='demo', role='analyst', secret=Settings().mcp_jwt_secret))"
@@ -92,21 +92,20 @@ docker run -d --name regagent-api --network india-regulation-compliance-agent_de
 - **Checks (CI runs unit tests only; Docker tests run locally):**
   ```bash
   uv run ruff check src eval tests scripts/build_golden_refs.py
-  uv run pytest tests/unit -q   # 305 unit tests (runs in CI)
-  uv run pytest -q              # adds 7 live Docker Qdrant/Postgres tests (local)
+  uv run pytest tests/unit -q   # 319 unit tests + 40-query V1.1 deterministic eval gate (runs in CI)
+  uv run pytest -q              # adds live Docker Qdrant/Postgres & Neon pgvector tests (local)
   ```
 
 > **Zero-cost cloud deployment:** Set `REGAGENT_RETRIEVAL_BACKEND=pgvector` to run on **Neon Free (`pgvector 0.8.7` `halfvec(3072)` + portable pure-SQL Okapi BM25, `79 MB` DB) + Render Free (`512 MiB`, `205.1 MiB` peak)** — see [DEPLOY.md](DEPLOY.md) and `ADR-26` (exact `92.22%` / `97.78%` dense parity; `90.00%` / `94.44%` hybrid R@5). Local Docker Compose continues to default to Qdrant. Raw `vaquill/open-india-law` corpus files are **not** committed to Git; `v2026.08` carries CC BY 4.0 attribution.
 
 ---
 
-## Known Limitations & Next (v1.1)
-- **No UI screenshot embedded yet**, and **no OpenTelemetry / Langfuse cost-token tracing yet**.
-- **CI runs 305 unit tests only** — the deterministic routing eval isn't wired as a CI regression gate yet.
-- **No plain-RAG end-to-end baseline yet** (comparing plain hybrid RAG vs. + filters vs. + temporal gate on dev with the same LLM).
-- **Mid-synthesis retry wording:** if a live LLM call fails mid-graph (`503`), LangGraph leaves `existing.next` non-empty, so retrying the same `thread_id` returns `409` with the HITL clarification message.
-- **Evaluation gaps:** held-out is n = 22 (single annotator, now used up), `must_contain` coverage is 50%, 81.8% verdict accuracy is below the bar for a compliance product, and `not_yet_effective` has 66.7% precision (FP = 2 from stray DPDP chunks).
-- **Next fixes:** label 30–40 *new* queries before editing code for v1.1; replace static out-of-scope regexes with a classifier/threshold; finish hand-labeling `eval/results/judge_calibration_dev.csv` (gitignored) to compute Cohen's kappa for the Groq judge.
+## Known Limitations & Remaining V1.1 Release Gates
+- **No UI screenshot embedded yet**, and **no external OTel / Langfuse collector wired yet** (structured single-line JSON `regagent.telemetry` logs with latency & token/cost counts are active in `v1.1`).
+- **Live plain-RAG E2E baseline runner is ready** ([eval/agent/run_e2e_baseline.py](eval/agent/run_e2e_baseline.py)) but not yet executed against live Gemini API quota.
+- **Evaluation gaps:** `v1.0` held-out is n = 22 (single annotator, burned); `eval/v1_1/queries_v1_1.jsonl` (40 deterministic cases) is a **post-fix regression suite**, not a blind pre-registered live-LLM split; `eval/results/judge_calibration_dev.csv` (39 rows, gitignored) has `0/39` human labels so Cohen's kappa is still pending.
+- **Single-worker lock scope:** per-`thread_id` locking is in-process (`--workers 1`); horizontal scaling needs a DB lease table.
+- **See full status & gates:** [docs/v1.1/V1.1_RELEASE_CRITERIA.md](docs/v1.1/V1.1_RELEASE_CRITERIA.md).
 
 ---
 

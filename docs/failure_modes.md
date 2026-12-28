@@ -229,3 +229,4 @@ Engineering log of data, ingestion, infrastructure, retrieval/evaluation, tempor
   - Replace static out-of-scope regulator regexes in `verify.py` with a retrieval-score threshold or small classifier.
   - Scope `not_yet_effective` flagging to cited/relevant DPDP provisions rather than any stray DPDP chunk in `kept_hits`.
   - Distinguish mid-synthesis failure checkpoints (`503` leaving `existing.next` non-empty) from HITL interrupts on `409` responses.
+- **V1.1 Production Audit (`2026-12-28`, `AUD-01`..`AUD-34`):** Full audit findings, severity register, implementation roadmap, and release gates live in [docs/v1.1/FAILURE_REGISTER.md](v1.1/FAILURE_REGISTER.md) and [docs/v1.1/V1.1_ROADMAP.md](v1.1/V1.1_ROADMAP.md).

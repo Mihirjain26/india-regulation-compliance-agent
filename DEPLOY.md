@@ -103,4 +103,4 @@ uv run python -m regagent.ingest.index_pgvector --refresh-bm25-only
 ## 5. Known Free-Tier Limits
 - **Cold start:** Render Free sleeps after `15 min` idle (`~30–60 s` wake-up); Neon Free auto-suspends compute after idle (`~1–3 s` wake-up).
 - **Single-replica concurrency:** `--workers 1` with `512 MiB` RAM is comfortable for portfolio demos, not production SLAs.
-- **No `dense_qwen3` vectors on Neon:** Only `3072d` Gemini embeddings are uploaded to Neon to stay under `80 MB` DB size; the UI dropdown only exposes `Hybrid (RRF)` and `BM25 Only`.
+- **No `dense_qwen3` vectors on Neon:** Only `3072d` Gemini embeddings are uploaded to Neon to stay under `80 MB` DB size; the UI dropdown exposes `Hybrid (RRF)`, `BM25 Only`, and `Dense (Gemini)` (direct API calls passing `dense_qwen3`/`hybrid_qwen3` on `pgvector` return HTTP `422` in V1.1).
