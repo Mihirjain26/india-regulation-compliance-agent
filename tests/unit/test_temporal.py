@@ -18,6 +18,7 @@ from regagent.temporal import (
     exclude_superseded_chunks,
     parse_as_of,
 )
+from regagent.temporal.graph import today_ist
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 GOLDEN_PATH = REPO_ROOT / "eval" / "golden" / "golden_v1.jsonl"
@@ -149,7 +150,7 @@ def test_parse_as_of_uses_default_or_today_not_frozen_snapshot() -> None:
     assert parse_as_of("2025-11-28") == date(2025, 11, 28)
     assert parse_as_of(None, default=date(2027, 6, 1)) == date(2027, 6, 1)
     assert parse_as_of("", default=date(2027, 6, 1)) == date(2027, 6, 1)
-    assert parse_as_of(None) == date.today()
+    assert parse_as_of(None) == today_ist()
 
 
 def test_synthetic_boundaries_handoff_gap_and_expiry(mini_tg: TemporalGraph) -> None:
