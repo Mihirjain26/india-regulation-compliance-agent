@@ -10,6 +10,7 @@ from typing import Any
 from regagent.mcp.auth import CallerRbacContext, filter_hits_by_role
 from regagent.mcp.server import RegulationBackend, _merge_public_and_memo_hits
 from regagent.retrieval.hybrid import SearchMode
+from regagent.retrieval.parent_expand import expand_short_section_chunks
 from regagent.temporal.graph import (
     DPDP_ACT_ID,
     DPDP_RULES_ID,
@@ -237,6 +238,14 @@ def run_routed_retrieval(
     public_safe = filter_hits_by_role(public_hits, caller_ctx.allowed_roles)
     memo_safe = filter_hits_by_role(memo_hits, caller_ctx.allowed_roles)
     merged = filter_hits_by_role(merged, caller_ctx.allowed_roles)
+    fetch_sibs = getattr(backend, "fetch_section_siblings", None)
+    if callable(fetch_sibs):
+        merged = expand_short_section_chunks(
+            merged,
+            allowed_roles=caller_ctx.allowed_roles,
+            fetch_siblings=fetch_sibs,
+        )
+        merged = filter_hits_by_role(merged, caller_ctx.allowed_roles)
     eff_mode = (
         "bm25_fallback"
         if any(h.get("retrieval_fallback") == "bm25" for h in public_safe)

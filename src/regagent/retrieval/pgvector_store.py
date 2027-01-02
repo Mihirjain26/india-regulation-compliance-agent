@@ -657,6 +657,24 @@ class PgVectorRegulationBackend:
             hits = filter_hits_by_role(hits, allowed_tuple)
         return hits[:k]
 
+    def fetch_section_siblings(
+        self,
+        act_id: str,
+        section_path: str,
+        allowed_roles: Sequence[str],
+    ) -> list[dict[str, Any]]:
+        """Return RBAC-filtered public chunks sharing `(act_id, section_path)` for parent expansion."""
+        if not act_id or not section_path or not allowed_roles:
+            return []
+        sql = (
+            f"SELECT {_SELECT_COLS}, 0.0 AS score "
+            "FROM regagent_chunks "
+            "WHERE act_id = %s AND section_path = %s AND min_role = ANY(%s::text[])"
+        )
+        with self._pool.connection() as conn:
+            rows = conn.execute(sql, (act_id, section_path, list(allowed_roles))).fetchall()
+        return filter_hits_by_role([_row_to_hit(dict(r)) for r in rows], tuple(allowed_roles))
+
     def list_memo_chunks(self, *, allowed_roles: Sequence[str]) -> list[dict[str, Any]]:
         if not allowed_roles:
             return []

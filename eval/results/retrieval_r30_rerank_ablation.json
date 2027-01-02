@@ -1,0 +1,41 @@
+{
+  "branch": "feat/retrieval-r30-rerank",
+  "base_commit": "f40d3a8",
+  "eval_today": "2026-12-12",
+  "backend": "pgvector",
+  "corpus_n_chunks": 3574,
+  "split": "dev_answerable",
+  "n_queries": 45,
+  "prefetch_limit": 60,
+  "query_vectors": "cached_gemini_embedding_001_3072 (45/45)",
+  "recall_curve_extracted": {"R@5_cid": 0.7333, "R@10_cid": 0.8667, "R@20_cid": 0.8889, "R@30_cid": 0.9333, "MRR_cid": 0.544, "R@5_sec": 0.8444, "R@10_sec": 0.9111, "R@30_sec": 0.9333, "MRR_sec": 0.660},
+  "recall_curve_oracle": {"R@5_cid": 0.8222, "R@10_cid": 0.8889, "R@20_cid": 0.9111, "R@30_cid": 0.9556, "MRR_cid": 0.612, "R@5_sec": 0.9111, "R@10_sec": 0.9333, "R@30_sec": 0.9556, "MRR_sec": 0.735},
+  "reranker_tested": {
+    "model": "BAAI/bge-reranker-v2-m3-int8",
+    "runtime": "fastembed 0.10.1 / onnxruntime 1.32.0 (CPU, 8 threads, batch_size=8, max_chars=1800)",
+    "disk_gb": 0.57,
+    "mean_latency_ms": 16270.0,
+    "p95_latency_ms": 25363.0,
+    "ext": {"cid_R@5": 0.6667, "sec_R@5": 0.7111, "MRR@5": 0.615, "nDCG@5": 0.628, "avg_chars": 5079, "fixed": ["dl_01", "tmp_03", "tmp_10"], "regressed": ["ent_02", "ent_04", "ent_05", "ent_06", "stl_03", "kd_01"]},
+    "ora": {"cid_R@5": 0.7556, "sec_R@5": 0.7778, "MRR@5": 0.678, "nDCG@5": 0.698, "avg_chars": 5129},
+    "decision": "REJECTED as default — improves MRR (+0.093) and fixes dl_01 (24->1) & tmp_03 (7->1), but drops R@5 (-6.6 pp) & sec R@5 (-13.3 pp) on repeal/applicability boilerplate, even under RRF blending, while adding 16.3s CPU latency and >1 GB RAM (incompatible with Render Free 512 MiB)."
+  },
+  "alternatives_extracted": [
+    {"variant": "hybrid k=5 (baseline)", "cid_R": 0.733, "sec_R": 0.844, "MRR": 0.522, "avg_chars": 4780},
+    {"variant": "hybrid k=5 + sec_cap=1 (no expand)", "cid_R": 0.689, "sec_R": 0.844, "MRR": 0.504, "avg_chars": null},
+    {"variant": "hybrid k=5 + sec_cap=1 + ordered expand<=3200", "cid_R": 0.756, "sec_R": 0.844, "MRR": 0.522, "avg_chars": 9859},
+    {"variant": "hybrid k=5 + ordered expand<=3200", "cid_R": 0.778, "sec_R": 0.844, "MRR": 0.522, "avg_chars": 10821},
+    {"variant": "hybrid k=5 + short<400 ordered expand<=3200", "cid_R": 0.756, "sec_R": 0.844, "MRR": 0.522, "avg_chars": 5977},
+    {"variant": "RRF(hybrid, bge w=0.3) k=5", "cid_R": 0.733, "sec_R": 0.800, "MRR": 0.524, "avg_chars": 5000},
+    {"variant": "RRF(hybrid, bge w=0.5) k=5", "cid_R": 0.711, "sec_R": 0.733, "MRR": 0.535, "avg_chars": 5174},
+    {"variant": "hybrid k=8", "cid_R": 0.867, "sec_R": 0.911, "MRR": 0.541, "avg_chars": 7969},
+    {"variant": "hybrid k=10", "cid_R": 0.867, "sec_R": 0.911, "MRR": 0.541, "avg_chars": 9941},
+    {"variant": "hybrid k=10 + short<400 ordered expand<=3200", "cid_R": 0.889, "sec_R": 0.911, "MRR": 0.541, "avg_chars": 12669}
+  ],
+  "alternatives_oracle": [
+    {"variant": "hybrid k=5 (baseline)", "cid_R": 0.822, "sec_R": 0.911, "MRR": 0.600, "avg_chars": 4953},
+    {"variant": "hybrid k=8", "cid_R": 0.889, "sec_R": 0.933, "MRR": 0.608, "avg_chars": 8223},
+    {"variant": "hybrid k=10 + short<400 ordered expand<=3200", "cid_R": 0.911, "sec_R": 0.933, "MRR": 0.608, "avg_chars": 13067}
+  ],
+  "selected": "hybrid k=10 (or k=8) + source_chunk_id-ordered short-clause parent expansion (len<400, max=3200 chars, RBAC-checked, deduplicated). 0 ms CPU rerank, 0 MB extra RAM, fits Render Free 512 MiB."
+}

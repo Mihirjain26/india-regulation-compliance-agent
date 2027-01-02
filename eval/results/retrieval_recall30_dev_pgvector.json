@@ -1,0 +1,3940 @@
+{
+  "eval_today": "2026-12-12",
+  "prefetch_limit": 60,
+  "extracted": {
+    "r_cid": {
+      "5": 0.7333,
+      "10": 0.8667,
+      "20": 0.8889,
+      "30": 0.9333
+    },
+    "r_sec": {
+      "5": 0.8444,
+      "10": 0.9111,
+      "20": 0.9111,
+      "30": 0.9333
+    },
+    "mrr_cid": 0.5444,
+    "mrr_sec": 0.6597,
+    "rows": [
+      {
+        "id": "dl_01",
+        "mode": "any_of",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": null,
+        "first_cid_rank": 24,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "61d578b1-1d30-5f8a-8483-09a67dc3b44f": 24
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 28": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 28",
+            223
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 28",
+            961
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 46",
+            792
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 28",
+            1493
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 5",
+            1469
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_02",
+        "mode": "any_of",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": null,
+        "first_cid_rank": 2,
+        "first_sec_rank": 2,
+        "all_cid_ranks": {
+          "6188c235-95e3-538e-9577-e418d419e3e1": 2
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 28": 2
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 25",
+            131
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 28",
+            85
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 25",
+            247
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 28",
+            227
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 28",
+            961
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_04",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": null,
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "bd63fbc4-0927-520f-86bf-10dfc36985c5": 5
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 27": 5
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_361md1",
+            "Section 26",
+            523
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 26",
+            488
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 26",
+            488
+          ],
+          [
+            "REG_RBI_377mdc",
+            "Section 25",
+            519
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 27",
+            522
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_05",
+        "mode": "any_of",
+        "ents": [
+          "nbfcs"
+        ],
+        "as_of": null,
+        "first_cid_rank": 2,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "0ac193cd-2bde-50a2-a365-c836740dce8a": 2
+        },
+        "all_sec_ranks": {
+          "REG_RBI_361md1e2f8ea063454ad5afa1d02a1ba5aca7:Section 62": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_361md1",
+            "Section 62",
+            1180
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 62",
+            208
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 62",
+            286
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 25",
+            465
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 62",
+            238
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_06",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": null,
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "7bdb720b-6396-5c9e-b636-65b95b39f037": 4
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 51": 4
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_266mdb",
+            "Section 50",
+            462
+          ],
+          [
+            "REG_RBI_218md",
+            "Section 50",
+            462
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 48",
+            462
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 51",
+            462
+          ],
+          [
+            "REG_RBI_243md",
+            "Section 50",
+            462
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_07",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": null,
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "b47bff24-550c-58bc-888f-be9fd21af596": 9
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 50": 9
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_335mdb",
+            "Section 47",
+            1366
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 22",
+            250
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 47",
+            653
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 69",
+            1384
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 5",
+            1108
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_09",
+        "mode": "any_of",
+        "ents": [
+          "urban_cooperative_banks"
+        ],
+        "as_of": null,
+        "first_cid_rank": 5,
+        "first_sec_rank": 5,
+        "all_cid_ranks": {
+          "5bbb29c9-e3c3-52da-8b3d-81b8e72de79b": 5
+        },
+        "all_sec_ranks": {
+          "REG_RBI_291mde108e59ac43d4c13b2d06598b296c877:Section 4": 5
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_291mde",
+            "Section 34",
+            748
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 37",
+            1144
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 36",
+            1023
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 35",
+            948
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 4",
+            1352
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_11",
+        "mode": "any_of",
+        "ents": [
+          "local_area_banks"
+        ],
+        "as_of": null,
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "e4874b8b-de2a-5ad0-9c3f-b5118c3e409b": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_243md:Section 25": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_243md",
+            "Section 25",
+            1469
+          ],
+          [
+            "REG_RBI_243md",
+            "Section 25",
+            1492
+          ],
+          [
+            "REG_RBI_243md",
+            "Section 25",
+            1149
+          ],
+          [
+            "REG_RBI_243md",
+            "Section 22",
+            1474
+          ],
+          [
+            "REG_RBI_243md",
+            "Section 22",
+            1332
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_12",
+        "mode": "any_of",
+        "ents": [
+          "nbfcs"
+        ],
+        "as_of": null,
+        "first_cid_rank": 3,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "8f270645-1140-537c-b1cf-852b0cf9655c": 4,
+          "94025e6e-e881-54ef-b9bb-da2f21e970cc": 3
+        },
+        "all_sec_ranks": {
+          "REG_RBI_361md1e2f8ea063454ad5afa1d02a1ba5aca7:Section 69": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_361md1",
+            "Section 69",
+            1199
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 69",
+            1384
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 69",
+            1448
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 69",
+            1331
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 9",
+            743
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_13",
+        "mode": "any_of",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": null,
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "456c2361-7542-5e25-8d7b-297ae0d70bd6": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 71": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 71",
+            261
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 70",
+            174
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 17",
+            296
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 22",
+            242
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 22",
+            558
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "id_01",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": null,
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "3588d27f-12b9-56ce-955e-8512c9dc1733": 6,
+          "ad8d3820-508b-58ae-8b5f-732dc5e9cf0a": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_nt157bd14cba3310840b382fed88371e675ca:Preamble": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_nt157b",
+            "Preamble",
+            855
+          ],
+          [
+            "REG_RBI_nt1638",
+            "Preamble",
+            856
+          ],
+          [
+            "REG_RBI_nt1638",
+            "Preamble",
+            1394
+          ],
+          [
+            "REG_RBI_266mdb",
+            "Section 64",
+            898
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 64",
+            903
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "id_02",
+        "mode": "any_of",
+        "ents": [
+          "rural_cooperative_banks"
+        ],
+        "as_of": null,
+        "first_cid_rank": 2,
+        "first_sec_rank": 2,
+        "all_cid_ranks": {
+          "fc72f944-12ee-51d1-b4c5-163cc18c833c": 4,
+          "cb5fec86-fa54-5217-b20d-dc4292390a8e": 2
+        },
+        "all_sec_ranks": {
+          "REG_RBI_nt163838c872ef1554d30a341f7773a621e15:Preamble": 2
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_316mdc",
+            "Section 64",
+            903
+          ],
+          [
+            "REG_RBI_nt1638",
+            "Preamble",
+            856
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 64",
+            1486
+          ],
+          [
+            "REG_RBI_nt1638",
+            "Preamble",
+            1394
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 64",
+            1442
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "id_03",
+        "mode": "any_of",
+        "ents": [
+          "urban_cooperative_banks"
+        ],
+        "as_of": null,
+        "first_cid_rank": null,
+        "first_sec_rank": null,
+        "all_cid_ranks": {
+          "dd831578-f57d-5c26-af0a-0056da108feb": null
+        },
+        "all_sec_ranks": {
+          "REG_RBI_up50060314ra:Section 2": null
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_291mde",
+            "Section 4",
+            1469
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 22",
+            1343
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 24",
+            1477
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 22",
+            1307
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 22",
+            1482
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "id_05",
+        "mode": "any_of",
+        "ents": [
+          "all_india_financial_institutions"
+        ],
+        "as_of": null,
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "599207a3-8041-5933-a981-4fb9147bd404": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_335mdb36143cac69041858f40094b961ad8d1:Section 23": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_335mdb",
+            "Section 23",
+            1335
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 23",
+            1153
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 26",
+            1260
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 23",
+            1483
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 40",
+            1194
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "id_06",
+        "mode": "any_of",
+        "ents": [
+          "small_finance_banks"
+        ],
+        "as_of": null,
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "f9dcfd1f-c1cb-5062-9687-61690956e51e": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_200md:Section 66": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_200md",
+            "Section 66",
+            1368
+          ],
+          [
+            "REG_RBI_200md",
+            "Section 66",
+            746
+          ],
+          [
+            "REG_RBI_200md",
+            "Section 66",
+            1144
+          ],
+          [
+            "REG_RBI_200md",
+            "Section 66",
+            992
+          ],
+          [
+            "REG_RBI_200md",
+            "Section 66",
+            1492
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "id_07",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": null,
+        "first_cid_rank": 2,
+        "first_sec_rank": 2,
+        "all_cid_ranks": {
+          "576a1289-f954-550c-92ae-9a7be71e5db0": 2
+        },
+        "all_sec_ranks": {
+          "IN_MEITY_DPDP_RULES_2025:Rule 6": 2
+        },
+        "top5_secs": [
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 8",
+            2323
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 6",
+            1869
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Schedule 3",
+            2946
+          ],
+          [
+            "IND_central_22",
+            "Chapter II | Section 8",
+            1462
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 1",
+            431
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "ent_01",
+        "mode": "any_of",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": null,
+        "first_cid_rank": 8,
+        "first_sec_rank": 8,
+        "all_cid_ranks": {
+          "fbd9118c-b973-5d8d-9b5a-108db0a860d6": 8
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 80": 8
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 5",
+            1393
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 41",
+            458
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 46",
+            171
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 23",
+            478
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 64",
+            397
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "ent_02",
+        "mode": "any_of",
+        "ents": [
+          "nbfcs"
+        ],
+        "as_of": null,
+        "first_cid_rank": 4,
+        "first_sec_rank": 4,
+        "all_cid_ranks": {
+          "889990ef-6ba6-5614-ae2b-666f3387c670": 4
+        },
+        "all_sec_ranks": {
+          "REG_RBI_361md1e2f8ea063454ad5afa1d02a1ba5aca7:Section 73": 4
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_361md1",
+            "Section 42",
+            458
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 62",
+            910
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 5",
+            1108
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 73",
+            473
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 26",
+            1489
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "ent_04",
+        "mode": "any_of",
+        "ents": [
+          "payments_banks"
+        ],
+        "as_of": null,
+        "first_cid_rank": 5,
+        "first_sec_rank": 5,
+        "all_cid_ranks": {
+          "ceb676f9-0fd8-5218-904f-b1a66655000e": 5
+        },
+        "all_sec_ranks": {
+          "REG_RBI_218md:Section 79": 5
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_218md",
+            "Section 64",
+            1294
+          ],
+          [
+            "REG_RBI_218md",
+            "Section 13",
+            1029
+          ],
+          [
+            "REG_RBI_218md",
+            "Section 23",
+            1343
+          ],
+          [
+            "REG_RBI_218md",
+            "Section 41",
+            1166
+          ],
+          [
+            "REG_RBI_218md",
+            "Section 79",
+            409
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "ent_05",
+        "mode": "any_of",
+        "ents": [
+          "urban_cooperative_banks"
+        ],
+        "as_of": null,
+        "first_cid_rank": 3,
+        "first_sec_rank": 3,
+        "all_cid_ranks": {
+          "daad67e6-f62d-5a34-a3d0-b2cc060eb05c": 3
+        },
+        "all_sec_ranks": {
+          "REG_RBI_291mde108e59ac43d4c13b2d06598b296c877:Section 79": 3
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_291mde",
+            "Section 63",
+            903
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 4",
+            1139
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 79",
+            418
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 63",
+            991
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 22",
+            1343
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "ent_06",
+        "mode": "all_required",
+        "ents": [
+          "rural_cooperative_banks"
+        ],
+        "as_of": null,
+        "first_cid_rank": 3,
+        "first_sec_rank": 3,
+        "all_cid_ranks": {
+          "db279e7d-869b-5d84-bbc1-0a4db2d350af": 5,
+          "fc72f944-12ee-51d1-b4c5-163cc18c833c": 3
+        },
+        "all_sec_ranks": {
+          "REG_RBI_316mdc827ac45bd1248dfb272637379d4128c:Section 79": 5,
+          "REG_RBI_nt163838c872ef1554d30a341f7773a621e15:Preamble": 3
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_nt1638",
+            "(2)",
+            204
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 64",
+            903
+          ],
+          [
+            "REG_RBI_nt1638",
+            "Preamble",
+            1394
+          ],
+          [
+            "REG_RBI_nt1638",
+            "Preamble",
+            856
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 79",
+            418
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "ent_08",
+        "mode": "all_required",
+        "ents": [
+          "all_india_financial_institutions"
+        ],
+        "as_of": null,
+        "first_cid_rank": 12,
+        "first_sec_rank": 2,
+        "all_cid_ranks": {
+          "9fe732e7-17db-5c7a-90ac-9d7fa8e5efae": null,
+          "3588d27f-12b9-56ce-955e-8512c9dc1733": 12
+        },
+        "all_sec_ranks": {
+          "REG_RBI_335mdb36143cac69041858f40094b961ad8d1:Section 72": null,
+          "REG_RBI_nt157bd14cba3310840b382fed88371e675ca:Preamble": 2
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_nt157b",
+            "(2)",
+            212
+          ],
+          [
+            "REG_RBI_nt157b",
+            "Preamble",
+            855
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 40",
+            1464
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 12",
+            231
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 40",
+            1194
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "ent_09",
+        "mode": "any_of",
+        "ents": [
+          "asset_reconstruction_companies"
+        ],
+        "as_of": null,
+        "first_cid_rank": null,
+        "first_sec_rank": null,
+        "all_cid_ranks": {
+          "439341a3-c15d-5b77-830f-994d3b2161eb": null
+        },
+        "all_sec_ranks": {
+          "REG_RBI_377mdc2c0b12bf5fa4716b1186cbafbaee6dc:Section 65": null
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_377mdc",
+            "Section 61",
+            976
+          ],
+          [
+            "REG_RBI_377mdc",
+            "Section 12",
+            1013
+          ],
+          [
+            "REG_RBI_377mdc",
+            "Section 40",
+            1497
+          ],
+          [
+            "REG_RBI_377mdc",
+            "Section 16",
+            284
+          ],
+          [
+            "REG_RBI_377mdc",
+            "Section 40",
+            456
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_01",
+        "mode": "any_of",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": "2008-10-31",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "6831b9f0-a0ec-54d7-adeb-47850209edfa": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_85454:Section 3": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_85454",
+            "Section 3",
+            1289
+          ],
+          [
+            "REG_RBI_85454",
+            "Section 3",
+            1225
+          ],
+          [
+            "REG_RBI_85454",
+            "Section 8",
+            1817
+          ],
+          [
+            "REG_RBI_85454",
+            "Section 3",
+            1159
+          ],
+          [
+            "REG_RBI_85454",
+            "Section 3",
+            1219
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_03",
+        "mode": "any_of",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": "2013-08-31",
+        "first_cid_rank": 7,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "8350603b-823b-575e-a129-e12f92b8981a": 7
+        },
+        "all_sec_ranks": {
+          "REG_RBI_94cf010713fl:Section 2": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_94cf01",
+            "Section 2",
+            2273
+          ],
+          [
+            "REG_RBI_94cf01",
+            "Section 2",
+            1025
+          ],
+          [
+            "REG_RBI_94cf01",
+            "Section 2",
+            1706
+          ],
+          [
+            "REG_RBI_94cf01",
+            "Section 2",
+            1064
+          ],
+          [
+            "REG_RBI_94cf01",
+            "Section 2",
+            1448
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_04",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": "2015-07-31",
+        "first_cid_rank": 3,
+        "first_sec_rank": 3,
+        "all_cid_ranks": {
+          "ad923571-6943-5322-b640-9a8c64f8153a": 3
+        },
+        "all_sec_ranks": {
+          "REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e:Section 2": 3
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_42am69",
+            "Section 3",
+            1341
+          ],
+          [
+            "REG_RBI_42am69",
+            "Section 24",
+            1915
+          ],
+          [
+            "REG_RBI_42am69",
+            "Section 2",
+            1027
+          ],
+          [
+            "REG_RBI_42am69",
+            "Section 24",
+            1946
+          ],
+          [
+            "REG_RBI_42am69",
+            "Section 24",
+            2512
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_05",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 8,
+        "first_sec_rank": 8,
+        "all_cid_ranks": {
+          "ea194eb8-2c5b-5a9c-8778-9cf3a03af23c": 8
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 41": 8
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_243md",
+            "Section 41",
+            1199
+          ],
+          [
+            "REG_RBI_218md",
+            "Section 41",
+            1175
+          ],
+          [
+            "REG_RBI_266mdb",
+            "Section 40",
+            1156
+          ],
+          [
+            "REG_RBI_200md",
+            "Section 43",
+            1217
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 41",
+            1218
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_07",
+        "mode": "any_of",
+        "ents": [
+          "urban_cooperative_banks"
+        ],
+        "as_of": "2014-04-30",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "4fc62a6a-1719-59c7-aa0c-cda99b809b05": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_up50060314ra:Section 3": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_up5006",
+            "Section 3",
+            786
+          ],
+          [
+            "REG_RBI_up5006",
+            "Section 4",
+            266
+          ],
+          [
+            "REG_RBI_up5006",
+            "Section 2",
+            1344
+          ],
+          [
+            "REG_RBI_31ubm0",
+            "Section 2",
+            2625
+          ],
+          [
+            "REG_RBI_up5006",
+            "Section 5",
+            164
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_08",
+        "mode": "any_of",
+        "ents": [
+          "nbfcs"
+        ],
+        "as_of": "2011-10-31",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "e998ca2c-0de2-59a0-b7a8-a8dabf5a35e2": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_25ky010711f:Section 9": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_25ky01",
+            "Section 9",
+            1429
+          ],
+          [
+            "REG_RBI_25ky01",
+            "Section 4",
+            1236
+          ],
+          [
+            "REG_RBI_25ky01",
+            "Section 4",
+            1397
+          ],
+          [
+            "REG_RBI_25ky01",
+            "Section 2",
+            1135
+          ],
+          [
+            "REG_RBI_25ky01",
+            "Section 2",
+            1434
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_09",
+        "mode": "any_of",
+        "ents": [
+          "regional_rural_banks"
+        ],
+        "as_of": "2014-09-30",
+        "first_cid_rank": 4,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "9a97944b-78b7-5abc-ae15-79cc59663bf8": 4
+        },
+        "all_sec_ranks": {
+          "REG_RBI_92my30062014fs:Section 2": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_92my30",
+            "Section 2",
+            925
+          ],
+          [
+            "REG_RBI_92my30",
+            "Section 2",
+            1284
+          ],
+          [
+            "REG_RBI_rrbrcb",
+            "Section 2",
+            289
+          ],
+          [
+            "REG_RBI_92my30",
+            "Section 2",
+            1304
+          ],
+          [
+            "REG_RBI_92my30",
+            "Section 2",
+            412
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_10",
+        "mode": "any_of",
+        "ents": [
+          "all_india_financial_institutions"
+        ],
+        "as_of": null,
+        "first_cid_rank": 8,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "ad8d3820-508b-58ae-8b5f-732dc5e9cf0a": 8
+        },
+        "all_sec_ranks": {
+          "REG_RBI_nt157bd14cba3310840b382fed88371e675ca:Preamble": 8
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_335mdb",
+            "Section 63",
+            990
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 63",
+            1273
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 63",
+            1396
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 63",
+            487
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 40",
+            1464
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "stl_01",
+        "mode": "any_of",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": null,
+        "first_cid_rank": 26,
+        "first_sec_rank": 26,
+        "all_cid_ranks": {
+          "fbd9118c-b973-5d8d-9b5a-108db0a860d6": 26
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 80": 26
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 64",
+            620
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 64",
+            397
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 22",
+            558
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 22",
+            183
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 41",
+            960
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "stl_02",
+        "mode": "any_of",
+        "ents": [
+          "nbfcs"
+        ],
+        "as_of": "2026-12-12",
+        "first_cid_rank": null,
+        "first_sec_rank": null,
+        "all_cid_ranks": {
+          "889990ef-6ba6-5614-ae2b-666f3387c670": null
+        },
+        "all_sec_ranks": {
+          "REG_RBI_361md1e2f8ea063454ad5afa1d02a1ba5aca7:Section 73": null
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_361md1",
+            "Section 42",
+            1112
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 42",
+            458
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 42",
+            692
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 62",
+            286
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 42",
+            1199
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "stl_03",
+        "mode": "any_of",
+        "ents": [
+          "urban_cooperative_banks"
+        ],
+        "as_of": "2026-12-12",
+        "first_cid_rank": 4,
+        "first_sec_rank": 4,
+        "all_cid_ranks": {
+          "daad67e6-f62d-5a34-a3d0-b2cc060eb05c": 4
+        },
+        "all_sec_ranks": {
+          "REG_RBI_291mde108e59ac43d4c13b2d06598b296c877:Section 79": 4
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_291mde",
+            "Section 40",
+            1176
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 40",
+            1114
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 63",
+            903
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 79",
+            418
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 19",
+            1420
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "stl_06",
+        "mode": "any_of",
+        "ents": [
+          "rural_cooperative_banks"
+        ],
+        "as_of": null,
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "db279e7d-869b-5d84-bbc1-0a4db2d350af": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_316mdc827ac45bd1248dfb272637379d4128c:Section 79": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_316mdc",
+            "Section 79",
+            418
+          ],
+          [
+            "REG_RBI_nt1638",
+            "(2)",
+            204
+          ],
+          [
+            "REG_RBI_nt1638",
+            "Preamble",
+            1394
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 64",
+            903
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 81",
+            206
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "gap_04",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": "2022-01-31",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "69abe4ae-ff00-5211-93d4-ae978a590d9e": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_not144ed8cd10e7a134b159c395d06b02d8db0:Section 2": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_not144",
+            "Section 2",
+            867
+          ]
+        ],
+        "n_hits": 1
+      },
+      {
+        "id": "kd_01",
+        "mode": "all_required",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": null,
+        "first_cid_rank": 2,
+        "first_sec_rank": 2,
+        "all_cid_ranks": {
+          "b47bff24-550c-58bc-888f-be9fd21af596": 28,
+          "b6138c3c-967e-56f0-90b1-4036e404a5c0": 2
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 50": 12,
+          "IND_central_22037:Chapter III | Section 12": 2
+        },
+        "top5_secs": [
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 8",
+            2323
+          ],
+          [
+            "IND_central_22",
+            "Chapter III | Section 12",
+            1008
+          ],
+          [
+            "IND_central_22",
+            "Chapter II | Section 8",
+            1462
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Schedule 3",
+            389
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 25",
+            245
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "kd_02",
+        "mode": "all_required",
+        "ents": [],
+        "as_of": null,
+        "first_cid_rank": 6,
+        "first_sec_rank": 3,
+        "all_cid_ranks": {
+          "9c0dc81a-da18-5c08-92ad-9746010fd54c": 6,
+          "576a1289-f954-550c-92ae-9a7be71e5db0": null
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 27": 3,
+          "IN_MEITY_DPDP_RULES_2025:Rule 6": null
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_291mde",
+            "Section 26",
+            488
+          ],
+          [
+            "REG_RBI_243md",
+            "Section 25",
+            1313
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 27",
+            522
+          ],
+          [
+            "REG_RBI_377mdc",
+            "Section 25",
+            519
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 26",
+            488
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "kd_04",
+        "mode": "all_required",
+        "ents": [],
+        "as_of": null,
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "3af998ab-7747-5530-868c-63ce15b93500": 4,
+          "856b7e0a-e77b-5679-8d4c-f7c26f2592ec": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 20": 4,
+          "IND_central_22037:Chapter III | Section 11": 1
+        },
+        "top5_secs": [
+          [
+            "IND_central_22",
+            "Chapter III | Section 11",
+            1433
+          ],
+          [
+            "IND_central_22",
+            "Chapter II | Section 10",
+            460
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 3",
+            1093
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 20",
+            593
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 17",
+            155
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "kd_06",
+        "mode": "all_required",
+        "ents": [],
+        "as_of": null,
+        "first_cid_rank": 6,
+        "first_sec_rank": 6,
+        "all_cid_ranks": {
+          "f9ab869f-5d45-53f0-9d35-dbb79625fca4": 6,
+          "b6138c3c-967e-56f0-90b1-4036e404a5c0": null
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 41": 6,
+          "IND_central_22037:Chapter III | Section 12": null
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_200md",
+            "Section 43",
+            602
+          ],
+          [
+            "REG_RBI_218md",
+            "Section 41",
+            1299
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 40",
+            452
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 41",
+            1119
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 42",
+            451
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "clr_01",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": null,
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "5b9cee32-5503-50e5-aa64-aac91cc0af3f": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 73": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 73",
+            261
+          ],
+          [
+            "REG_RBI_266mdb",
+            "Section 72",
+            1474
+          ],
+          [
+            "REG_RBI_200md",
+            "Section 73",
+            1361
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 71",
+            1367
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 68",
+            1470
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "clr_02",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": null,
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "6cb99443-1874-523d-a392-6e9f4da7bfcd": 17
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 77": 4
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_266mdb",
+            "Section 77",
+            486
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 77",
+            1308
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 77",
+            1350
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 77",
+            210
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 77",
+            263
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "clr_03",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": null,
+        "first_cid_rank": 2,
+        "first_sec_rank": 2,
+        "all_cid_ranks": {
+          "e7fe6ea2-ecc8-52b9-a0ce-9995ab633ec7": 6,
+          "96d85b04-5212-57fd-afad-44c41ac1d1a8": 11
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 77": 6
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 22",
+            193
+          ],
+          [
+            "REG_RBI_266mdb",
+            "Section 76",
+            1211
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 76",
+            1214
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 76",
+            1215
+          ],
+          [
+            "REG_RBI_218md",
+            "Section 77",
+            1436
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "clr_04",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": null,
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "c675e569-db10-5559-b20c-f6f1ac5bc701": 6
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 73": 6
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_316mdc",
+            "Section 73",
+            253
+          ],
+          [
+            "REG_RBI_243md",
+            "Section 74",
+            582
+          ],
+          [
+            "REG_RBI_218md",
+            "Section 73",
+            252
+          ],
+          [
+            "REG_RBI_200md",
+            "Section 76",
+            582
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 74",
+            582
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_11",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": "2027-06-01",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "29780424-7ea0-5681-b686-1f5ccd27428b": 1
+        },
+        "all_sec_ranks": {
+          "IN_MEITY_DPDP_RULES_2025:Rule 10": 1
+        },
+        "top5_secs": [
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 10",
+            2339
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 12",
+            638
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Schedule 4",
+            2775
+          ],
+          [
+            "IND_central_22",
+            "Chapter II | Section 9",
+            1462
+          ],
+          [
+            "IND_central_22",
+            "Chapter I | Section 2",
+            1410
+          ]
+        ],
+        "n_hits": 30
+      }
+    ]
+  },
+  "oracle": {
+    "r_cid": {
+      "5": 0.8222,
+      "10": 0.8889,
+      "20": 0.9111,
+      "30": 0.9556
+    },
+    "r_sec": {
+      "5": 0.9111,
+      "10": 0.9333,
+      "20": 0.9333,
+      "30": 0.9556
+    },
+    "mrr_cid": 0.612,
+    "mrr_sec": 0.7347,
+    "rows": [
+      {
+        "id": "dl_01",
+        "mode": "any_of",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 24,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "61d578b1-1d30-5f8a-8483-09a67dc3b44f": 24
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 28": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 28",
+            223
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 28",
+            961
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 46",
+            792
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 28",
+            1493
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 5",
+            1469
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_02",
+        "mode": "any_of",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 2,
+        "first_sec_rank": 2,
+        "all_cid_ranks": {
+          "6188c235-95e3-538e-9577-e418d419e3e1": 2
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 28": 2
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 25",
+            131
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 28",
+            85
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 25",
+            247
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 28",
+            227
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 28",
+            961
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_04",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "bd63fbc4-0927-520f-86bf-10dfc36985c5": 5
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 27": 5
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_361md1",
+            "Section 26",
+            523
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 26",
+            488
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 26",
+            488
+          ],
+          [
+            "REG_RBI_377mdc",
+            "Section 25",
+            519
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 27",
+            522
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_05",
+        "mode": "any_of",
+        "ents": [
+          "nbfcs"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 2,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "0ac193cd-2bde-50a2-a365-c836740dce8a": 2
+        },
+        "all_sec_ranks": {
+          "REG_RBI_361md1e2f8ea063454ad5afa1d02a1ba5aca7:Section 62": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_361md1",
+            "Section 62",
+            1180
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 62",
+            208
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 62",
+            286
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 25",
+            465
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 62",
+            238
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_06",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "7bdb720b-6396-5c9e-b636-65b95b39f037": 4
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 51": 4
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_266mdb",
+            "Section 50",
+            462
+          ],
+          [
+            "REG_RBI_218md",
+            "Section 50",
+            462
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 48",
+            462
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 51",
+            462
+          ],
+          [
+            "REG_RBI_243md",
+            "Section 50",
+            462
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_07",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "b47bff24-550c-58bc-888f-be9fd21af596": 9
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 50": 9
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_335mdb",
+            "Section 47",
+            1366
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 22",
+            250
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 47",
+            653
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 69",
+            1384
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 5",
+            1108
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_09",
+        "mode": "any_of",
+        "ents": [
+          "urban_cooperative_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 5,
+        "first_sec_rank": 5,
+        "all_cid_ranks": {
+          "5bbb29c9-e3c3-52da-8b3d-81b8e72de79b": 5
+        },
+        "all_sec_ranks": {
+          "REG_RBI_291mde108e59ac43d4c13b2d06598b296c877:Section 4": 5
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_291mde",
+            "Section 34",
+            748
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 37",
+            1144
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 36",
+            1023
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 35",
+            948
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 4",
+            1352
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_11",
+        "mode": "any_of",
+        "ents": [
+          "local_area_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "e4874b8b-de2a-5ad0-9c3f-b5118c3e409b": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_243md:Section 25": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_243md",
+            "Section 25",
+            1469
+          ],
+          [
+            "REG_RBI_243md",
+            "Section 25",
+            1492
+          ],
+          [
+            "REG_RBI_243md",
+            "Section 25",
+            1149
+          ],
+          [
+            "REG_RBI_243md",
+            "Section 22",
+            1474
+          ],
+          [
+            "REG_RBI_243md",
+            "Section 22",
+            1332
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_12",
+        "mode": "any_of",
+        "ents": [
+          "nbfcs"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 3,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "8f270645-1140-537c-b1cf-852b0cf9655c": 4,
+          "94025e6e-e881-54ef-b9bb-da2f21e970cc": 3
+        },
+        "all_sec_ranks": {
+          "REG_RBI_361md1e2f8ea063454ad5afa1d02a1ba5aca7:Section 69": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_361md1",
+            "Section 69",
+            1199
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 69",
+            1384
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 69",
+            1448
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 69",
+            1331
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 9",
+            743
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "dl_13",
+        "mode": "any_of",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "456c2361-7542-5e25-8d7b-297ae0d70bd6": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 71": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 71",
+            261
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 70",
+            174
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 17",
+            296
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 22",
+            242
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 22",
+            558
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "id_01",
+        "mode": "any_of",
+        "ents": [
+          "all_india_financial_institutions"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "3588d27f-12b9-56ce-955e-8512c9dc1733": 2,
+          "ad8d3820-508b-58ae-8b5f-732dc5e9cf0a": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_nt157bd14cba3310840b382fed88371e675ca:Preamble": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_nt157b",
+            "Preamble",
+            855
+          ],
+          [
+            "REG_RBI_nt157b",
+            "Preamble",
+            774
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 63",
+            1396
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 63",
+            1310
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 12",
+            1406
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "id_02",
+        "mode": "any_of",
+        "ents": [
+          "rural_cooperative_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 2,
+        "first_sec_rank": 2,
+        "all_cid_ranks": {
+          "fc72f944-12ee-51d1-b4c5-163cc18c833c": 4,
+          "cb5fec86-fa54-5217-b20d-dc4292390a8e": 2
+        },
+        "all_sec_ranks": {
+          "REG_RBI_nt163838c872ef1554d30a341f7773a621e15:Preamble": 2
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_316mdc",
+            "Section 64",
+            903
+          ],
+          [
+            "REG_RBI_nt1638",
+            "Preamble",
+            856
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 64",
+            1486
+          ],
+          [
+            "REG_RBI_nt1638",
+            "Preamble",
+            1394
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 64",
+            1442
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "id_03",
+        "mode": "any_of",
+        "ents": [
+          "urban_cooperative_banks"
+        ],
+        "as_of": "2015-04-01",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "dd831578-f57d-5c26-af0a-0056da108feb": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_up50060314ra:Section 2": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_up5006",
+            "Section 2",
+            1344
+          ],
+          [
+            "REG_RBI_27ubdm",
+            "Section 5",
+            2566
+          ],
+          [
+            "REG_RBI_27ubdm",
+            "Section 5",
+            2576
+          ],
+          [
+            "REG_RBI_27ubdm",
+            "Section 5",
+            2861
+          ],
+          [
+            "REG_RBI_up5006",
+            "Section 3",
+            786
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "id_05",
+        "mode": "any_of",
+        "ents": [
+          "all_india_financial_institutions"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "599207a3-8041-5933-a981-4fb9147bd404": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_335mdb36143cac69041858f40094b961ad8d1:Section 23": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_335mdb",
+            "Section 23",
+            1335
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 23",
+            1153
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 26",
+            1260
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 23",
+            1483
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 40",
+            1194
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "id_06",
+        "mode": "any_of",
+        "ents": [
+          "small_finance_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "f9dcfd1f-c1cb-5062-9687-61690956e51e": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_200md:Section 66": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_200md",
+            "Section 66",
+            1368
+          ],
+          [
+            "REG_RBI_200md",
+            "Section 66",
+            746
+          ],
+          [
+            "REG_RBI_200md",
+            "Section 66",
+            1144
+          ],
+          [
+            "REG_RBI_200md",
+            "Section 66",
+            992
+          ],
+          [
+            "REG_RBI_200md",
+            "Section 66",
+            1492
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "id_07",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 2,
+        "first_sec_rank": 2,
+        "all_cid_ranks": {
+          "576a1289-f954-550c-92ae-9a7be71e5db0": 2
+        },
+        "all_sec_ranks": {
+          "IN_MEITY_DPDP_RULES_2025:Rule 6": 2
+        },
+        "top5_secs": [
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 8",
+            2323
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 6",
+            1869
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Schedule 3",
+            2946
+          ],
+          [
+            "IND_central_22",
+            "Chapter II | Section 8",
+            1462
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 1",
+            431
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "ent_01",
+        "mode": "any_of",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 8,
+        "first_sec_rank": 8,
+        "all_cid_ranks": {
+          "fbd9118c-b973-5d8d-9b5a-108db0a860d6": 8
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 80": 8
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 5",
+            1393
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 41",
+            458
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 46",
+            171
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 23",
+            478
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 64",
+            397
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "ent_02",
+        "mode": "any_of",
+        "ents": [
+          "nbfcs"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 4,
+        "first_sec_rank": 4,
+        "all_cid_ranks": {
+          "889990ef-6ba6-5614-ae2b-666f3387c670": 4
+        },
+        "all_sec_ranks": {
+          "REG_RBI_361md1e2f8ea063454ad5afa1d02a1ba5aca7:Section 73": 4
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_361md1",
+            "Section 42",
+            458
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 62",
+            910
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 5",
+            1108
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 73",
+            473
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 26",
+            1489
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "ent_04",
+        "mode": "any_of",
+        "ents": [
+          "payments_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 5,
+        "first_sec_rank": 5,
+        "all_cid_ranks": {
+          "ceb676f9-0fd8-5218-904f-b1a66655000e": 5
+        },
+        "all_sec_ranks": {
+          "REG_RBI_218md:Section 79": 5
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_218md",
+            "Section 64",
+            1294
+          ],
+          [
+            "REG_RBI_218md",
+            "Section 13",
+            1029
+          ],
+          [
+            "REG_RBI_218md",
+            "Section 23",
+            1343
+          ],
+          [
+            "REG_RBI_218md",
+            "Section 41",
+            1166
+          ],
+          [
+            "REG_RBI_218md",
+            "Section 79",
+            409
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "ent_05",
+        "mode": "any_of",
+        "ents": [
+          "urban_cooperative_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 3,
+        "first_sec_rank": 3,
+        "all_cid_ranks": {
+          "daad67e6-f62d-5a34-a3d0-b2cc060eb05c": 3
+        },
+        "all_sec_ranks": {
+          "REG_RBI_291mde108e59ac43d4c13b2d06598b296c877:Section 79": 3
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_291mde",
+            "Section 63",
+            903
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 4",
+            1139
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 79",
+            418
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 63",
+            991
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 22",
+            1343
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "ent_06",
+        "mode": "all_required",
+        "ents": [
+          "rural_cooperative_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 3,
+        "first_sec_rank": 3,
+        "all_cid_ranks": {
+          "db279e7d-869b-5d84-bbc1-0a4db2d350af": 5,
+          "fc72f944-12ee-51d1-b4c5-163cc18c833c": 3
+        },
+        "all_sec_ranks": {
+          "REG_RBI_316mdc827ac45bd1248dfb272637379d4128c:Section 79": 5,
+          "REG_RBI_nt163838c872ef1554d30a341f7773a621e15:Preamble": 3
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_nt1638",
+            "(2)",
+            204
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 64",
+            903
+          ],
+          [
+            "REG_RBI_nt1638",
+            "Preamble",
+            1394
+          ],
+          [
+            "REG_RBI_nt1638",
+            "Preamble",
+            856
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 79",
+            418
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "ent_08",
+        "mode": "all_required",
+        "ents": [
+          "all_india_financial_institutions"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 12,
+        "first_sec_rank": 2,
+        "all_cid_ranks": {
+          "9fe732e7-17db-5c7a-90ac-9d7fa8e5efae": null,
+          "3588d27f-12b9-56ce-955e-8512c9dc1733": 12
+        },
+        "all_sec_ranks": {
+          "REG_RBI_335mdb36143cac69041858f40094b961ad8d1:Section 72": null,
+          "REG_RBI_nt157bd14cba3310840b382fed88371e675ca:Preamble": 2
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_nt157b",
+            "(2)",
+            212
+          ],
+          [
+            "REG_RBI_nt157b",
+            "Preamble",
+            855
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 40",
+            1464
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 12",
+            231
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 40",
+            1194
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "ent_09",
+        "mode": "any_of",
+        "ents": [
+          "asset_reconstruction_companies"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": null,
+        "first_sec_rank": null,
+        "all_cid_ranks": {
+          "439341a3-c15d-5b77-830f-994d3b2161eb": null
+        },
+        "all_sec_ranks": {
+          "REG_RBI_377mdc2c0b12bf5fa4716b1186cbafbaee6dc:Section 65": null
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_377mdc",
+            "Section 61",
+            976
+          ],
+          [
+            "REG_RBI_377mdc",
+            "Section 12",
+            1013
+          ],
+          [
+            "REG_RBI_377mdc",
+            "Section 40",
+            1497
+          ],
+          [
+            "REG_RBI_377mdc",
+            "Section 16",
+            284
+          ],
+          [
+            "REG_RBI_377mdc",
+            "Section 40",
+            456
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_01",
+        "mode": "any_of",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": "2008-10-01",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "6831b9f0-a0ec-54d7-adeb-47850209edfa": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_85454:Section 3": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_85454",
+            "Section 3",
+            1289
+          ],
+          [
+            "REG_RBI_85454",
+            "Section 3",
+            1225
+          ],
+          [
+            "REG_RBI_85454",
+            "Section 8",
+            1817
+          ],
+          [
+            "REG_RBI_85454",
+            "Section 3",
+            1159
+          ],
+          [
+            "REG_RBI_85454",
+            "Section 3",
+            1219
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_03",
+        "mode": "any_of",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": "2013-08-10",
+        "first_cid_rank": 7,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "8350603b-823b-575e-a129-e12f92b8981a": 7
+        },
+        "all_sec_ranks": {
+          "REG_RBI_94cf010713fl:Section 2": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_94cf01",
+            "Section 2",
+            2273
+          ],
+          [
+            "REG_RBI_94cf01",
+            "Section 2",
+            1025
+          ],
+          [
+            "REG_RBI_94cf01",
+            "Section 2",
+            1706
+          ],
+          [
+            "REG_RBI_94cf01",
+            "Section 2",
+            1064
+          ],
+          [
+            "REG_RBI_94cf01",
+            "Section 2",
+            1448
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_04",
+        "mode": "any_of",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": "2015-08-01",
+        "first_cid_rank": 3,
+        "first_sec_rank": 3,
+        "all_cid_ranks": {
+          "ad923571-6943-5322-b640-9a8c64f8153a": 3
+        },
+        "all_sec_ranks": {
+          "REG_RBI_42am69d4f812cc124178937dfd5cfd37fe7e:Section 2": 3
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_42am69",
+            "Section 3",
+            1341
+          ],
+          [
+            "REG_RBI_42am69",
+            "Section 24",
+            1915
+          ],
+          [
+            "REG_RBI_42am69",
+            "Section 2",
+            1027
+          ],
+          [
+            "REG_RBI_42am69",
+            "Section 24",
+            1946
+          ],
+          [
+            "REG_RBI_42am69",
+            "Section 24",
+            2512
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_05",
+        "mode": "any_of",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "ea194eb8-2c5b-5a9c-8778-9cf3a03af23c": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 41": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 41",
+            692
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 41",
+            458
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 41",
+            1113
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 20",
+            128
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 41",
+            1200
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_07",
+        "mode": "any_of",
+        "ents": [
+          "urban_cooperative_banks"
+        ],
+        "as_of": "2014-04-01",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "4fc62a6a-1719-59c7-aa0c-cda99b809b05": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_up50060314ra:Section 3": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_up5006",
+            "Section 3",
+            786
+          ],
+          [
+            "REG_RBI_up5006",
+            "Section 4",
+            266
+          ],
+          [
+            "REG_RBI_up5006",
+            "Section 2",
+            1344
+          ],
+          [
+            "REG_RBI_31ubm0",
+            "Section 2",
+            2625
+          ],
+          [
+            "REG_RBI_up5006",
+            "Section 5",
+            164
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_08",
+        "mode": "any_of",
+        "ents": [
+          "nbfcs"
+        ],
+        "as_of": "2011-10-01",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "e998ca2c-0de2-59a0-b7a8-a8dabf5a35e2": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_25ky010711f:Section 9": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_25ky01",
+            "Section 9",
+            1429
+          ],
+          [
+            "REG_RBI_25ky01",
+            "Section 4",
+            1236
+          ],
+          [
+            "REG_RBI_25ky01",
+            "Section 4",
+            1397
+          ],
+          [
+            "REG_RBI_25ky01",
+            "Section 2",
+            1135
+          ],
+          [
+            "REG_RBI_25ky01",
+            "Section 2",
+            1434
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_09",
+        "mode": "any_of",
+        "ents": [
+          "regional_rural_banks"
+        ],
+        "as_of": "2014-09-15",
+        "first_cid_rank": 4,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "9a97944b-78b7-5abc-ae15-79cc59663bf8": 4
+        },
+        "all_sec_ranks": {
+          "REG_RBI_92my30062014fs:Section 2": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_92my30",
+            "Section 2",
+            925
+          ],
+          [
+            "REG_RBI_92my30",
+            "Section 2",
+            1284
+          ],
+          [
+            "REG_RBI_rrbrcb",
+            "Section 2",
+            289
+          ],
+          [
+            "REG_RBI_92my30",
+            "Section 2",
+            1304
+          ],
+          [
+            "REG_RBI_92my30",
+            "Section 2",
+            412
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_10",
+        "mode": "any_of",
+        "ents": [
+          "all_india_financial_institutions"
+        ],
+        "as_of": "2026-01-15",
+        "first_cid_rank": 8,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "ad8d3820-508b-58ae-8b5f-732dc5e9cf0a": 8
+        },
+        "all_sec_ranks": {
+          "REG_RBI_nt157bd14cba3310840b382fed88371e675ca:Preamble": 8
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_335mdb",
+            "Section 63",
+            990
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 63",
+            1273
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 63",
+            1396
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 63",
+            487
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 40",
+            1464
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "stl_01",
+        "mode": "any_of",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 26,
+        "first_sec_rank": 26,
+        "all_cid_ranks": {
+          "fbd9118c-b973-5d8d-9b5a-108db0a860d6": 26
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 80": 26
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 64",
+            620
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 64",
+            397
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 22",
+            558
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 22",
+            183
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 41",
+            960
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "stl_02",
+        "mode": "any_of",
+        "ents": [
+          "nbfcs"
+        ],
+        "as_of": "2026-12-12",
+        "first_cid_rank": null,
+        "first_sec_rank": null,
+        "all_cid_ranks": {
+          "889990ef-6ba6-5614-ae2b-666f3387c670": null
+        },
+        "all_sec_ranks": {
+          "REG_RBI_361md1e2f8ea063454ad5afa1d02a1ba5aca7:Section 73": null
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_361md1",
+            "Section 42",
+            1112
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 42",
+            458
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 42",
+            692
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 62",
+            286
+          ],
+          [
+            "REG_RBI_361md1",
+            "Section 42",
+            1199
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "stl_03",
+        "mode": "any_of",
+        "ents": [
+          "urban_cooperative_banks"
+        ],
+        "as_of": "2026-12-12",
+        "first_cid_rank": 4,
+        "first_sec_rank": 4,
+        "all_cid_ranks": {
+          "daad67e6-f62d-5a34-a3d0-b2cc060eb05c": 4
+        },
+        "all_sec_ranks": {
+          "REG_RBI_291mde108e59ac43d4c13b2d06598b296c877:Section 79": 4
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_291mde",
+            "Section 40",
+            1176
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 40",
+            1114
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 63",
+            903
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 79",
+            418
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 19",
+            1420
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "stl_06",
+        "mode": "any_of",
+        "ents": [
+          "rural_cooperative_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "db279e7d-869b-5d84-bbc1-0a4db2d350af": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_316mdc827ac45bd1248dfb272637379d4128c:Section 79": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_316mdc",
+            "Section 79",
+            418
+          ],
+          [
+            "REG_RBI_nt1638",
+            "(2)",
+            204
+          ],
+          [
+            "REG_RBI_nt1638",
+            "Preamble",
+            1394
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 64",
+            903
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 81",
+            206
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "gap_04",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": "2022-01-15",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "69abe4ae-ff00-5211-93d4-ae978a590d9e": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_not144ed8cd10e7a134b159c395d06b02d8db0:Section 2": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_not144",
+            "Section 2",
+            867
+          ]
+        ],
+        "n_hits": 1
+      },
+      {
+        "id": "kd_01",
+        "mode": "all_required",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 2,
+        "first_sec_rank": 2,
+        "all_cid_ranks": {
+          "b47bff24-550c-58bc-888f-be9fd21af596": 28,
+          "b6138c3c-967e-56f0-90b1-4036e404a5c0": 2
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 50": 12,
+          "IND_central_22037:Chapter III | Section 12": 2
+        },
+        "top5_secs": [
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 8",
+            2323
+          ],
+          [
+            "IND_central_22",
+            "Chapter III | Section 12",
+            1008
+          ],
+          [
+            "IND_central_22",
+            "Chapter II | Section 8",
+            1462
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Schedule 3",
+            389
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 25",
+            245
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "kd_02",
+        "mode": "all_required",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 2,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "9c0dc81a-da18-5c08-92ad-9746010fd54c": 2,
+          "576a1289-f954-550c-92ae-9a7be71e5db0": 3
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 27": 1,
+          "IN_MEITY_DPDP_RULES_2025:Rule 6": 3
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 27",
+            522
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 27",
+            1333
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 6",
+            1869
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 27",
+            1470
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 27",
+            1173
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "kd_04",
+        "mode": "all_required",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "3af998ab-7747-5530-868c-63ce15b93500": 8,
+          "856b7e0a-e77b-5679-8d4c-f7c26f2592ec": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 20": 8,
+          "IND_central_22037:Chapter III | Section 11": 1
+        },
+        "top5_secs": [
+          [
+            "IND_central_22",
+            "Chapter III | Section 11",
+            1433
+          ],
+          [
+            "IND_central_22",
+            "Chapter II | Section 10",
+            460
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 3",
+            1093
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 14",
+            1915
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 9",
+            481
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "kd_06",
+        "mode": "all_required",
+        "ents": [
+          "commercial_banks"
+        ],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "f9ab869f-5d45-53f0-9d35-dbb79625fca4": 1,
+          "b6138c3c-967e-56f0-90b1-4036e404a5c0": 11
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 41": 1,
+          "IND_central_22037:Chapter III | Section 12": 11
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 41",
+            450
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 41",
+            1417
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 64",
+            1481
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 41",
+            1200
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 41",
+            960
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "clr_01",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "5b9cee32-5503-50e5-aa64-aac91cc0af3f": 1
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 73": 1
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 73",
+            261
+          ],
+          [
+            "REG_RBI_266mdb",
+            "Section 72",
+            1474
+          ],
+          [
+            "REG_RBI_200md",
+            "Section 73",
+            1361
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 71",
+            1367
+          ],
+          [
+            "REG_RBI_335mdb",
+            "Section 68",
+            1470
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "clr_02",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "6cb99443-1874-523d-a392-6e9f4da7bfcd": 17
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 77": 4
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_266mdb",
+            "Section 77",
+            486
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 77",
+            1308
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 77",
+            1350
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 77",
+            210
+          ],
+          [
+            "REG_RBI_169md",
+            "Section 77",
+            263
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "clr_03",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 2,
+        "first_sec_rank": 2,
+        "all_cid_ranks": {
+          "e7fe6ea2-ecc8-52b9-a0ce-9995ab633ec7": 6,
+          "96d85b04-5212-57fd-afad-44c41ac1d1a8": 11
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 77": 6
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_169md",
+            "Section 22",
+            193
+          ],
+          [
+            "REG_RBI_266mdb",
+            "Section 76",
+            1211
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 76",
+            1214
+          ],
+          [
+            "REG_RBI_316mdc",
+            "Section 76",
+            1215
+          ],
+          [
+            "REG_RBI_218md",
+            "Section 77",
+            1436
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "clr_04",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": "2026-08-26",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "c675e569-db10-5559-b20c-f6f1ac5bc701": 6
+        },
+        "all_sec_ranks": {
+          "REG_RBI_169md:Section 73": 6
+        },
+        "top5_secs": [
+          [
+            "REG_RBI_316mdc",
+            "Section 73",
+            253
+          ],
+          [
+            "REG_RBI_243md",
+            "Section 74",
+            582
+          ],
+          [
+            "REG_RBI_218md",
+            "Section 73",
+            252
+          ],
+          [
+            "REG_RBI_200md",
+            "Section 76",
+            582
+          ],
+          [
+            "REG_RBI_291mde",
+            "Section 74",
+            582
+          ]
+        ],
+        "n_hits": 30
+      },
+      {
+        "id": "tmp_11",
+        "mode": "any_of",
+        "ents": [],
+        "as_of": "2027-06-01",
+        "first_cid_rank": 1,
+        "first_sec_rank": 1,
+        "all_cid_ranks": {
+          "29780424-7ea0-5681-b686-1f5ccd27428b": 1
+        },
+        "all_sec_ranks": {
+          "IN_MEITY_DPDP_RULES_2025:Rule 10": 1
+        },
+        "top5_secs": [
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 10",
+            2339
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Rule 12",
+            638
+          ],
+          [
+            "IN_MEITY_DPDP_",
+            "Schedule 4",
+            2775
+          ],
+          [
+            "IND_central_22",
+            "Chapter II | Section 9",
+            1462
+          ],
+          [
+            "IND_central_22",
+            "Chapter I | Section 2",
+            1410
+          ]
+        ],
+        "n_hits": 30
+      }
+    ]
+  }
+}
