@@ -133,7 +133,7 @@ _BM25_K1 = 1.2
 _BM25_B = 0.75
 
 _SELECT_COLS = (
-    "chunk_id, act_id, title, section_path, edition_date, status, "
+    "chunk_id, source_chunk_id, act_id, title, section_path, edition_date, status, "
     "entity_type, family, series, ctx_line, body, source_url, min_role"
 )
 
@@ -232,6 +232,7 @@ def _row_to_hit(row: dict[str, Any]) -> dict[str, Any]:
     ed_str = ed.isoformat() if hasattr(ed, "isoformat") else (str(ed) if ed is not None else None)
     return {
         "chunk_id": str(row.get("chunk_id") or ""),
+        "source_chunk_id": str(row.get("source_chunk_id") or ""),
         "score": float(row.get("score") or 0.0),
         "act_id": str(row.get("act_id") or ""),
         "title": str(row.get("title") or ""),

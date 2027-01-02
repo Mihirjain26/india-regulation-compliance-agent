@@ -773,7 +773,7 @@ def run_agent_eval(
     llm_mode: Literal["deterministic", "gemini"] = "deterministic",
     retrieval_mode: SearchMode = "hybrid",
     backend_mode: Literal["auto", "qdrant", "pgvector"] = "auto",
-    k: int = 5,
+    k: int = 10,
     temperature: float = 0.0,
     seed: int | None = 42,
     runs: int = 1,
@@ -950,7 +950,7 @@ def main() -> None:
     parser.add_argument("--llm", choices=("deterministic", "gemini"), default="deterministic")
     parser.add_argument("--mode", choices=("hybrid", "bm25", "dense"), default="hybrid")
     parser.add_argument("--backend", choices=("auto", "qdrant", "pgvector"), default="auto")
-    parser.add_argument("-k", type=int, default=5)
+    parser.add_argument("-k", type=int, default=10)
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--runs", type=int, default=1)

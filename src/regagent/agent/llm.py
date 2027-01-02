@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import json
+import logging
 import re
 import threading
 import time
@@ -15,6 +16,8 @@ from pydantic import BaseModel, Field
 from regagent.config import Settings
 from regagent.guardrails.sinks import CircuitOpenError
 from regagent.ingest.embed import _is_retryable_gemini_error
+
+logger = logging.getLogger(__name__)
 
 _EVIDENCE_BLOCK_RE = re.compile(
     r'<retrieved_evidence\s+idx="(?P<idx>\d+)"\s+act_id="(?P<act_id>[^"]*)"\s+'
@@ -252,17 +255,42 @@ class GeminiLlmClient:
             schema = kwargs.get("response_schema", SynthesisPayload if self._use_response_schema else None)
             if schema is not None:
                 cfg_kwargs["response_schema"] = schema
+            t_attempt0 = time.perf_counter()
             try:
                 resp = self._client.models.generate_content(
                     model=model,
                     contents=prompt,
                     config=types.GenerateContentConfig(**cfg_kwargs),
                 )
-                self._thread_local.last_usage = self._extract_usage(resp)
+                attempt_ms = round((time.perf_counter() - t_attempt0) * 1000.0, 1)
+                usage = self._extract_usage(resp)
+                self._thread_local.last_usage = usage
                 self._record_success()
+                log_fn = logger.warning if attempt_ms >= 3000.0 else logger.debug
+                log_fn(
+                    "gemini.generate ok model=%s attempt=%d/%d attempt_ms=%.1f total_tokens=%d thoughts_tokens=%d",
+                    model,
+                    attempt,
+                    call_max_retries,
+                    attempt_ms,
+                    int(usage.get("total_tokens", 0)),
+                    int(usage.get("thoughts_tokens", 0)),
+                )
                 return str(resp.text or "")
             except Exception as exc:
+                attempt_ms = round((time.perf_counter() - t_attempt0) * 1000.0, 1)
                 last_exc = exc
+                status_code = getattr(exc, "code", None)
+                logger.warning(
+                    "gemini.generate err model=%s attempt=%d/%d attempt_ms=%.1f remaining_s=%.2f err=%s code=%s",
+                    model,
+                    attempt,
+                    call_max_retries,
+                    attempt_ms,
+                    max(0.0, deadline - time.monotonic()),
+                    type(exc).__name__,
+                    status_code,
+                )
                 if not _is_retryable_gemini_error(exc):
                     with self._cb_lock:
                         self._half_open_in_flight = False

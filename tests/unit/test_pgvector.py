@@ -282,3 +282,57 @@ def test_demo_token_disabled_by_default_and_analyst_only_when_enabled() -> None:
             client.get("/v1/audit", headers={"Authorization": f"Bearer {data['token']}"}).status_code
             == 403
         )
+
+
+def test_fetch_section_siblings_selects_source_chunk_id_for_natural_order() -> None:
+    pool = _RecordingPool(
+        rows=[
+            {
+                "chunk_id": "c2",
+                "source_chunk_id": "REG_RBI_169md_s028_2",
+                "act_id": "REG_RBI_169md",
+                "title": "KYC Directions",
+                "section_path": "Section 28",
+                "edition_date": date(2025, 11, 28),
+                "status": "in_force",
+                "entity_type": ["commercial_banks"],
+                "family": "direction_2025",
+                "series": "directions_2025",
+                "ctx_line": "KYC",
+                "body": "(2) Withdrawals capped.",
+                "source_url": "https://rbi.org.in",
+                "min_role": "analyst",
+                "score": 0.0,
+            },
+            {
+                "chunk_id": "c1",
+                "source_chunk_id": "REG_RBI_169md_s028_1",
+                "act_id": "REG_RBI_169md",
+                "title": "KYC Directions",
+                "section_path": "Section 28",
+                "edition_date": date(2025, 11, 28),
+                "status": "in_force",
+                "entity_type": ["commercial_banks"],
+                "family": "direction_2025",
+                "series": "directions_2025",
+                "ctx_line": "KYC",
+                "body": "(1) Credits capped.",
+                "source_url": "https://rbi.org.in",
+                "min_role": "analyst",
+                "score": 0.0,
+            },
+        ]
+    )
+    backend = PgVectorRegulationBackend(pool=pool)
+    sibs = backend.fetch_section_siblings("REG_RBI_169md", "Section 28", ("analyst",))
+    assert "source_chunk_id" in pool.calls[0][0]
+    assert [s["source_chunk_id"] for s in sibs] == ["REG_RBI_169md_s028_2", "REG_RBI_169md_s028_1"]
+
+    from regagent.retrieval.parent_expand import expand_short_section_chunks
+
+    expanded = expand_short_section_chunks(
+        [sibs[0]],
+        allowed_roles=("analyst",),
+        fetch_siblings=backend.fetch_section_siblings,
+    )
+    assert expanded[0]["body"].index("(1) Credits") < expanded[0]["body"].index("(2) Withdrawals")

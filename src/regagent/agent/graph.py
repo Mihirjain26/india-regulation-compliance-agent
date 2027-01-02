@@ -49,8 +49,18 @@ from regagent.mcp.server import RegulationBackend, _format_temporal_summary
 from regagent.retrieval.extract import extract_entities, extract_query_filters
 from regagent.retrieval.hybrid import SearchMode
 from regagent.schemas import FlagType, Verdict
-from regagent.temporal.check import check_temporal, find_cited_legacy_instruments
-from regagent.temporal.graph import TemporalGraph, parse_as_of, today_ist
+from regagent.temporal.check import (
+    TemporalCheckResult,
+    TemporalConflict,
+    check_temporal,
+    find_cited_legacy_instruments,
+)
+from regagent.temporal.graph import (
+    ProvisionCommencement,
+    TemporalGraph,
+    parse_as_of,
+    today_ist,
+)
 
 _telemetry_logger = logging.getLogger("regagent.telemetry")
 
@@ -254,6 +264,64 @@ class RegAgentState(TypedDict, total=False):
     verified_quotes: list[dict[str, str]]
     rejected_quotes: list[dict[str, str]]
     gate_reason: str | None
+
+
+def _temporal_result_from_summary(
+    summary: dict[str, Any],
+    *,
+    kept_hits: list[dict[str, Any]],
+    fallback_today: date,
+    snapshot_cutoff: date,
+) -> TemporalCheckResult:
+    """Reconstruct `TemporalCheckResult` from JSON-safe `temporal_summary` so `check_temporal()` runs once."""
+    as_of_d = parse_as_of(summary.get("as_of"), default=fallback_today)
+    today_d = parse_as_of(summary.get("today"), default=fallback_today)
+    snap_d = parse_as_of(summary.get("snapshot_date"), default=snapshot_cutoff)
+    conflicts = tuple(
+        TemporalConflict(
+            code=str(c.get("code") or ""),
+            severity=c.get("severity") if c.get("severity") in ("info", "warning", "error") else "warning",
+            message=str(c.get("message") or ""),
+            act_id=c.get("act_id"),
+            effective_date=parse_as_of(c["effective_date"]) if c.get("effective_date") else None,
+            approximate=bool(c.get("approximate", False)),
+        )
+        for c in (summary.get("conflicts") or ())
+        if isinstance(c, dict)
+    )
+    dpdp_provs = tuple(
+        ProvisionCommencement(
+            act_id=str(p.get("act_id") or ""),
+            section_key=str(p.get("section_key") or ""),
+            matched_target=p.get("matched_target"),
+            tranche_id=p.get("tranche_id"),
+            effective_date=parse_as_of(p.get("effective_date"), default=as_of_d),
+            in_force=bool(p.get("in_force", False)),
+            as_of=as_of_d,
+            notification_ref=str(p.get("notification_ref") or ""),
+            approximate=bool(p.get("approximate", False)),
+        )
+        for p in (summary.get("dpdp_provisions") or ())
+        if isinstance(p, dict)
+    )
+    raw_rec = summary.get("recommended_verdict")
+    rec_verdict: Verdict | None = raw_rec if raw_rec in ("answer", "clarify", "refuse") else None
+    return TemporalCheckResult(
+        as_of=as_of_d,
+        today=today_d,
+        snapshot_date=snap_d,
+        staleness_note=summary.get("staleness_note"),
+        recommended_verdict=rec_verdict,
+        flags=tuple(summary.get("flags") or ()),
+        active_edition=None,
+        cited_legacy_instruments=(),
+        excluded_superseded_ids=tuple(summary.get("excluded_superseded_ids") or ()),
+        excluded_future_ids=tuple(summary.get("excluded_future_ids") or ()),
+        kept_chunks=tuple(kept_hits),
+        conflicts=conflicts,
+        dpdp_provisions=dpdp_provs,
+        unverified_edges=(),
+    )
 
 
 def _resolve_clarification_input(raw_resume: Any) -> str | None:
@@ -689,21 +757,31 @@ def build_compliance_graph(
         return out
 
     def synthesize_and_verify(state: RegAgentState) -> dict[str, Any]:
-        entities = [e for e in (state.get("entities") or ()) if e != "all_regulated_entities"]
-        entity_arg = entities[0] if len(entities) == 1 else "all_regulated_entities"
-        inc_hist = bool(state.get("include_historical"))
-        temp_as_of = state.get("as_of") or (state.get("router_event_date") if inc_hist else None)
-        temporal = check_temporal(
-            state["safe_query"],
-            as_of=temp_as_of,
-            today=effective_today,
-            entity=entity_arg,
-            chunks=state.get("kept_hits") or (),
-            graph=tg,
-            include_superseded=inc_hist,
-            exclude_future=not inc_hist,
-        )
         kept_hits = list(state.get("kept_hits") or ())
+        temp_summary = dict(state.get("temporal_summary") or {})
+        if temp_summary:
+            temporal = _temporal_result_from_summary(
+                temp_summary,
+                kept_hits=kept_hits,
+                fallback_today=effective_today,
+                snapshot_cutoff=tg.snapshot_cutoff,
+            )
+        else:
+            entities = [e for e in (state.get("entities") or ()) if e != "all_regulated_entities"]
+            entity_arg = entities[0] if len(entities) == 1 else "all_regulated_entities"
+            inc_hist = bool(state.get("include_historical"))
+            temp_as_of = state.get("as_of") or (state.get("router_event_date") if inc_hist else None)
+            temporal = check_temporal(
+                state["safe_query"],
+                as_of=temp_as_of,
+                today=effective_today,
+                entity=entity_arg,
+                chunks=kept_hits,
+                graph=tg,
+                include_superseded=inc_hist,
+                exclude_future=not inc_hist,
+            )
+            temp_summary = _format_temporal_summary(temporal)
         verify_hits = _attach_quarantined_bodies(kept_hits, state.get("quarantined_xml") or "")
         extra_flags: tuple[FlagType, ...] = tuple(state.get("extra_flags") or ())
         llm_ms = 0.0
@@ -824,7 +902,7 @@ def build_compliance_graph(
         gate_reason = "llm_invalid_json" if (llm_parse_error and outcome.verdict == "refuse" and outcome.gate_reason == "insufficient_evidence") else outcome.gate_reason
 
         # Refresh temporal_summary in case post-filter synthesis check updated flags/conflicts.
-        post_temporal_summary = _format_temporal_summary(temporal)
+        post_temporal_summary = temp_summary
 
         citations = (
             [
