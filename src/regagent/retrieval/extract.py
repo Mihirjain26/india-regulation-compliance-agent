@@ -225,8 +225,15 @@ def extract_entities(query: str) -> list[str]:
     return matched
 
 
-def extract_as_of(query: str) -> str | None:
-    """Extract an explicit `YYYY-MM-DD` query point-in-time date, or `None` if implicit."""
+def extract_as_of(query: str, *, today: date | str | None = None) -> str | None:
+    """Extract an explicit `YYYY-MM-DD` query point-in-time date, or `None` if implicit.
+
+    For the current calendar year (e.g. bare `"in 2026"` asked on `2026-12-12`), clamps
+    to `min(Dec 31, today)` so present-year queries never emit spurious `future_as_of`.
+    """
+    from regagent.temporal.graph import parse_as_of, today_ist
+
+    eff_today = parse_as_of(today) if today is not None else today_ist()
     cleaned = _TITLE_DATE_PAREN_RE.sub(" ", query or "")
     for pat, fmt in (
         (_TEMPORAL_ISO_RE, "iso"),
@@ -277,8 +284,13 @@ def extract_as_of(query: str) -> str | None:
     if m_y:
         y = int(m_y.group("year"))
         # For pre-2025 Master Circular years ("in 2013"), use mid-year July 1 issue date;
-        # for explicit >=2025 queries ("as of 2027"), use Dec 31 so post-Nov directions & transitions apply.
-        return date(y, 7, 1).isoformat() if y < 2025 else date(y, 12, 31).isoformat()
+        # for >=2025 years, use Dec 31 clamped to min(Dec 31, today) when y == today.year.
+        if y < 2025:
+            return date(y, 7, 1).isoformat()
+        year_end = date(y, 12, 31)
+        if y == eff_today.year and year_end > eff_today:
+            return eff_today.isoformat()
+        return year_end.isoformat()
     return None
 
 
@@ -286,13 +298,15 @@ def extract_query_filters(
     query: str,
     *,
     default_as_of: str | None = None,
+    today: date | str | None = None,
 ) -> ExtractedQueryParams:
     """Extract entity + temporal Qdrant filters solely from raw user `query` text."""
-    from regagent.temporal.graph import today_ist
+    from regagent.temporal.graph import parse_as_of, today_ist
 
+    eff_today = parse_as_of(today) if today is not None else today_ist()
     entities = extract_entities(query)
-    explicit_as_of = extract_as_of(query)
-    effective_as_of = explicit_as_of or default_as_of or today_ist().isoformat()
+    explicit_as_of = extract_as_of(query, today=eff_today)
+    effective_as_of = explicit_as_of or default_as_of or eff_today.isoformat()
     mentions_dpdp = bool(_DPDP_MARKER_RE.search(query))
 
     filters: dict[str, Any] = {}

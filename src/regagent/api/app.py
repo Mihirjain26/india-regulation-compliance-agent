@@ -705,6 +705,7 @@ def create_api_app(
                 checkpointer=active_saver,
                 settings=cfg,
                 today=today,
+                router_mode=cfg.router_mode,
             )
             app_instance.state.cfg = cfg
             app_instance.state.guard = active_guard

@@ -77,6 +77,47 @@ def _file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def compute_corpus_hashes(cfg: Settings, backend_mode: str) -> dict[str, Any]:
+    """Compute local `chunks.parquet` chunk-ID SHA-256 and live DB hash (when `pgvector`)."""
+    out: dict[str, Any] = {
+        "local_corpus_sha256": None,
+        "local_chunk_count": None,
+        "db_corpus_sha256": None,
+        "db_chunk_count": None,
+        "corpus_in_sync": None,
+    }
+    chunks_path = cfg.interim_dir / "chunks.parquet"
+    local_ids: list[str] | None = None
+    if chunks_path.exists():
+        import pandas as pd
+
+        cdf = pd.read_parquet(chunks_path, columns=["chunk_id"])
+        local_ids = sorted(cdf["chunk_id"].astype(str).tolist())
+        out["local_corpus_sha256"] = hashlib.sha256("\n".join(local_ids).encode("utf-8")).hexdigest()
+        out["local_chunk_count"] = len(local_ids)
+    if backend_mode == "pgvector" and cfg.postgres_dsn.strip():
+        try:
+            import psycopg
+
+            with psycopg.connect(cfg.postgres_dsn.strip(), autocommit=True, prepare_threshold=None, connect_timeout=8) as conn:
+                db_ids = [r[0] for r in conn.execute("SELECT chunk_id FROM regagent_chunks ORDER BY chunk_id ASC").fetchall()]
+            out["db_corpus_sha256"] = hashlib.sha256("\n".join(db_ids).encode("utf-8")).hexdigest()
+            out["db_chunk_count"] = len(db_ids)
+            if local_ids is not None:
+                out["corpus_in_sync"] = db_ids == local_ids
+        except Exception as exc:  # noqa: BLE001 - record connectivity error explicitly
+            out["db_corpus_error"] = type(exc).__name__
+    return out
+
+
+def _percentile(values: Sequence[float], pct: float) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(float(v) for v in values)
+    idx = min(len(ordered) - 1, max(0, math.ceil((pct / 100.0) * len(ordered)) - 1))
+    return round(ordered[idx], 1)
+
+
 def _norm_ws(text: str) -> str:
     return " ".join(text.lower().split())
 
@@ -170,6 +211,14 @@ def score_agent_case(
         "flag_recall": flag_recall,
         "retrieval_strategy": result.get("retrieval_strategy"),
         "retrieval_mode_used": result.get("retrieval_mode_used"),
+        "router_mode_used": result.get("router_mode_used"),
+        "router_intent": result.get("router_intent"),
+        "router_event_date": result.get("router_event_date"),
+        "router_fallback": bool(result.get("router_fallback")),
+        "router_ms": round(float(result.get("router_ms") or 0.0), 1),
+        "degraded": bool(result.get("router_fallback")) or (result.get("retrieval_mode_used") == "bm25_fallback"),
+        "hit_chunk_ids": [str(h.get("chunk_id") or "") for h in (result.get("kept_hits") or ())],
+        "token_usage": dict(result.get("token_usage") or {}),
         "gate_reason": result.get("gate_reason"),
         "verified_quote_count": len(verified_quotes),
         "rejected_quote_count": len(rejected_quotes),
@@ -267,6 +316,28 @@ def summarize_agent_run(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
             ),
         }
 
+    total_verified = sum(int(r["verified_quote_count"]) for r in rows)
+    total_rejected = sum(int(r["rejected_quote_count"]) for r in rows)
+    total_proposed = total_verified + total_rejected
+    quote_rejection_rate = round(total_rejected / total_proposed, 4) if total_proposed > 0 else None
+
+    expected_answer_rows = [r for r in rows if r["expected_verdict"] == "answer"]
+    false_refusals = sum(1 for r in expected_answer_rows if r["got_verdict"] == "refuse")
+    false_refusal_rate = round(false_refusals / len(expected_answer_rows), 4) if expected_answer_rows else None
+
+    degraded_count = sum(1 for r in rows if r.get("degraded"))
+    latencies = [float(r["latency_ms"]) for r in rows]
+    costs = [
+        float(r["token_usage"]["est_cost_usd"])
+        for r in rows
+        if isinstance(r.get("token_usage"), dict) and r["token_usage"].get("est_cost_usd") is not None
+    ]
+    total_tokens = [
+        int(r["token_usage"]["total_tokens"])
+        for r in rows
+        if isinstance(r.get("token_usage"), dict) and r["token_usage"].get("total_tokens") is not None
+    ]
+
     return {
         "n_queries": n,
         "verdict_correct": v_hits,
@@ -284,17 +355,26 @@ def summarize_agent_run(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "false_interrupt_rate": round(false_ints / non_clarify_n, 4) if non_clarify_n else None,
         "false_interrupt_ci95": wilson_ci(false_ints, non_clarify_n) if non_clarify_n else None,
         "auto_resumed_count": auto_resumed_n,
+        "false_refusals": false_refusals,
+        "expected_answer_queries": len(expected_answer_rows),
+        "false_refusal_rate": false_refusal_rate,
+        "false_refusal_ci95": wilson_ci(false_refusals, len(expected_answer_rows)) if expected_answer_rows else None,
         "quote_grounded_hits": grounded_hits if grounded_rows else None,
         "quote_grounded_total": len(grounded_rows) if grounded_rows else None,
         "quote_grounded_rate": round(grounded_hits / len(grounded_rows), 4) if grounded_rows else None,
         "quote_grounded_ci95": wilson_ci(grounded_hits, len(grounded_rows)) if grounded_rows else None,
-        "total_verified_quotes": sum(int(r["verified_quote_count"]) for r in rows),
-        "total_rejected_quotes": sum(int(r["rejected_quote_count"]) for r in rows),
+        "total_verified_quotes": total_verified,
+        "total_rejected_quotes": total_rejected,
+        "quote_rejection_rate": quote_rejection_rate,
+        "degraded_count": degraded_count,
         "answer_facts_mean": _mean(facts_vals),
         "must_contain_mean": _mean(must_vals),
         "judge_faithfulness_mean": _mean(faith_vals),
         "judge_relevance_mean": _mean(rel_vals),
-        "mean_latency_ms": round(sum(float(r["latency_ms"]) for r in rows) / n, 1),
+        "mean_latency_ms": round(sum(latencies) / n, 1),
+        "p95_latency_ms": _percentile(latencies, 95.0),
+        "mean_total_tokens": round(sum(total_tokens) / len(total_tokens), 1) if total_tokens else None,
+        "est_cost_usd_per_query": round(sum(costs) / len(costs), 6) if costs else None,
         "by_type": by_type,
     }
 
@@ -411,13 +491,16 @@ def format_agent_eval_markdown(payload: dict[str, Any]) -> str:
     s = payload["summary"]
     is_det = str(payload["llm_mode"]).startswith("deterministic")
     title_suffix = " — Routing & Gating Only (NOT Answer Quality)" if is_det else " — Live Synthesis"
+    corpus = payload.get("corpus") or {}
     lines = [
         f"# E2E Agent Evaluation (`{payload['split']}`, `n = {s['n_queries']}`){title_suffix}",
         "",
         f"- **Timestamp (UTC):** `{payload['timestamp_utc']}`",
         f"- **Git SHA:** `{payload['git_sha']}`",
         f"- **Golden SHA-256:** `{payload['golden_sha256']}`",
-        f"- **Model:** `{payload['llm_mode']}` (`temperature={payload['temperature']}`, `runs={payload['n_runs']}`)",
+        f"- **Corpus SHA-256 (local / db / in_sync):** `{corpus.get('local_corpus_sha256')}` / `{corpus.get('db_corpus_sha256')}` / `{corpus.get('corpus_in_sync')}`",
+        f"- **Router:** `{payload.get('router_mode', 'auto')}` | **Backend:** `{payload.get('backend', 'qdrant')}` | **Degraded legs:** `{s.get('degraded_count', 0)}`",
+        f"- **Model:** `{payload['llm_mode']}` (`temperature={payload['temperature']}`, `seed={payload.get('seed')}`, `runs={payload['n_runs']}`)",
         f"- **Retrieval:** `{payload['retrieval_mode']}` (`k={payload['k']}`)",
         f"- **Metadata mode:** `{'oracle (entity+as_of)' if payload['use_oracle_metadata'] else 'extracted (no gold labels)'}`",
         f"- **HITL auto-resume:** `{payload['auto_resume_hitl']}`",
@@ -430,24 +513,26 @@ def format_agent_eval_markdown(payload: dict[str, Any]) -> str:
         "|---|---:|---:|",
         f"| Verdict Accuracy | {s['verdict_correct']}/{s['n_queries']} ({_fmt_pct(s['verdict_acc'])}) | {_fmt_ci(s['verdict_ci95'])} |",
         f"| Exact Flag Match | {s['flags_exact']}/{s['n_queries']} ({_fmt_pct(s['flags_exact_rate'])}) | {_fmt_ci(s['flags_exact_ci95'])} |",
+        f"| False-Refusal Rate (expected answer) | {s.get('false_refusals', 0)}/{s.get('expected_answer_queries', 0)} ({_fmt_pct(s.get('false_refusal_rate'))}) | {_fmt_ci(s.get('false_refusal_ci95'))} |",
         f"| False-Interrupt Rate (non-clarify) | {s['false_interrupts']}/{s['non_clarify_queries']} ({_fmt_pct(s['false_interrupt_rate'])}) | {_fmt_ci(s['false_interrupt_ci95'])} |",
         f"| Total Initial Interrupts (auto-resumed) | {s['initial_interrupts']}/{s['n_queries']} ({s['auto_resumed_count']} resumed) | n/a |",
     ]
     if is_det:
-        lines.append("| Quote-Grounded Answer Rate | n/a (deterministic extractive) | n/a |")
+        lines.append("| Quote-Rejection Rate | n/a (deterministic extractive) | n/a |")
     else:
         lines.append(
-            f"| Quote-Grounded Answer Rate | {s['quote_grounded_hits']}/{s['quote_grounded_total']} ({_fmt_pct(s['quote_grounded_rate'])}) | {_fmt_ci(s['quote_grounded_ci95'])} |"
+            f"| Quote-Rejection Rate (proposed quotes) | {s['total_rejected_quotes']}/{s['total_verified_quotes'] + s['total_rejected_quotes']} ({_fmt_pct(s.get('quote_rejection_rate'))}) | n/a |"
         )
         lines.append(
-            f"| Verified / Rejected Quotes | {s['total_verified_quotes']} / {s['total_rejected_quotes']} | n/a |"
+            f"| Verified / Rejected Quotes | {s['total_verified_quotes']} / {s['total_rejected_quotes']} *(verifier-enforced; not a faithfulness score)* | n/a |"
         )
 
     lines.extend(
         [
             f"| `answer_facts` Coverage (mean) | {_fmt_pct(s['answer_facts_mean'])} | n/a |",
             f"| `must_contain` Coverage (mean) | {_fmt_pct(s['must_contain_mean'])} | n/a |",
-            f"| Mean Latency (ms) | {s['mean_latency_ms']:.1f} | n/a |",
+            f"| Mean / p95 Latency (ms) | {s['mean_latency_ms']:.1f} / {s.get('p95_latency_ms') or 0.0:.1f} | n/a |",
+            f"| Mean Tokens / Est. Cost (USD) per Query | {s.get('mean_total_tokens') or 'n/a'} / {s.get('est_cost_usd_per_query') if s.get('est_cost_usd_per_query') is not None else 'n/a'} | n/a |",
         ]
     )
 
@@ -631,6 +716,8 @@ def run_agent_eval(
     judge_model: str | None = None,
     eval_today: date | str | None = None,
     use_query_cache: bool = False,
+    router_mode: Literal["auto", "regex", "llm"] = "auto",
+    fail_on_degradation: bool = False,
     tag: str | None = None,
     sleep_seconds: float = 0.0,
     settings: Settings | None = None,
@@ -646,6 +733,9 @@ def run_agent_eval(
     cfg = settings or Settings()
     eff_today = str(eval_today) if eval_today is not None else today_ist().isoformat()
     resolved_backend = cfg.retrieval_backend if backend_mode == "auto" else backend_mode
+    corpus_info = compute_corpus_hashes(cfg, resolved_backend)
+    if fail_on_degradation and corpus_info.get("corpus_in_sync") is False:
+        raise RuntimeError(f"Corpus hash mismatch between local chunks.parquet and {resolved_backend}: {corpus_info}")
     queries = load_golden_split(golden_path, split)
     precomputed: dict[str, list[float]] | None = None
     if use_query_cache:
@@ -697,6 +787,7 @@ def run_agent_eval(
         llm_client=active_llm,
         settings=cfg,
         today=eff_today,
+        router_mode=router_mode,
     )
     caller_ctx = CallerRbacContext(
         subject="phase6_eval",
@@ -727,12 +818,20 @@ def run_agent_eval(
         if hasattr(backend, "close"):
             backend.close()
 
+    degraded_total = sum(int(s.get("degraded_count") or 0) for s in all_run_summaries)
+    if fail_on_degradation and degraded_total > 0:
+        raise RuntimeError(
+            f"Eval aborted by --fail-on-degradation: {degraded_total} query leg(s) fell back to BM25 or regex router."
+        )
+
     variance = compute_multi_run_variance(all_run_summaries, all_run_rows)
     payload: dict[str, Any] = {
         "timestamp_utc": datetime.now(UTC).isoformat(),
         "git_sha": _git_sha(),
         "golden_sha256": _file_sha256(golden_path),
+        "corpus": corpus_info,
         "split": split,
+        "router_mode": router_mode,
         "llm_mode": llm_label,
         "temperature": temperature,
         "seed": seed,
@@ -791,6 +890,12 @@ def main() -> None:
         action="store_true",
         help="Reuse precomputed Gemini 3072d query vectors from data/interim/ to conserve embedding quota.",
     )
+    parser.add_argument("--router-mode", choices=("auto", "regex", "llm"), default="auto")
+    parser.add_argument(
+        "--fail-on-degradation",
+        action="store_true",
+        help="Fail the eval run if any retrieval leg falls back to BM25, router falls back, or corpus hash mismatches.",
+    )
     parser.add_argument("--tag", default=None)
     parser.add_argument("--sleep-seconds", type=float, default=0.0)
     args = parser.parse_args()
@@ -812,6 +917,8 @@ def main() -> None:
         judge_model=args.judge_model,
         eval_today=args.today,
         use_query_cache=args.use_query_cache,
+        router_mode=args.router_mode,
+        fail_on_degradation=args.fail_on_degradation,
         tag=args.tag,
         sleep_seconds=args.sleep_seconds,
     )

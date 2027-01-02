@@ -120,24 +120,26 @@ def run_routed_retrieval(
     mode: SearchMode,
     multihop_dpdp: bool,
     repeal_boost: bool,
+    include_historical: bool = False,
     today: date | str | None = None,
 ) -> RoutedSearchOutput:
-    """Execute server-RBAC retrieval with multi-hop DPDP splitting and repeal-clause boosting."""
+    """Execute server-RBAC retrieval with multi-hop DPDP splitting, repeal boost, and historical events."""
     top_k = max(1, min(int(k), 25))
     target_entities = [e for e in entities if e != "all_regulated_entities"]
     backend_entity = target_entities[0] if len(target_entities) == 1 else None
     effective_today = parse_as_of(today) if today is not None else today_ist()
     retrieval_as_of = as_of or effective_today.isoformat()
+    eff_graph: TemporalGraph | None = None if (include_historical and not as_of) else temporal_graph
 
     base_filters: dict[str, Any] = {"min_role": list(caller_ctx.allowed_roles)}
     if target_entities:
         base_filters["entity_type"] = [*target_entities, "all_regulated_entities"]
-    if len(target_entities) > 1:
+    if len(target_entities) > 1 and eff_graph is not None:
         base_filters["act_id"] = sorted(
             {
                 aid
                 for ent in target_entities
-                for aid in temporal_graph.eligible_act_ids(entity=ent, as_of=retrieval_as_of)
+                for aid in eff_graph.eligible_act_ids(entity=ent, as_of=retrieval_as_of)
             }
         )
     if as_of:
@@ -190,7 +192,7 @@ def run_routed_retrieval(
             filters=base_filters,
             k=top_k,
             mode=mode,
-            temporal_graph=temporal_graph,
+            temporal_graph=eff_graph,
             entity=backend_entity,
             as_of=retrieval_as_of,
         )

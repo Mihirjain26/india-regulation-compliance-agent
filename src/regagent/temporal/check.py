@@ -150,6 +150,7 @@ def exclude_superseded_chunks(
     as_of: date | str | None = None,
     graph: TemporalGraph | None = None,
     include_superseded: bool = False,
+    exclude_future: bool = True,
 ) -> tuple[list[dict[str, Any]], tuple[str, ...], tuple[str, ...]]:
     """Filter retrieved hits by point-in-time validity, excluding superseded/expired chunks.
 
@@ -168,13 +169,13 @@ def exclude_superseded_chunks(
             continue
 
         st = tg.status(act_id, d)
-        if st.status == "not_yet_issued":
+        if st.status == "not_yet_issued" and exclude_future:
             excluded_future.append(act_id)
             continue
 
         if st.status == "unknown":
             ed_raw = str(hit.get("edition_date") or "").strip()
-            if ed_raw and parse_as_of(ed_raw) > d:
+            if exclude_future and ed_raw and parse_as_of(ed_raw) > d:
                 excluded_future.append(act_id)
                 continue
             if str(hit.get("status") or "").lower() == "withdrawn" and not include_superseded:
@@ -284,6 +285,7 @@ def check_temporal(
     graph: TemporalGraph | None = None,
     snapshot_cutoff: date | str | None = None,
     include_superseded: bool = False,
+    exclude_future: bool = True,
 ) -> TemporalCheckResult:
     """Run deterministic temporal, coverage-gap, supersession, and commencement checks."""
     tg = graph or TemporalGraph.from_yaml()
@@ -292,7 +294,7 @@ def check_temporal(
 
     has_explicit_arg = as_of is not None and (isinstance(as_of, date) or bool(str(as_of).strip()))
     explicit_as_of_arg = parse_as_of(as_of) if has_explicit_arg else None
-    raw_q_date = extract_as_of(query) if (explicit_as_of_arg is None and query) else None
+    raw_q_date = extract_as_of(query, today=current_today) if (explicit_as_of_arg is None and query) else None
     extracted_q_date = parse_as_of(raw_q_date) if raw_q_date is not None else None
     explicit_as_of = explicit_as_of_arg or extracted_q_date
     effective_as_of = explicit_as_of if explicit_as_of is not None else current_today
@@ -351,6 +353,7 @@ def check_temporal(
         as_of=effective_as_of,
         graph=tg,
         include_superseded=include_superseded,
+        exclude_future=exclude_future,
     )
 
     active_edition = (

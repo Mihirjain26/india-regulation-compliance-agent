@@ -246,8 +246,9 @@ class GeminiLlmClient:
             }
             if seed is not None:
                 cfg_kwargs["seed"] = int(seed)
-            if self._use_response_schema:
-                cfg_kwargs["response_schema"] = SynthesisPayload
+            schema = kwargs.get("response_schema", SynthesisPayload if self._use_response_schema else None)
+            if schema is not None:
+                cfg_kwargs["response_schema"] = schema
             try:
                 resp = self._client.models.generate_content(
                     model=model,
