@@ -50,7 +50,7 @@ def validate_and_freeze_unseen(
     for path in (dev_path, regression_path):
         if not path.exists():
             continue
-        for line in path.read_text(encoding="utf-8").splitlines():
+        for line in path.read_text(encoding="utf-8").split("\n"):
             if not line.strip():
                 continue
             row = json.loads(line)
@@ -71,7 +71,7 @@ def validate_and_freeze_unseen(
     seen_qs: set[str] = set()
     errors: list[str] = []
 
-    for lineno, line in enumerate(unseen_path.read_text(encoding="utf-8").splitlines(), start=1):
+    for lineno, line in enumerate(unseen_path.read_text(encoding="utf-8").split("\n"), start=1):
         if not line.strip():
             continue
         raw = json.loads(line)
