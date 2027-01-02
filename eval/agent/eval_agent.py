@@ -100,7 +100,14 @@ def compute_corpus_hashes(cfg: Settings, backend_mode: str) -> dict[str, Any]:
             import psycopg
 
             with psycopg.connect(cfg.postgres_dsn.strip(), autocommit=True, prepare_threshold=None, connect_timeout=8) as conn:
-                db_ids = [r[0] for r in conn.execute("SELECT chunk_id FROM regagent_chunks ORDER BY chunk_id ASC").fetchall()]
+                db_ids = [
+                    r[0]
+                    for r in conn.execute(
+                        "SELECT chunk_id FROM regagent_chunks "
+                        "WHERE COALESCE(node_type, 'child') <> 'parent' "
+                        "ORDER BY chunk_id ASC"
+                    ).fetchall()
+                ]
             out["db_corpus_sha256"] = hashlib.sha256("\n".join(db_ids).encode("utf-8")).hexdigest()
             out["db_chunk_count"] = len(db_ids)
             if local_ids is not None:

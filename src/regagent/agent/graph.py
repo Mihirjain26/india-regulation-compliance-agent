@@ -250,6 +250,8 @@ class RegAgentState(TypedDict, total=False):
     retrieval_mode_used: str
     retrieval_strategy: str
     retrieval_ms: float
+    rerank_ms: float
+    rerank_failed_open: bool
     llm_ms: float
     token_usage: dict[str, Any]
     temporal_summary: dict[str, Any]
@@ -357,6 +359,8 @@ def build_compliance_graph(
     settings: Settings | None = None,
     today: date | str | None = None,
     router_mode: Literal["auto", "regex", "llm"] | None = None,
+    reranker: Any | None = None,
+    enable_ap_2025_mapping: bool | None = None,
 ) -> Any:
     """Compile the stateful Phase 5b LangGraph compliance agent over RBAC & zero-leak boundaries."""
     cfg = settings or Settings()
@@ -371,6 +375,21 @@ def build_compliance_graph(
     requested_router = router_mode or getattr(cfg, "router_mode", "regex")
     # Keep regex as default; LLM router is strictly opt-in behind `router_mode="llm"`.
     use_llm_router = requested_router == "llm"
+    ap_2025_enabled = (
+        bool(enable_ap_2025_mapping)
+        if enable_ap_2025_mapping is not None
+        else bool(getattr(cfg, "enable_ap_2025_mapping", False))
+    )
+    active_reranker = reranker
+    if active_reranker is None and getattr(cfg, "rerank_mode", "none") == "gemini_listwise" and cfg.gemini_api_key:
+        from regagent.retrieval.rerank import GeminiListwiseReranker
+
+        active_reranker = GeminiListwiseReranker(
+            api_key=cfg.gemini_api_key,
+            model=getattr(cfg, "rerank_model", "gemini-3.5-flash-lite"),
+            timeout_seconds=float(getattr(cfg, "rerank_timeout_seconds", 3.0) or 3.0),
+            snippet_chars=int(getattr(cfg, "rerank_snippet_chars", 220) or 220),
+        )
     if active_sinks.llm_client is None:
         active_sinks = SafeSinkDispatcher(
             guard=active_guard,
@@ -690,6 +709,8 @@ def build_compliance_graph(
             repeal_boost=bool(state.get("needs_repeal_boost")),
             include_historical=bool(state.get("include_historical")),
             today=effective_today,
+            reranker=active_reranker,
+            rerank_prefetch_k=int(getattr(cfg, "rerank_prefetch_k", 30) or 30),
         )
         retrieval_ms = round((time.perf_counter() - t_ret0) * 1000.0, 2)
         return {
@@ -699,6 +720,8 @@ def build_compliance_graph(
             "retrieval_mode_used": routed.retrieval_mode,
             "retrieval_strategy": routed.retrieval_strategy,
             "retrieval_ms": retrieval_ms,
+            "rerank_ms": routed.rerank_ms,
+            "rerank_failed_open": routed.rerank_failed_open,
         }
 
     def temporal_and_rbac_gate(state: RegAgentState) -> dict[str, Any]:
@@ -718,6 +741,7 @@ def build_compliance_graph(
             graph=tg,
             include_superseded=inc_hist,
             exclude_future=not inc_hist,
+            enable_ap_2025_mapping=ap_2025_enabled,
         )
         kept_hits = [dict(h) for h in temporal.kept_chunks]
 
@@ -976,6 +1000,8 @@ def build_compliance_graph(
             "llm_parse_error": llm_parse_error,
             "retrieval_strategy": state.get("retrieval_strategy"),
             "retrieval_ms": float(state.get("retrieval_ms") or 0.0),
+            "rerank_ms": float(state.get("rerank_ms") or 0.0),
+            "rerank_failed_open": bool(state.get("rerank_failed_open", False)),
             "llm_ms": llm_ms,
             "token_usage": token_usage,
             "stripped_injection_chunks": list(state.get("stripped_injection_chunks") or ()),

@@ -132,9 +132,13 @@ _SCHEMA_STMTS: tuple[str, ...] = (
 _BM25_K1 = 1.2
 _BM25_B = 0.75
 
-_SELECT_COLS = (
+_MEMO_SELECT_COLS = (
     "chunk_id, source_chunk_id, act_id, title, section_path, edition_date, status, "
     "entity_type, family, series, ctx_line, body, source_url, min_role"
+)
+_SELECT_COLS = (
+    f"{_MEMO_SELECT_COLS}, "
+    "parent_chunk_id, node_type, chunk_order, effective_from, effective_to, legal_status, is_repeal_or_saving"
 )
 
 
@@ -227,9 +231,14 @@ def build_sql_where(filters: dict[str, Any] | None) -> tuple[str, list[Any]]:
     return " AND ".join(clauses), params
 
 
+def _opt_iso(val: Any) -> str | None:
+    if val is None:
+        return None
+    return val.isoformat() if hasattr(val, "isoformat") else str(val)
+
+
 def _row_to_hit(row: dict[str, Any]) -> dict[str, Any]:
-    ed = row.get("edition_date")
-    ed_str = ed.isoformat() if hasattr(ed, "isoformat") else (str(ed) if ed is not None else None)
+    ed_str = _opt_iso(row.get("edition_date"))
     return {
         "chunk_id": str(row.get("chunk_id") or ""),
         "source_chunk_id": str(row.get("source_chunk_id") or ""),
@@ -246,6 +255,13 @@ def _row_to_hit(row: dict[str, Any]) -> dict[str, Any]:
         "body": str(row.get("body") or ""),
         "source_url": str(row.get("source_url") or ""),
         "min_role": str(row.get("min_role") or "analyst"),
+        "parent_chunk_id": row.get("parent_chunk_id"),
+        "node_type": str(row.get("node_type") or "child"),
+        "chunk_order": int(row.get("chunk_order") or 0),
+        "effective_from": _opt_iso(row.get("effective_from")),
+        "effective_to": _opt_iso(row.get("effective_to")),
+        "legal_status": str(row.get("legal_status") or row.get("status") or ""),
+        "is_repeal_or_saving": bool(row.get("is_repeal_or_saving", False)),
     }
 
 
@@ -415,7 +431,7 @@ class PgVectorRegulationBackend:
             "), cand AS ("
             "  SELECT chunk_id, tsv, dl "
             "  FROM regagent_chunks "
-            f"  WHERE ({where_sql}) AND tsv @@ to_tsquery('english', %s)"
+            f"  WHERE ({where_sql}) AND COALESCE(node_type, 'child') <> 'parent' AND tsv @@ to_tsquery('english', %s)"
             "), scored AS ("
             "  SELECT c.chunk_id, "
             "    SUM("
@@ -449,8 +465,9 @@ class PgVectorRegulationBackend:
         if not tsq:
             return []
         where_sql, where_params = build_sql_where(filters)
+        cols = _MEMO_SELECT_COLS if table == "regagent_rbac_memos" else _SELECT_COLS
         sql = (
-            f"SELECT {_SELECT_COLS}, "
+            f"SELECT {cols}, "
             "ts_rank_cd(tsv, to_tsquery('english', %s), 32) AS score "
             f"FROM {table} "
             f"WHERE ({where_sql}) AND tsv @@ to_tsquery('english', %s) "
@@ -474,7 +491,7 @@ class PgVectorRegulationBackend:
             f"SELECT {_SELECT_COLS}, "
             "(1.0 - (embedding <=> %s::halfvec(3072))) AS score "
             "FROM regagent_chunks "
-            f"WHERE ({where_sql}) AND embedding IS NOT NULL "
+            f"WHERE ({where_sql}) AND COALESCE(node_type, 'child') <> 'parent' AND embedding IS NOT NULL "
             "ORDER BY embedding <=> %s::halfvec(3072) ASC, chunk_id ASC "
             "LIMIT %s"
         )
@@ -520,12 +537,12 @@ class PgVectorRegulationBackend:
             "), dense AS ("
             "  SELECT chunk_id, ROW_NUMBER() OVER (ORDER BY embedding <=> %s::halfvec(3072) ASC, chunk_id ASC) AS rn "
             "  FROM regagent_chunks "
-            f"  WHERE ({where_sql}) AND embedding IS NOT NULL "
+            f"  WHERE ({where_sql}) AND COALESCE(node_type, 'child') <> 'parent' AND embedding IS NOT NULL "
             "  ORDER BY embedding <=> %s::halfvec(3072) ASC, chunk_id ASC "
             "  LIMIT %s"
             "), bm25_cand AS ("
             "  SELECT chunk_id, tsv, dl FROM regagent_chunks "
-            f"  WHERE ({where_sql}) AND tsv @@ to_tsquery('english', %s)"
+            f"  WHERE ({where_sql}) AND COALESCE(node_type, 'child') <> 'parent' AND tsv @@ to_tsquery('english', %s)"
             "), bm25_scored AS ("
             "  SELECT c.chunk_id, "
             "    SUM("
@@ -729,7 +746,7 @@ class PgVectorRegulationBackend:
         if not allowed_roles:
             return []
         sql = (
-            f"SELECT {_SELECT_COLS}, 0.0 AS score "
+            f"SELECT {_MEMO_SELECT_COLS}, 0.0 AS score "
             "FROM regagent_rbac_memos "
             "WHERE min_role = ANY(%s::text[]) "
             "ORDER BY act_id ASC, chunk_id ASC"
