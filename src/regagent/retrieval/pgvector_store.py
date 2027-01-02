@@ -670,11 +670,60 @@ class PgVectorRegulationBackend:
         sql = (
             f"SELECT {_SELECT_COLS}, 0.0 AS score "
             "FROM regagent_chunks "
-            "WHERE act_id = %s AND section_path = %s AND min_role = ANY(%s::text[])"
+            "WHERE act_id = %s AND section_path = %s AND min_role = ANY(%s::text[]) "
+            "AND COALESCE(node_type, 'child') <> 'parent'"
         )
         with self._pool.connection() as conn:
             rows = conn.execute(sql, (act_id, section_path, list(allowed_roles))).fetchall()
         return filter_hits_by_role([_row_to_hit(dict(r)) for r in rows], tuple(allowed_roles))
+
+    def fetch_parent_chunks(
+        self,
+        parent_ids: Sequence[str],
+        allowed_roles: Sequence[str],
+    ) -> dict[str, dict[str, Any]]:
+        """Fetch explicit parent section nodes by ID with strict server-side RBAC enforcement."""
+        clean_ids = [str(pid) for pid in parent_ids if pid]
+        if not clean_ids or not allowed_roles:
+            return {}
+        sql = (
+            f"SELECT {_SELECT_COLS}, 0.0 AS score "
+            "FROM regagent_chunks "
+            "WHERE chunk_id = ANY(%s::text[]) AND min_role = ANY(%s::text[])"
+        )
+        with self._pool.connection() as conn:
+            rows = conn.execute(sql, (clean_ids, list(allowed_roles))).fetchall()
+        safe = filter_hits_by_role([_row_to_hit(dict(r)) for r in rows], tuple(allowed_roles))
+        return {h["chunk_id"]: h for h in safe}
+
+    def eligible_act_ids_sql(
+        self,
+        *,
+        entity: str | None = None,
+        as_of: str | date,
+        include_dpdp: bool = True,
+    ) -> list[str]:
+        """Resolve point-in-time eligible `act_id`s directly from SQL `regagent_applicability`."""
+        eff_date = as_of.isoformat() if isinstance(as_of, date) else str(as_of)[:10]
+        clauses = [
+            "section_scope = '*'",
+            "effective_from <= %s::date",
+            "(effective_to IS NULL OR effective_to >= %s::date)",
+        ]
+        params: list[Any] = [eff_date, eff_date]
+        if entity and entity != "all_regulated_entities":
+            clauses.append("entity_types && %s::text[]")
+            params.append([entity, "all_regulated_entities"])
+        if not include_dpdp:
+            clauses.append("NOT (act_id = ANY(%s::text[]))")
+            params.append(["IND_central_22037", "IN_MEITY_DPDP_RULES_2025"])
+        sql = (
+            "SELECT DISTINCT act_id FROM regagent_applicability "
+            f"WHERE {' AND '.join(clauses)} ORDER BY act_id ASC"
+        )
+        with self._pool.connection() as conn:
+            rows = conn.execute(sql, tuple(params)).fetchall()
+        return [str(r["act_id"] if isinstance(r, dict) else r[0]) for r in rows]
 
     def list_memo_chunks(self, *, allowed_roles: Sequence[str]) -> list[dict[str, Any]]:
         if not allowed_roles:
