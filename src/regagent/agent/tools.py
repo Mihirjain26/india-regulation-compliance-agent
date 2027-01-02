@@ -7,10 +7,12 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
+from regagent.ingest.chunk import is_repeal_or_saving_text
 from regagent.mcp.auth import CallerRbacContext, filter_hits_by_role
 from regagent.mcp.server import RegulationBackend, _merge_public_and_memo_hits
 from regagent.retrieval.hybrid import SearchMode
 from regagent.retrieval.parent_expand import expand_short_section_chunks
+from regagent.retrieval.rerank import ListwiseReranker
 from regagent.temporal.graph import (
     DPDP_ACT_ID,
     DPDP_RULES_ID,
@@ -22,13 +24,17 @@ from regagent.temporal.graph import (
 
 @dataclass(frozen=True)
 class RoutedSearchOutput:
-    """Merged RBAC-safe public + memo retrieval hits plus strategy metadata."""
+    """Merged RBAC-safe public + memo retrieval hits plus strategy & reranker telemetry."""
 
     hits: list[dict[str, Any]]
     public_hits: list[dict[str, Any]]
     memo_hits: list[dict[str, Any]]
     retrieval_mode: str
     retrieval_strategy: str
+    rerank_ms: float = 0.0
+    rerank_failed_open: bool = False
+    rerank_fail_reason: str | None = None
+    rerank_usage: dict[str, int] | None = None
 
 
 def _interleave_dedup(
@@ -123,9 +129,12 @@ def run_routed_retrieval(
     repeal_boost: bool,
     include_historical: bool = False,
     today: date | str | None = None,
+    reranker: ListwiseReranker | None = None,
+    rerank_prefetch_k: int = 30,
 ) -> RoutedSearchOutput:
     """Execute server-RBAC retrieval with multi-hop DPDP splitting, repeal boost, and historical events."""
     top_k = max(1, min(int(k), 25))
+    fetch_k = max(top_k, min(int(rerank_prefetch_k), 40)) if reranker is not None else top_k
     target_entities = [e for e in entities if e != "all_regulated_entities"]
     backend_entity = target_entities[0] if len(target_entities) == 1 else None
     effective_today = parse_as_of(today) if today is not None else today_ist()
@@ -169,7 +178,7 @@ def run_routed_retrieval(
         rbi_hits = backend.search_public(
             safe_query,
             filters=rbi_filters,
-            k=max(4, top_k),
+            k=max(4, fetch_k),
             mode=mode,
             temporal_graph=temporal_graph,
             entity=backend_entity,
@@ -179,19 +188,19 @@ def run_routed_retrieval(
         dpdp_hits = backend.search_public(
             dpdp_subquery,
             filters=dpdp_filters,
-            k=max(4, (top_k + 1) // 2),
+            k=max(4, (fetch_k + 1) // 2),
             mode=mode,
             temporal_graph=temporal_graph,
             entity=None,
             as_of=retrieval_as_of,
         )
-        public_hits = _interleave_dedup(rbi_hits, dpdp_hits, k=top_k)
+        public_hits = _interleave_dedup(rbi_hits, dpdp_hits, k=fetch_k)
         strategy = "multihop_kyc_dpdp"
     else:
         public_hits = backend.search_public(
             safe_query,
             filters=base_filters,
-            k=top_k,
+            k=fetch_k,
             mode=mode,
             temporal_graph=eff_graph,
             entity=backend_entity,
@@ -218,7 +227,7 @@ def run_routed_retrieval(
                     as_of=retrieval_as_of,
                 )
                 if repeal_hits:
-                    public_hits = _prepend_secondary(public_hits, repeal_hits, k=top_k, anchor_rank=1)
+                    public_hits = _prepend_secondary(public_hits, repeal_hits, k=fetch_k, anchor_rank=1)
                     strategy = "repeal_boost"
 
     # Analysts never query regagent_rbac_memos at all.
@@ -233,11 +242,32 @@ def run_routed_retrieval(
         public_hits,
         memo_hits,
         allowed_roles=caller_ctx.allowed_roles,
-        k=top_k,
+        k=fetch_k,
     )
     public_safe = filter_hits_by_role(public_hits, caller_ctx.allowed_roles)
     memo_safe = filter_hits_by_role(memo_hits, caller_ctx.allowed_roles)
     merged = filter_hits_by_role(merged, caller_ctx.allowed_roles)
+    rerank_ms = 0.0
+    rerank_failed_open = False
+    rerank_fail_reason: str | None = None
+    rerank_usage: dict[str, int] | None = None
+    if reranker is not None and merged:
+        for h in merged:
+            h.setdefault(
+                "is_repeal_or_saving",
+                is_repeal_or_saving_text(
+                    str(h.get("section_path") or ""),
+                    str(h.get("ctx_line") or ""),
+                    str(h.get("body") or ""),
+                ),
+            )
+        rr_out = reranker.rerank(safe_query, merged, top_k=top_k)
+        merged = filter_hits_by_role(rr_out.hits, caller_ctx.allowed_roles)
+        rerank_ms = rr_out.rerank_ms
+        rerank_failed_open = rr_out.failed_open
+        rerank_fail_reason = rr_out.fail_reason
+        rerank_usage = dict(rr_out.usage) if rr_out.usage else None
+
     fetch_sibs = getattr(backend, "fetch_section_siblings", None)
     if callable(fetch_sibs):
         merged = expand_short_section_chunks(
@@ -257,4 +287,8 @@ def run_routed_retrieval(
         memo_hits=memo_safe,
         retrieval_mode=eff_mode,
         retrieval_strategy=strategy,
+        rerank_ms=rerank_ms,
+        rerank_failed_open=rerank_failed_open,
+        rerank_fail_reason=rerank_fail_reason,
+        rerank_usage=rerank_usage,
     )

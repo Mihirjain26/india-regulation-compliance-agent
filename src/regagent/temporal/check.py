@@ -79,10 +79,6 @@ _MISSING_2016_MD_PAT = re.compile(
     r"\b2016\s+(?:rbi\s+)?(?:kyc\s+)?master\s+direction\b|\bmaster\s+direction\s+on\s+kyc\b",
     re.IGNORECASE,
 )
-_GAP_ONLY_MENTION_PAT = re.compile(
-    r"\b(?:december\s+30,\s+2021|covid\s+extension|not144|bank3e|grace\s+period)\b",
-    re.IGNORECASE,
-)
 _REPEAL_SECTION_TEXT_PAT = re.compile(r"\bstand\s+repealed\b|\brepeal\s+and\s+saving\b", re.IGNORECASE)
 
 
@@ -286,6 +282,7 @@ def check_temporal(
     snapshot_cutoff: date | str | None = None,
     include_superseded: bool = False,
     exclude_future: bool = True,
+    enable_ap_2025_mapping: bool = False,
 ) -> TemporalCheckResult:
     """Run deterministic temporal, coverage-gap, supersession, and commencement checks."""
     tg = graph or TemporalGraph.from_yaml()
@@ -370,24 +367,45 @@ def check_temporal(
         asks_dpdp_only = bool(_DPDP_QUERY_PAT.search(query)) and not bool(
             _RBI_QUERY_HINT_PAT.search(query)
         )
-        ap_severity = "warning"
-        if not has_rbi_hits and not asks_dpdp_only:
-            recommended_verdict = "refuse"
-            ap_severity = "error"
-        if "corpus_gap" not in flags:
-            flags.append("corpus_gap")
-        conflicts.append(
-            TemporalConflict(
-                code="missing_authorised_persons_2025",
-                severity=ap_severity,
-                message=(
-                    f"No post-{DIRECTIONS_2025_EFFECTIVE.isoformat()} RBI KYC Master Direction "
-                    "for Authorised Persons is mapped in this corpus snapshot; legacy 2014/2015 "
-                    "editions are withdrawn/repealed."
-                ),
-                effective_date=effective_as_of,
+        if enable_ap_2025_mapping:
+            from regagent.temporal.applicability import (
+                AP_2025_CIRCULAR_SOURCE,
+                AP_2025_NBFC_ACT_ID,
             )
-        )
+
+            if "corpus_gap" not in flags:
+                flags.append("corpus_gap")
+            conflicts.append(
+                TemporalConflict(
+                    code="ap_mapped_via_external_circular",
+                    severity="warning",
+                    message=(
+                        f"Per {AP_2025_CIRCULAR_SOURCE}, Authorised Persons not regulated by DoR follow "
+                        f"NBFC KYC Directions 2025 ({AP_2025_NBFC_ACT_ID}); DoR-regulated APs follow their category Direction."
+                    ),
+                    act_id=AP_2025_NBFC_ACT_ID,
+                    effective_date=DIRECTIONS_2025_EFFECTIVE,
+                )
+            )
+        else:
+            ap_severity = "warning"
+            if not has_rbi_hits and not asks_dpdp_only:
+                recommended_verdict = "refuse"
+                ap_severity = "error"
+            if "corpus_gap" not in flags:
+                flags.append("corpus_gap")
+            conflicts.append(
+                TemporalConflict(
+                    code="missing_authorised_persons_2025",
+                    severity=ap_severity,
+                    message=(
+                        f"No post-{DIRECTIONS_2025_EFFECTIVE.isoformat()} RBI KYC Master Direction "
+                        "for Authorised Persons is mapped in this corpus snapshot; legacy 2014/2015 "
+                        "editions are withdrawn/repealed."
+                    ),
+                    effective_date=effective_as_of,
+                )
+            )
 
     cited_legacy = tuple(find_cited_legacy_instruments(query, tg))
     has_stale_citation = False
@@ -436,9 +454,19 @@ def check_temporal(
             if (rec := tg.get_instrument(str(h.get("act_id") or ""))) is not None
             and rec.series == "gap_2016_2025"
         ]
-        asks_missing_2016_md = bool(_MISSING_2016_MD_PAT.search(query)) and not bool(
-            _GAP_ONLY_MENTION_PAT.search(query)
+        # Metadata-driven check: detect explicit references to in-corpus `gap_2016_2025`
+        # interim circulars via `cited_legacy` / `series.yaml` metadata (zero test-query regexes).
+        cited_gap_interim = any(inst.series == "gap_2016_2025" for inst in cited_legacy)
+        q_low = query.lower()
+        gap_ref_match = cited_gap_interim or any(
+            inst.series == "gap_2016_2025"
+            and (
+                (inst.rbi_ref and inst.rbi_ref.lower() in q_low)
+                or (inst.act_id.lower() in q_low)
+            )
+            for inst in tg.instruments.values()
         )
+        asks_missing_2016_md = bool(_MISSING_2016_MD_PAT.search(query)) and not gap_ref_match
         if valid_gap_interims and not asks_missing_2016_md:
             recommended_verdict = "answer"
             conflicts.append(
