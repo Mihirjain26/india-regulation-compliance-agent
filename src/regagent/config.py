@@ -44,11 +44,15 @@ class Settings(BaseSettings):
     llm_provider: str = "gemini"
     llm_model: str = "gemini-3.5-flash-lite"
     llm_seed: int | None = 42
-    router_mode: Literal["auto", "regex", "llm"] = "auto"
+    router_mode: Literal["auto", "regex", "llm"] = "regex"
+    router_timeout_seconds: float = 3.5
     llm_timeout_seconds: float = 15.0
     llm_total_budget_seconds: float = 25.0
-    llm_input_usd_per_1m: float = 0.0
-    llm_output_usd_per_1m: float = 0.0
+    # Gemini 3.5 Flash-Lite paid standard tier (ai.google.dev/gemini-api/docs/pricing, verified 2027-01-02):
+    # Input $0.30/1M, Output (incl. thinking tokens) $2.50/1M; context cache read $0.03/1M;
+    # gemini-embedding-001 $0.15/1M (~$0.000002/query, negligible vs LLM synthesis).
+    llm_input_usd_per_1m: float = 0.30
+    llm_output_usd_per_1m: float = 2.50
     embed_timeout_seconds: float = 6.0
     embed_max_retries: int = 2
     judge_provider: str = "groq"

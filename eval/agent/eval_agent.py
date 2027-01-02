@@ -167,6 +167,9 @@ def score_agent_case(
     initial_interrupted: bool | None = None,
     auto_resumed: bool = False,
     latency_ms: float = 0.0,
+    attempt_latency_ms: float | None = None,
+    eval_attempts: int = 1,
+    eval_retry_sleep_ms: float = 0.0,
     judge_score: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Score one agent execution deterministically (no raw corpus text stored)."""
@@ -214,7 +217,11 @@ def score_agent_case(
         "router_mode_used": result.get("router_mode_used"),
         "router_intent": result.get("router_intent"),
         "router_event_date": result.get("router_event_date"),
+        "router_date_span": result.get("router_date_span"),
+        "router_date_rejected": bool(result.get("router_date_rejected")),
+        "router_inferred_entities": list(result.get("router_inferred_entities") or ()),
         "router_fallback": bool(result.get("router_fallback")),
+        "router_fallback_reason": result.get("router_fallback_reason"),
         "router_ms": round(float(result.get("router_ms") or 0.0), 1),
         "degraded": bool(result.get("router_fallback")) or (result.get("retrieval_mode_used") == "bm25_fallback"),
         "hit_chunk_ids": [str(h.get("chunk_id") or "") for h in (result.get("kept_hits") or ())],
@@ -227,6 +234,9 @@ def score_agent_case(
         "must_contain_coverage": must_cov,
         "cited_acts": sorted({str(c.get("act_id") or "") for c in (result.get("citations") or []) if c.get("act_id")}),
         "latency_ms": round(latency_ms, 1),
+        "attempt_latency_ms": round(latency_ms if attempt_latency_ms is None else attempt_latency_ms, 1),
+        "eval_attempts": int(eval_attempts),
+        "eval_retry_sleep_ms": round(float(eval_retry_sleep_ms), 1),
     }
     if judge_score is not None:
         row["judge"] = judge_score
@@ -326,7 +336,13 @@ def summarize_agent_run(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
     false_refusal_rate = round(false_refusals / len(expected_answer_rows), 4) if expected_answer_rows else None
 
     degraded_count = sum(1 for r in rows if r.get("degraded"))
+    router_fallback_count = sum(1 for r in rows if r.get("router_fallback"))
+    router_timeout_fallbacks = sum(1 for r in rows if r.get("router_fallback_reason") == "timeout")
+    router_date_rejections = sum(1 for r in rows if r.get("router_date_rejected"))
+    total_eval_retries = sum(max(0, int(r.get("eval_attempts") or 1) - 1) for r in rows)
+    total_retry_sleep_ms = round(sum(float(r.get("eval_retry_sleep_ms") or 0.0) for r in rows), 1)
     latencies = [float(r["latency_ms"]) for r in rows]
+    attempt_latencies = [float(r.get("attempt_latency_ms") or r["latency_ms"]) for r in rows]
     costs = [
         float(r["token_usage"]["est_cost_usd"])
         for r in rows
@@ -367,12 +383,19 @@ def summarize_agent_run(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "total_rejected_quotes": total_rejected,
         "quote_rejection_rate": quote_rejection_rate,
         "degraded_count": degraded_count,
+        "router_fallback_count": router_fallback_count,
+        "router_timeout_fallbacks": router_timeout_fallbacks,
+        "router_date_rejections": router_date_rejections,
+        "total_eval_retries": total_eval_retries,
+        "total_retry_sleep_ms": total_retry_sleep_ms,
         "answer_facts_mean": _mean(facts_vals),
         "must_contain_mean": _mean(must_vals),
         "judge_faithfulness_mean": _mean(faith_vals),
         "judge_relevance_mean": _mean(rel_vals),
         "mean_latency_ms": round(sum(latencies) / n, 1),
         "p95_latency_ms": _percentile(latencies, 95.0),
+        "mean_attempt_latency_ms": round(sum(attempt_latencies) / n, 1),
+        "p95_attempt_latency_ms": _percentile(attempt_latencies, 95.0),
         "mean_total_tokens": round(sum(total_tokens) / len(total_tokens), 1) if total_tokens else None,
         "est_cost_usd_per_query": round(sum(costs) / len(costs), 6) if costs else None,
         "by_type": by_type,
@@ -408,8 +431,17 @@ def compute_multi_run_variance(run_summaries: Sequence[dict[str, Any]], run_rows
         "n_runs": len(run_summaries),
         "verdict_acc": _stats("verdict_acc"),
         "flags_exact_rate": _stats("flags_exact_rate"),
+        "false_refusal_rate": _stats("false_refusal_rate"),
+        "false_interrupt_rate": _stats("false_interrupt_rate"),
+        "quote_rejection_rate": _stats("quote_rejection_rate"),
         "quote_grounded_rate": _stats("quote_grounded_rate"),
         "answer_facts_mean": _stats("answer_facts_mean"),
+        "mean_latency_ms": _stats("mean_latency_ms"),
+        "p95_latency_ms": _stats("p95_latency_ms"),
+        "mean_attempt_latency_ms": _stats("mean_attempt_latency_ms"),
+        "p95_attempt_latency_ms": _stats("p95_attempt_latency_ms"),
+        "mean_total_tokens": _stats("mean_total_tokens"),
+        "est_cost_usd_per_query": _stats("est_cost_usd_per_query"),
         "verdict_flipped_ids": sorted(qid for qid, vs in per_id_verdicts.items() if len(vs) > 1),
         "flag_flipped_ids": sorted(qid for qid, fs in per_id_flags.items() if len(fs) > 1),
     }
@@ -499,7 +531,7 @@ def format_agent_eval_markdown(payload: dict[str, Any]) -> str:
         f"- **Git SHA:** `{payload['git_sha']}`",
         f"- **Golden SHA-256:** `{payload['golden_sha256']}`",
         f"- **Corpus SHA-256 (local / db / in_sync):** `{corpus.get('local_corpus_sha256')}` / `{corpus.get('db_corpus_sha256')}` / `{corpus.get('corpus_in_sync')}`",
-        f"- **Router:** `{payload.get('router_mode', 'auto')}` | **Backend:** `{payload.get('backend', 'qdrant')}` | **Degraded legs:** `{s.get('degraded_count', 0)}`",
+        f"- **Router:** `{payload.get('router_mode', 'regex')}` | **Backend:** `{payload.get('backend', 'qdrant')}` | **Degraded legs:** `{s.get('degraded_count', 0)}` (router fallbacks: `{s.get('router_fallback_count', 0)}`, timeouts: `{s.get('router_timeout_fallbacks', 0)}`, date rejections: `{s.get('router_date_rejections', 0)}`)",
         f"- **Model:** `{payload['llm_mode']}` (`temperature={payload['temperature']}`, `seed={payload.get('seed')}`, `runs={payload['n_runs']}`)",
         f"- **Retrieval:** `{payload['retrieval_mode']}` (`k={payload['k']}`)",
         f"- **Metadata mode:** `{'oracle (entity+as_of)' if payload['use_oracle_metadata'] else 'extracted (no gold labels)'}`",
@@ -531,7 +563,8 @@ def format_agent_eval_markdown(payload: dict[str, Any]) -> str:
         [
             f"| `answer_facts` Coverage (mean) | {_fmt_pct(s['answer_facts_mean'])} | n/a |",
             f"| `must_contain` Coverage (mean) | {_fmt_pct(s['must_contain_mean'])} | n/a |",
-            f"| Mean / p95 Latency (ms) | {s['mean_latency_ms']:.1f} / {s.get('p95_latency_ms') or 0.0:.1f} | n/a |",
+            f"| Mean / p95 Latency (wall ms) | {s['mean_latency_ms']:.1f} / {s.get('p95_latency_ms') or 0.0:.1f} | n/a |",
+            f"| Mean / p95 Latency (excl. eval retry sleep) | {s.get('mean_attempt_latency_ms') or s['mean_latency_ms']:.1f} / {s.get('p95_attempt_latency_ms') or s.get('p95_latency_ms') or 0.0:.1f} (retries: {s.get('total_eval_retries', 0)}) | n/a |",
             f"| Mean Tokens / Est. Cost (USD) per Query | {s.get('mean_total_tokens') or 'n/a'} / {s.get('est_cost_usd_per_query') if s.get('est_cost_usd_per_query') is not None else 'n/a'} | n/a |",
         ]
     )
@@ -615,9 +648,14 @@ def _execute_single_run(
     for q in queries:
         tid = f"eval-{q.id}-{int(time.time() * 1000)}"
         t0 = time.perf_counter()
+        t_attempt0 = t0
+        eval_attempts = 0
+        retry_sleep_ms = 0.0
         result: dict[str, Any] | None = None
         eval_error: str | None = None
         for attempt in range(3):
+            eval_attempts = attempt + 1
+            t_attempt0 = time.perf_counter()
             try:
                 cur_tid = tid if attempt == 0 else f"{tid}-r{attempt}"
                 result = run_agent_query(
@@ -637,13 +675,17 @@ def _execute_single_run(
                 msg = str(exc)
                 is_transient = any(tok in msg for tok in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "circuit breaker", "Timeout"))
                 if is_transient and attempt < 2:
-                    time.sleep(15.0 * (attempt + 1))
+                    sleep_s = 15.0 * (attempt + 1)
+                    retry_sleep_ms += sleep_s * 1000.0
+                    time.sleep(sleep_s)
                     continue
                 eval_error = f"{type(exc).__name__}: {msg[:120]}"
                 break
 
         if result is None:
-            latency_ms = (time.perf_counter() - t0) * 1000.0
+            now_pc = time.perf_counter()
+            latency_ms = (now_pc - t0) * 1000.0
+            attempt_ms = (now_pc - t_attempt0) * 1000.0
             rows.append(
                 score_agent_case(
                     q,
@@ -652,6 +694,9 @@ def _execute_single_run(
                     initial_interrupted=False,
                     auto_resumed=False,
                     latency_ms=latency_ms,
+                    attempt_latency_ms=attempt_ms,
+                    eval_attempts=eval_attempts,
+                    eval_retry_sleep_ms=retry_sleep_ms,
                 )
             )
             if sleep_seconds > 0:
@@ -668,7 +713,9 @@ def _execute_single_run(
                 resume_value=q.entity,
             )
             auto_resumed = True
-        latency_ms = (time.perf_counter() - t0) * 1000.0
+        now_pc = time.perf_counter()
+        latency_ms = (now_pc - t0) * 1000.0
+        attempt_ms = (now_pc - t_attempt0) * 1000.0
 
         judge_score: dict[str, Any] | None = None
         if judge is not None and _effective_verdict(result) == "answer":
@@ -689,6 +736,9 @@ def _execute_single_run(
                 initial_interrupted=init_int,
                 auto_resumed=auto_resumed,
                 latency_ms=latency_ms,
+                attempt_latency_ms=attempt_ms,
+                eval_attempts=eval_attempts,
+                eval_retry_sleep_ms=retry_sleep_ms,
                 judge_score=judge_score,
             )
         )

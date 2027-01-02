@@ -223,18 +223,21 @@ class GeminiLlmClient:
         model = str(kwargs.get("model") or self._model)
         temperature = float(kwargs.get("temperature", self._temperature))
         seed = kwargs.get("seed", self._seed)
-        deadline = time.monotonic() + self._total_budget_seconds
+        call_timeout = max(1.0, float(kwargs.get("timeout_seconds", self._timeout_seconds)))
+        call_budget = float(kwargs.get("total_budget_seconds", self._total_budget_seconds))
+        call_max_retries = max(1, int(kwargs.get("max_retries", self._max_retries)))
+        deadline = time.monotonic() + call_budget
         self._thread_local.last_usage = {}
         last_exc: BaseException | None = None
 
-        for attempt in range(1, self._max_retries + 1):
+        for attempt in range(1, call_max_retries + 1):
             remaining = deadline - time.monotonic()
             if remaining <= 0.1:
                 self._record_failure(is_probe=is_probe)
                 if last_exc is not None:
                     raise last_exc
                 raise TimeoutError("Gemini LLM total budget exhausted before request attempt.")
-            attempt_timeout_ms = max(1000, int(min(self._timeout_seconds, remaining) * 1000))
+            attempt_timeout_ms = max(1000, int(min(call_timeout, remaining) * 1000))
             cfg_kwargs: dict[str, Any] = {
                 "temperature": temperature,
                 "response_mime_type": "application/json",
@@ -265,7 +268,7 @@ class GeminiLlmClient:
                         self._half_open_in_flight = False
                     raise
                 sleep_s = min(1.0 * (2 ** (attempt - 1)), 4.0)
-                if attempt >= self._max_retries or (time.monotonic() + sleep_s) >= deadline:
+                if attempt >= call_max_retries or (time.monotonic() + sleep_s) >= deadline:
                     self._record_failure(is_probe=is_probe)
                     raise
                 time.sleep(sleep_s)

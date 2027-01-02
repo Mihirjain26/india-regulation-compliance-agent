@@ -170,16 +170,23 @@ def test_no_dev_heldout_target_leak():
 
 def test_as_of_matches_gold_era_and_future_flag():
     snapshot_cutoff = date(2026, 8, 26)
+    pinned_eval_today = date(2026, 12, 12)
     for q in _load_golden():
         if any(DIRECTIONS_2025_PAT.match(g.act_id) for g in q.gold):
             assert q.as_of is not None
             assert date.fromisoformat(q.as_of) >= DIRECTIONS_EFFECTIVE, (
                 f"{q.id}: gold is a 2025 Direction but as_of={q.as_of}"
             )
-        if q.as_of and date.fromisoformat(q.as_of) > snapshot_cutoff:
-            assert "future_as_of" in q.expected_flags, (
-                f"{q.id}: as_of={q.as_of} after {snapshot_cutoff} needs future_as_of"
-            )
+        if q.as_of:
+            q_date = date.fromisoformat(q.as_of)
+            if q_date > pinned_eval_today:
+                assert "future_as_of" in q.expected_flags, (
+                    f"{q.id}: as_of={q.as_of} after {pinned_eval_today} needs future_as_of"
+                )
+            elif q_date > snapshot_cutoff:
+                assert "beyond_snapshot" in q.expected_flags, (
+                    f"{q.id}: as_of={q.as_of} in ({snapshot_cutoff}, {pinned_eval_today}] needs beyond_snapshot"
+                )
 
 
 def test_gold_acts_consistent():

@@ -25,7 +25,6 @@ from regagent.agent.injection import (
 )
 from regagent.agent.llm import (
     DeterministicExtractiveLlmClient,
-    GeminiLlmClient,
     build_quote_repair_prompt,
     build_synthesis_prompt,
     parse_llm_json_payload,
@@ -117,8 +116,9 @@ def _compute_token_usage(raw_usage: dict[str, Any] | None, cfg: Settings) -> dic
     in_rate = float(getattr(cfg, "llm_input_usd_per_1m", 0.0) or 0.0)
     out_rate = float(getattr(cfg, "llm_output_usd_per_1m", 0.0) or 0.0)
     if in_rate > 0.0 or out_rate > 0.0:
+        billed_out_toks = out_toks + thoughts_toks
         out["est_cost_usd"] = round(
-            (prompt_toks / 1_000_000.0) * in_rate + (out_toks / 1_000_000.0) * out_rate,
+            (prompt_toks / 1_000_000.0) * in_rate + (billed_out_toks / 1_000_000.0) * out_rate,
             8,
         )
     return out
@@ -223,8 +223,12 @@ class RegAgentState(TypedDict, total=False):
     router_mode_used: str
     router_intent: str | None
     router_event_date: str | None
+    router_date_span: str | None
+    router_date_rejected: bool
+    router_inferred_entities: list[str]
     router_reason: str | None
     router_fallback: bool
+    router_fallback_reason: str | None
     router_ms: float
     router_usage: dict[str, Any]
     include_historical: bool
@@ -296,13 +300,9 @@ def build_compliance_graph(
     active_guard = guard or PiiGuard(audit_hmac_key=cfg.pii_audit_hmac_key or None)
     active_llm = llm_client or DeterministicExtractiveLlmClient()
     active_sinks = sinks or SafeSinkDispatcher(guard=active_guard, llm_client=active_llm)
-    requested_router = router_mode or getattr(cfg, "router_mode", "auto")
-    if requested_router == "llm":
-        use_llm_router = True
-    elif requested_router == "regex":
-        use_llm_router = False
-    else:
-        use_llm_router = isinstance(active_llm, GeminiLlmClient)
+    requested_router = router_mode or getattr(cfg, "router_mode", "regex")
+    # Keep regex as default; LLM router is strictly opt-in behind `router_mode="llm"`.
+    use_llm_router = requested_router == "llm"
     if active_sinks.llm_client is None:
         active_sinks = SafeSinkDispatcher(
             guard=active_guard,
@@ -371,13 +371,14 @@ def build_compliance_graph(
 
         if use_llm_router:
             t_rt0 = time.perf_counter()
-            route, r_usage, r_fallback = route_query_with_llm(
+            route, r_usage, r_fallback, r_fb_reason, r_date_rejected = route_query_with_llm(
                 llm_client=active_sinks.llm_client,
                 sinks=active_sinks,
                 safe_query=safe_query,
                 today=effective_today,
                 explicit_entity=explicit_entity,
                 explicit_as_of=explicit_as_of,
+                timeout_seconds=float(getattr(cfg, "router_timeout_seconds", 3.5) or 3.5),
                 metadata={
                     "thread_id": state.get("thread_id"),
                     "caller_subject": state.get("caller_subject"),
@@ -385,6 +386,7 @@ def build_compliance_graph(
                 },
             )
             router_ms = round((time.perf_counter() - t_rt0) * 1000.0, 2)
+            r_usage_costed = _compute_token_usage(r_usage, cfg)
             if route.intent == "out_of_scope":
                 return {
                     "raw_query": safe_query,
@@ -396,24 +398,28 @@ def build_compliance_graph(
                     "router_mode_used": "llm",
                     "router_intent": route.intent,
                     "router_event_date": route.event_date,
+                    "router_date_span": route.date_span,
+                    "router_date_rejected": r_date_rejected,
+                    "router_inferred_entities": list(route.inferred_entities),
                     "router_reason": route.reason,
                     "router_fallback": r_fallback,
+                    "router_fallback_reason": r_fb_reason,
                     "router_ms": router_ms,
-                    "router_usage": _compute_token_usage(r_usage, cfg),
+                    "router_usage": r_usage_costed,
                 }
 
+            # Only explicit entities filter retrieval; inferred_entities are logged only,
+            # and all_regulated_entities is never treated as a retrieval filter.
             if explicit_entity == "all_regulated_entities":
-                resolved_entities = ["all_regulated_entities"]
+                resolved_entities = []
             elif explicit_entity:
                 resolved_entities = [explicit_entity]
             else:
-                resolved_entities = list(route.entity_types)
+                resolved_entities = [e for e in route.explicit_entities if e != "all_regulated_entities"]
 
             eff_as_of = parse_as_of(explicit_as_of or route.as_of).isoformat() if (explicit_as_of or route.as_of) else None
             include_historical = bool(route.intent == "historical_event" and route.event_date and not eff_as_of)
-            mentions_dpdp = route.intent == "multihop_kyc_dpdp" or (
-                resolved_entities == ["all_regulated_entities"]
-            )
+            mentions_dpdp = route.intent == "multihop_kyc_dpdp"
             needs_multihop = route.intent == "multihop_kyc_dpdp"
             cited_legacy = find_cited_legacy_instruments(safe_query, tg)
             check_date_for_ref = eff_as_of or effective_today.isoformat()
@@ -425,9 +431,7 @@ def build_compliance_graph(
             clarify_reason: str | None = None
             clarify_question: str | None = None
             clarify_options: list[str] = []
-            if explicit_entity is None and route.needs_clarification and not [
-                e for e in resolved_entities if e != "all_regulated_entities"
-            ]:
+            if explicit_entity is None and route.needs_clarification and not resolved_entities:
                 clarify_reason = "llm_router_clarify"
                 clarify_options = list(VALID_ENTITY_OPTIONS)
                 clarify_question = route.reason or (
@@ -451,10 +455,14 @@ def build_compliance_graph(
                 "router_mode_used": "llm",
                 "router_intent": route.intent,
                 "router_event_date": route.event_date,
+                "router_date_span": route.date_span,
+                "router_date_rejected": r_date_rejected,
+                "router_inferred_entities": list(route.inferred_entities),
                 "router_reason": route.reason,
                 "router_fallback": r_fallback,
+                "router_fallback_reason": r_fb_reason,
                 "router_ms": router_ms,
-                "router_usage": _compute_token_usage(r_usage, cfg),
+                "router_usage": r_usage_costed,
                 "include_historical": include_historical,
             }
 
@@ -541,8 +549,12 @@ def build_compliance_graph(
             "router_mode_used": "regex",
             "router_intent": "multihop_kyc_dpdp" if needs_multihop else "lookup",
             "router_event_date": None,
+            "router_date_span": None,
+            "router_date_rejected": False,
+            "router_inferred_entities": [],
             "router_reason": "regex_router",
             "router_fallback": False,
+            "router_fallback_reason": None,
             "router_ms": 0.0,
             "router_usage": {},
             "include_historical": False,
@@ -865,7 +877,11 @@ def build_compliance_graph(
             "router_mode_used": state.get("router_mode_used"),
             "router_intent": state.get("router_intent"),
             "router_event_date": state.get("router_event_date"),
+            "router_date_span": state.get("router_date_span"),
+            "router_date_rejected": bool(state.get("router_date_rejected")),
+            "router_inferred_entities": list(state.get("router_inferred_entities") or ()),
             "router_fallback": bool(state.get("router_fallback")),
+            "router_fallback_reason": state.get("router_fallback_reason"),
             "router_ms": float(state.get("router_ms") or 0.0),
             "extracted_entities": list(state.get("entities") or ()),
             "extracted_as_of": state.get("as_of"),
@@ -907,12 +923,19 @@ def build_compliance_graph(
         reason = state.get("injection_reason") or state.get("out_of_scope_reason") or "Request cannot be fulfilled."
         gate_reason = "prompt_injection_refused" if state.get("injection_detected") else "out_of_scope_domain"
         answer = f"Refused: {reason}"
+        r_usage = dict(state.get("router_usage") or {})
         ledger_entry = {
             "tool": "langgraph_agent",
             "thread_id": state.get("thread_id"),
             "caller_subject": state.get("caller_subject"),
             "caller_role": state.get("caller_role"),
             "safe_query": state.get("safe_query"),
+            "router_mode_used": state.get("router_mode_used"),
+            "router_intent": state.get("router_intent"),
+            "router_fallback": bool(state.get("router_fallback")),
+            "router_fallback_reason": state.get("router_fallback_reason"),
+            "router_ms": float(state.get("router_ms") or 0.0),
+            "token_usage": r_usage,
             "verdict": "refuse",
             "flags": [],
             "hit_act_ids": [],
@@ -928,16 +951,24 @@ def build_compliance_graph(
             "citations": [],
             "verified_quotes": [],
             "rejected_quotes": [],
+            "token_usage": r_usage,
             "gate_reason": gate_reason,
         }
 
     def emit_clarify(state: RegAgentState) -> dict[str, Any]:
+        r_usage = dict(state.get("router_usage") or {})
         ledger_entry = {
             "tool": "langgraph_agent",
             "thread_id": state.get("thread_id"),
             "caller_subject": state.get("caller_subject"),
             "caller_role": state.get("caller_role"),
             "safe_query": state.get("safe_query"),
+            "router_mode_used": state.get("router_mode_used"),
+            "router_intent": state.get("router_intent"),
+            "router_fallback": bool(state.get("router_fallback")),
+            "router_fallback_reason": state.get("router_fallback_reason"),
+            "router_ms": float(state.get("router_ms") or 0.0),
+            "token_usage": r_usage,
             "verdict": "clarify",
             "flags": [],
             "hit_act_ids": [],
@@ -951,6 +982,7 @@ def build_compliance_graph(
             "citations": [],
             "verified_quotes": [],
             "rejected_quotes": [],
+            "token_usage": r_usage,
             "gate_reason": "entity_clarification_required",
         }
 
@@ -1157,8 +1189,12 @@ def run_agent_query(
             "router_mode_used": "",
             "router_intent": None,
             "router_event_date": None,
+            "router_date_span": None,
+            "router_date_rejected": False,
+            "router_inferred_entities": [],
             "router_reason": None,
             "router_fallback": False,
+            "router_fallback_reason": None,
             "router_ms": 0.0,
             "router_usage": {},
             "include_historical": False,
