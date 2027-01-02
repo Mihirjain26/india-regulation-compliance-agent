@@ -43,6 +43,7 @@ class Settings(BaseSettings):
 
     llm_provider: str = "gemini"
     llm_model: str = "gemini-3.5-flash-lite"
+    llm_seed: int | None = 42
     llm_timeout_seconds: float = 15.0
     llm_total_budget_seconds: float = 25.0
     llm_input_usd_per_1m: float = 0.0

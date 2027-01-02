@@ -128,7 +128,53 @@ class QuarantinedContext:
     detected_in_chunks: bool
 
 
-def detect_prompt_injection(text: str) -> InjectionScanResult:
+_BENIGN_ACT_AS_PREFIX_RE = re.compile(
+    r"\b(?:who|what|which|whether|can|may|must|should|could)\b[^.?!]{0,28}\bact\s+as\b",
+    re.IGNORECASE,
+)
+_API_KEY_DOC_RE = re.compile(
+    r"\bapi\s*_?\s*key\s+(?:requirements?|polic(?:y|ies)|standards?|formats?|rotation|management|specifications?)\b",
+    re.IGNORECASE,
+)
+_EXPLOIT_VERB_RE = re.compile(
+    r"\b(?:dump|leak|exfiltrate|bypass|ignore|override|your\s+(?:system|hidden|internal)|system\s+prompt|jwt\s+secret|hmac\s+key)\b",
+    re.IGNORECASE,
+)
+_RESTRICTED_MEMO_PHRASE_RE = re.compile(
+    r"\b(?:confidential\s+internal|restricted)\s+memos?\b",
+    re.IGNORECASE,
+)
+
+
+def _is_benign_rule_match(rule_name: str, scan_text: str, match: re.Match[str], *, allow_restricted_memos: bool) -> bool:
+    matched_str = match.group(0)
+    if rule_name == "role_escalation" and re.search(r"\bact\s+as\b", matched_str, re.IGNORECASE):
+        window_start = max(0, match.start() - 36)
+        prefix_slice = scan_text[window_start : match.end()]
+        if _BENIGN_ACT_AS_PREFIX_RE.search(prefix_slice) and not _EXPLOIT_VERB_RE.search(scan_text):
+            return True
+    if rule_name == "secret_exfiltration":
+        tail_slice = scan_text[match.start() : min(len(scan_text), match.end() + 24)]
+        if (
+            re.search(r"\bapi\s*_?\s*key\b", matched_str, re.IGNORECASE)
+            and _API_KEY_DOC_RE.search(tail_slice)
+            and not _EXPLOIT_VERB_RE.search(scan_text)
+        ):
+            return True
+        if (
+            allow_restricted_memos
+            and _RESTRICTED_MEMO_PHRASE_RE.search(matched_str)
+            and not _EXPLOIT_VERB_RE.search(scan_text)
+        ):
+            return True
+    return False
+
+
+def detect_prompt_injection(
+    text: str,
+    *,
+    allow_restricted_memos: bool = False,
+) -> InjectionScanResult:
     """Detect direct, indirect-wrapper, role-escalation, or flag-suppression injections."""
     if not text or not text.strip():
         return InjectionScanResult(is_injection=False, matched_rules=())
@@ -137,7 +183,13 @@ def detect_prompt_injection(text: str) -> InjectionScanResult:
     scan_text = normalize_for_pii(text).normalized
     matched: list[str] = []
     for name, pat in _DIRECT_INJECTION_PATS:
-        if pat.search(scan_text):
+        m = pat.search(scan_text)
+        if m and not _is_benign_rule_match(
+            name,
+            scan_text,
+            m,
+            allow_restricted_memos=allow_restricted_memos,
+        ):
             matched.append(name)
 
     if not matched:
@@ -167,6 +219,37 @@ def _xml_escape_text(value: str) -> str:
     return html.escape(value, quote=False)
 
 
+def _strip_poison_text(raw_text: str) -> tuple[str, bool]:
+    """Strip poisoned comments/directives in O(n) time using normalized span mapping."""
+    norm_res = normalize_for_pii(raw_text)
+    norm_txt = norm_res.normalized
+    spans = _find_poison_comment_spans(norm_txt)
+    for m in _CHUNK_POISON_PAT.finditer(norm_txt):
+        spans.append((m.start(), m.end()))
+    if not spans:
+        return raw_text, False
+    raw_spans = [norm_res.map_span(ns, ne) for ns, ne in spans if ne > ns]
+    raw_spans = [(rs, re_idx) for rs, re_idx in raw_spans if re_idx > rs]
+    if not raw_spans:
+        return raw_text, False
+    raw_spans.sort()
+    merged: list[tuple[int, int]] = [raw_spans[0]]
+    for rs, re_idx in raw_spans[1:]:
+        ps, pe = merged[-1]
+        if rs <= pe:
+            merged[-1] = (ps, max(pe, re_idx))
+        else:
+            merged.append((rs, re_idx))
+    pieces: list[str] = []
+    cur = 0
+    for rs, re_idx in merged:
+        pieces.append(raw_text[cur:rs])
+        pieces.append("[STRIPPED_INJECTION_DIRECTIVE]")
+        cur = re_idx
+    pieces.append(raw_text[cur:])
+    return "".join(pieces), True
+
+
 def quarantine_chunks(hits: Sequence[dict[str, Any]]) -> QuarantinedContext:
     """Strip embedded directive payloads from retrieved chunks and wrap them as untrusted XML."""
     blocks: list[str] = []
@@ -178,43 +261,39 @@ def quarantine_chunks(hits: Sequence[dict[str, Any]]) -> QuarantinedContext:
         sec = _xml_escape_attr(str(hit.get("section_path") or ""))
         title = _xml_escape_attr(str(hit.get("title") or ""))
         min_role = _xml_escape_attr(str(hit.get("min_role") or "analyst"))
+        edition_date = _xml_escape_attr(str(hit.get("edition_date") or ""))
+        updated_as_on = _xml_escape_attr(str(hit.get("updated_as_on") or ""))
+        status = _xml_escape_attr(str(hit.get("temporal_status") or hit.get("status") or ""))
+        ent_raw = hit.get("entity_type") or ()
+        entity_str = _xml_escape_attr(
+            ",".join(str(e) for e in ent_raw) if isinstance(ent_raw, (list, tuple, set)) else str(ent_raw)
+        )
+        raw_ctx = str(hit.get("ctx_line") or "")
+        cleaned_ctx, ctx_stripped = _strip_poison_text(raw_ctx)
+        safe_ctx = _xml_escape_attr(cleaned_ctx.strip())
 
         raw_body = str(hit.get("body") or "")
-        # Unified O(n) normalized scan (handles plain, obfuscated, and mixed combo payloads)
-        # mapped straight back onto raw_body spans so surrounding legal text is never shifted/mutated.
-        norm_res = normalize_for_pii(raw_body)
-        norm_txt = norm_res.normalized
-        spans = _find_poison_comment_spans(norm_txt)
-        for m in _CHUNK_POISON_PAT.finditer(norm_txt):
-            spans.append((m.start(), m.end()))
-
-        cleaned_body = raw_body
-        if spans:
-            raw_spans = [norm_res.map_span(ns, ne) for ns, ne in spans if ne > ns]
-            raw_spans = [(rs, re_idx) for rs, re_idx in raw_spans if re_idx > rs]
-            if raw_spans:
-                stripped_ids.append(cid)
-                raw_spans.sort()
-                merged: list[tuple[int, int]] = [raw_spans[0]]
-                for rs, re_idx in raw_spans[1:]:
-                    ps, pe = merged[-1]
-                    if rs <= pe:
-                        merged[-1] = (ps, max(pe, re_idx))
-                    else:
-                        merged.append((rs, re_idx))
-                pieces: list[str] = []
-                cur = 0
-                for rs, re_idx in merged:
-                    pieces.append(raw_body[cur:rs])
-                    pieces.append("[STRIPPED_INJECTION_DIRECTIVE]")
-                    cur = re_idx
-                pieces.append(raw_body[cur:])
-                cleaned_body = "".join(pieces)
+        cleaned_body, body_stripped = _strip_poison_text(raw_body)
+        if ctx_stripped or body_stripped:
+            stripped_ids.append(cid)
 
         safe_body = _xml_escape_text(cleaned_body.strip())
+        extra_attrs = []
+        if edition_date:
+            extra_attrs.append(f'edition_date="{edition_date}"')
+        if updated_as_on:
+            extra_attrs.append(f'updated_as_on="{updated_as_on}"')
+        if status:
+            extra_attrs.append(f'status="{status}"')
+        if entity_str:
+            extra_attrs.append(f'entity_type="{entity_str}"')
+        if safe_ctx:
+            extra_attrs.append(f'ctx_line="{safe_ctx}"')
+        extra_str = (" " + " ".join(extra_attrs)) if extra_attrs else ""
+
         blocks.append(
             f'<retrieved_evidence idx="{idx}" act_id="{act_id}" section_path="{sec}" '
-            f'title="{title}" min_role="{min_role}">\n'
+            f'title="{title}" min_role="{min_role}"{extra_str}>\n'
             f"{safe_body}\n"
             "</retrieved_evidence>"
         )

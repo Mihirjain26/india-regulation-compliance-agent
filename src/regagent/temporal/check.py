@@ -44,6 +44,10 @@ _DPDP_QUERY_PAT = re.compile(
     r"\b(?:dpdp|digital\s+personal\s+data\s+protection|data\s+protection\s+board|consent\s+manager|india(?:'s|’s)?\s+new\s+privacy\s+rules)\b",
     re.IGNORECASE,
 )
+_DPDP_TOPIC_HINT_PAT = re.compile(
+    r"\b(?:personal\s+data|privacy\s+notice|data\s+breach|erasure|unauthorized[- ]access\s+log|children'?s?\s+(?:personal\s+)?data|verifiable\s+(?:parental\s+)?consent)\b",
+    re.IGNORECASE,
+)
 _DPDP_CONSENT_MANAGER_PAT = re.compile(
     r"\bconsent\s+managers?\b|\b(?:rule|r\.)\s*4\b|\b(?:first\s+schedule|schedule\s+1)\b",
     re.IGNORECASE,
@@ -481,15 +485,22 @@ def check_temporal(
             seen_dpdp.add((comm.act_id, comm.section_key))
             dpdp_provs.append(comm)
 
-    skip_hit_dpdp_flags = recommended_verdict == "refuse" and any(
-        c.code == "missing_authorised_persons_2025" for c in conflicts
+    skip_hit_dpdp_flags = recommended_verdict == "refuse"
+    query_dpdp_relevant = bool(
+        query
+        and (_DPDP_QUERY_PAT.search(query) or _DPDP_TOPIC_HINT_PAT.search(query))
     )
     if skip_hit_dpdp_flags:
         pass
     elif not query_explicit_dpdp:
-        for hit in kept_hits:
+        # Only infer DPDP commencement from hits when the query itself is DPDP/privacy-relevant
+        # OR the top-ranked hit (idx 0) is a DPDP provision — preventing stray lower-rank DPDP
+        # chunks from stamping `not_yet_effective` onto pure RBI queries (id_06, stl_04, tmp_06).
+        for idx, hit in enumerate(kept_hits):
             act_id = str(hit.get("act_id") or "")
             if act_id not in DPDP_ACTS:
+                continue
+            if not query_dpdp_relevant and idx > 0:
                 continue
             sec = str(hit.get("section_path") or "")
             if query_targets_cm and act_id == DPDP_ACT_ID and re.search(r"\bSection\s+6\s*$", sec, re.IGNORECASE):

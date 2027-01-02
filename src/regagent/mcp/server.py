@@ -372,7 +372,9 @@ def _merge_public_and_memo_hits(
     combined: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
     use_rrf = bool(memo_sorted)
-    for stream in (public_sorted, memo_sorted):
+    max_memo_slots = min(2, max(1, k // 2)) if public_sorted else k
+
+    for stream_order, stream in ((0, public_sorted), (1, memo_sorted[:max_memo_slots])):
         for idx, item in enumerate(stream):
             cid = str(item.get("chunk_id") or "")
             if cid and cid in seen_ids:
@@ -382,17 +384,23 @@ def _merge_public_and_memo_hits(
             copied = dict(item)
             raw_score = float(copied.get("score") or 0.0)
             copied["_merge_rank_score"] = (1.0 / (60.0 + idx + 1)) if use_rrf else raw_score
+            copied["_stream_order"] = stream_order
             combined.append(copied)
 
     # Belt-and-suspenders post-filter enforcing server-side role clearance.
     role_checked = filter_hits_by_role(combined, allowed_roles)
-    # Use per-stream reciprocal-rank fusion when memos are merged so raw BM25 IDF scores
-    # never crowd out lower-scale RRF public regulation hits.
+    # Interleave public and memo streams via RRF (public wins rank ties) while capping memos
+    # to <=2 slots so BM25-only memos cannot crowd out primary statutory/RBI regulations.
     role_checked.sort(
-        key=lambda r: (-float(r.get("_merge_rank_score") or 0.0), -float(r.get("score") or 0.0))
+        key=lambda r: (
+            -float(r.get("_merge_rank_score") or 0.0),
+            int(r.get("_stream_order") or 0),
+            -float(r.get("score") or 0.0),
+        )
     )
     for item in role_checked:
         item.pop("_merge_rank_score", None)
+        item.pop("_stream_order", None)
     return role_checked[:k]
 
 

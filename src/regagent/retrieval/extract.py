@@ -187,8 +187,12 @@ _TEMPORAL_FY_RE = re.compile(
     re.IGNORECASE,
 )
 _TEMPORAL_MY_RE = re.compile(
-    rf"\b(?:as\s+of|as\s+on|by|in|during|in\s+force\s+(?:in|during)|post[- ]?)\s*"
+    rf"\b(?:as\s+of|as\s+on|by|in|during|in\s+force\s+(?:in|during)|post[- ]?|under\s+the|after\s+the)\s*"
     rf"(?P<month>{_MONTH_ALT}),?\s+(?P<year>(?:19|20)\d{{2}})\b",
+    re.IGNORECASE,
+)
+_PRESENT_DAY_ANCHOR_RE = re.compile(
+    r"\b(?:today|currently|at\s+present|right\s+now|still\s+(?:valid|active|in\s+force|applicable))\b",
     re.IGNORECASE,
 )
 _TEMPORAL_BEFORE_YEAR_RE = re.compile(
@@ -256,10 +260,13 @@ def extract_as_of(query: str) -> str | None:
 
     m_my = _TEMPORAL_MY_RE.search(cleaned)
     if m_my:
-        y = int(m_my.group("year"))
-        mo = _MONTHS[m_my.group("month").lower()]
-        last_day = calendar.monthrange(y, mo)[1]
-        return date(y, mo, last_day).isoformat()
+        matched_prefix = m_my.group(0).lower()
+        framed_only = matched_prefix.startswith(("under the", "after the"))
+        if not (framed_only and _PRESENT_DAY_ANCHOR_RE.search(cleaned)):
+            y = int(m_my.group("year"))
+            mo = _MONTHS[m_my.group("month").lower()]
+            last_day = calendar.monthrange(y, mo)[1]
+            return date(y, mo, last_day).isoformat()
 
     m_bef = _TEMPORAL_BEFORE_YEAR_RE.search(cleaned)
     if m_bef:
@@ -278,12 +285,14 @@ def extract_as_of(query: str) -> str | None:
 def extract_query_filters(
     query: str,
     *,
-    default_as_of: str = DEFAULT_AS_OF_DATE,
+    default_as_of: str | None = None,
 ) -> ExtractedQueryParams:
     """Extract entity + temporal Qdrant filters solely from raw user `query` text."""
+    from regagent.temporal.graph import today_ist
+
     entities = extract_entities(query)
     explicit_as_of = extract_as_of(query)
-    effective_as_of = explicit_as_of or default_as_of
+    effective_as_of = explicit_as_of or default_as_of or today_ist().isoformat()
     mentions_dpdp = bool(_DPDP_MARKER_RE.search(query))
 
     filters: dict[str, Any] = {}

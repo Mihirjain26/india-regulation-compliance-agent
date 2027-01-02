@@ -6,10 +6,11 @@ import json
 import re
 import threading
 import time
-from typing import Any
+from typing import Any, Literal
 
 from google import genai
 from google.genai import types
+from pydantic import BaseModel, Field
 
 from regagent.config import Settings
 from regagent.guardrails.sinks import CircuitOpenError
@@ -18,11 +19,27 @@ from regagent.ingest.embed import _is_retryable_gemini_error
 _EVIDENCE_BLOCK_RE = re.compile(
     r'<retrieved_evidence\s+idx="(?P<idx>\d+)"\s+act_id="(?P<act_id>[^"]*)"\s+'
     r'section_path="(?P<section_path>[^"]*)"\s+title="(?P<title>[^"]*)"\s+'
-    r'min_role="(?P<min_role>[^"]*)">\s*(?P<body>.*?)\s*</retrieved_evidence>',
+    r'min_role="(?P<min_role>[^"]*)"[^>]*>\s*(?P<body>.*?)\s*</retrieved_evidence>',
     re.DOTALL,
 )
 _QUESTION_RE = re.compile(r"<user_question>\s*(.*?)\s*</user_question>", re.DOTALL)
 _FLAGS_RE = re.compile(r"<temporal_flags>\s*(.*?)\s*</temporal_flags>", re.DOTALL)
+
+
+class CitedQuotePayload(BaseModel):
+    """Structured verbatim citation schema enforced via Gemini `response_schema`."""
+
+    act_id: str = Field(description="Exact act_id attribute from <retrieved_evidence>.")
+    section_path: str = Field(description="Exact section_path attribute from <retrieved_evidence>.")
+    quote: str = Field(description="Exact verbatim substring copied from that block's body text.")
+
+
+class SynthesisPayload(BaseModel):
+    """Structured JSON response schema enforced on Gemini synthesis calls."""
+
+    verdict: Literal["answer", "refuse"]
+    answer: str
+    cited_quotes: list[CitedQuotePayload] = Field(default_factory=list)
 
 
 def build_synthesis_prompt(
@@ -75,6 +92,25 @@ def build_synthesis_prompt(
     )
 
 
+def build_quote_repair_prompt(
+    *,
+    original_prompt: str,
+    rejected_quotes: list[dict[str, str]],
+) -> str:
+    """Build a single bounded repair prompt instructing the model to copy verbatim substrings."""
+    rej_summary = json.dumps(rejected_quotes[:5], ensure_ascii=False)
+    return (
+        f"{original_prompt}\n\n"
+        "<quote_repair_instruction>\n"
+        "Your previous draft used `verdict='answer'`, but every cited quote failed exact substring verification.\n"
+        f"Rejected entries and reasons: {html.escape(rej_summary, quote=False)}\n"
+        "Retry ONCE: copy each `quote` character-for-character verbatim (at least 15 chars, no ellipses, no paraphrasing) "
+        "from a single <retrieved_evidence> block body, matching its exact `act_id` and `section_path`. "
+        "If the retrieved blocks genuinely do not support answering the question, return `verdict='refuse'`.\n"
+        "</quote_repair_instruction>"
+    )
+
+
 class GeminiLlmClient:
     """Synchronous Gemini generator (`gemini-3.5-flash-lite` default) with budget & circuit breaker."""
 
@@ -84,19 +120,22 @@ class GeminiLlmClient:
         *,
         model: str = "gemini-3.5-flash-lite",
         temperature: float = 0.0,
+        seed: int | None = 42,
         timeout_seconds: float = 15.0,
         total_budget_seconds: float = 25.0,
         max_retries: int = 2,
         failure_threshold: int = 3,
         recovery_seconds: float = 30.0,
         max_output_tokens: int = 2048,
+        use_response_schema: bool = True,
     ) -> None:
         if not api_key:
             raise ValueError(
                 "Gemini API key is required for GeminiLlmClient. "
                 "Set GEMINI_API_KEY or REGAGENT_GEMINI_API_KEY in .env."
             )
-        timeout_ms = max(1000, int(float(timeout_seconds) * 1000))
+        self._timeout_seconds = max(1.0, float(timeout_seconds))
+        timeout_ms = max(1000, int(self._timeout_seconds * 1000))
         self._client = genai.Client(
             api_key=api_key,
             http_options=types.HttpOptions(
@@ -106,6 +145,8 @@ class GeminiLlmClient:
         )
         self._model = model
         self._temperature = float(temperature)
+        self._seed = seed
+        self._use_response_schema = bool(use_response_schema)
         self._max_output_tokens = max(128, int(max_output_tokens))
         self._total_budget_seconds = max(1.0, float(total_budget_seconds))
         self._max_retries = max(1, int(max_retries))
@@ -123,6 +164,7 @@ class GeminiLlmClient:
         return cls(
             cfg.gemini_api_key,
             model=cfg.llm_model,
+            seed=getattr(cfg, "llm_seed", 42),
             timeout_seconds=cfg.llm_timeout_seconds,
             total_budget_seconds=cfg.llm_total_budget_seconds,
         )
@@ -162,17 +204,25 @@ class GeminiLlmClient:
             return {}
         prompt_toks = int(getattr(um, "prompt_token_count", 0) or 0)
         out_toks = int(getattr(um, "candidates_token_count", 0) or 0)
-        total_toks = int(getattr(um, "total_token_count", 0) or (prompt_toks + out_toks))
-        return {
+        thoughts_toks = int(getattr(um, "thoughts_token_count", 0) or 0)
+        cached_toks = int(getattr(um, "cached_content_token_count", 0) or 0)
+        total_toks = int(getattr(um, "total_token_count", 0) or (prompt_toks + out_toks + thoughts_toks))
+        out: dict[str, int] = {
             "prompt_tokens": prompt_toks,
             "output_tokens": out_toks,
             "total_tokens": total_toks,
         }
+        if thoughts_toks:
+            out["thoughts_tokens"] = thoughts_toks
+        if cached_toks:
+            out["cached_tokens"] = cached_toks
+        return out
 
     def generate(self, prompt: str, **kwargs: Any) -> str:
         is_probe = self._before_call()
         model = str(kwargs.get("model") or self._model)
         temperature = float(kwargs.get("temperature", self._temperature))
+        seed = kwargs.get("seed", self._seed)
         deadline = time.monotonic() + self._total_budget_seconds
         self._thread_local.last_usage = {}
         last_exc: BaseException | None = None
@@ -184,15 +234,25 @@ class GeminiLlmClient:
                 if last_exc is not None:
                     raise last_exc
                 raise TimeoutError("Gemini LLM total budget exhausted before request attempt.")
+            attempt_timeout_ms = max(1000, int(min(self._timeout_seconds, remaining) * 1000))
+            cfg_kwargs: dict[str, Any] = {
+                "temperature": temperature,
+                "response_mime_type": "application/json",
+                "max_output_tokens": self._max_output_tokens,
+                "http_options": types.HttpOptions(
+                    timeout=attempt_timeout_ms,
+                    retry_options=types.HttpRetryOptions(attempts=1),
+                ),
+            }
+            if seed is not None:
+                cfg_kwargs["seed"] = int(seed)
+            if self._use_response_schema:
+                cfg_kwargs["response_schema"] = SynthesisPayload
             try:
                 resp = self._client.models.generate_content(
                     model=model,
                     contents=prompt,
-                    config=types.GenerateContentConfig(
-                        temperature=temperature,
-                        response_mime_type="application/json",
-                        max_output_tokens=self._max_output_tokens,
-                    ),
+                    config=types.GenerateContentConfig(**cfg_kwargs),
                 )
                 self._thread_local.last_usage = self._extract_usage(resp)
                 self._record_success()
@@ -297,27 +357,33 @@ class DeterministicExtractiveLlmClient:
 
 
 def parse_llm_json_payload(raw_reply: str) -> dict[str, Any]:
-    """Parse JSON model reply (tolerate fenced ```json wrappers; return safe fallback on parse error)."""
+    """Parse JSON model reply (tolerate fenced ```json wrappers with trailing notes)."""
     text = (raw_reply or "").strip()
-    if text.startswith("```"):
-        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.DOTALL).strip()
+    fence_match = re.search(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.DOTALL | re.IGNORECASE)
+    candidate = fence_match.group(1).strip() if fence_match else text
     try:
-        parsed = json.loads(text)
+        parsed = json.loads(candidate)
         if isinstance(parsed, dict):
             return parsed
-    except json.JSONDecodeError:
-        pass
+    except json.JSONDecodeError as exc:
+        err_msg = f"{exc.msg} (pos={exc.pos}, len={len(candidate)})"
+    else:
+        err_msg = f"expected JSON object, got {type(parsed).__name__}"
     return {
         "verdict": "refuse",
         "answer": "Model output was not valid structured JSON and failed quote verification.",
         "cited_quotes": [],
+        "_parse_error": err_msg,
     }
 
 
 __all__ = [
     "CircuitOpenError",
+    "CitedQuotePayload",
     "DeterministicExtractiveLlmClient",
     "GeminiLlmClient",
+    "SynthesisPayload",
+    "build_quote_repair_prompt",
     "build_synthesis_prompt",
     "parse_llm_json_payload",
 ]

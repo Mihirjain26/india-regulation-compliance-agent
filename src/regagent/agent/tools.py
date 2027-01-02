@@ -80,7 +80,15 @@ def _prepend_secondary(
 
 
 _MULTIHOP_SPLIT_RE = re.compile(
-    r"(?:\band\s+(?:how|what)\s+does\s+dpdp\b|\band\s+(?:how|what)\s+under\s+dpdp\b|,?\s+while\s+)",
+    r"(?:\band\s+(?:how|what|when|which)\s+(?:does|do|must|should|under)\s+(?:a\s+|the\s+)?dpdp\b"
+    r"|\band\s+(?:how|what)\s+under\s+dpdp\b"
+    r"|\band\s+(?:the\s+)?dpdp\s+rules?\b"
+    r"|,\s+(?:and\s+)?(?:what|how|does|can)\s+[^?]*?\bdpdp\b"
+    r"|,?\s+while\s+)",
+    re.IGNORECASE,
+)
+_DPDP_CLAUSE_EXTRACT_RE = re.compile(
+    r"[^,;.?!]*\b(?:dpdp|digital\s+personal\s+data|data\s+fiduciar|data\s+principal|privacy\s+notice|data\s+breach|erasure|consent\s+manager|unauthorized[- ]access\s+log)\b[^;.?!]*",
     re.IGNORECASE,
 )
 
@@ -89,7 +97,14 @@ def _extract_dpdp_subquery(safe_query: str) -> str:
     """Focus the DPDP retrieval leg on the DPDP clause when queries ask dual RBI+DPDP questions."""
     parts = _MULTIHOP_SPLIT_RE.split(safe_query, maxsplit=1)
     if len(parts) == 2 and parts[1].strip():
-        return f"DPDP {parts[1].strip()}"
+        tail = parts[1].strip()
+        if "dpdp" in tail.lower() or "data" in tail.lower() or "privacy" in tail.lower():
+            return f"DPDP {tail}"
+    matched_clauses = [m.group(0).strip() for m in _DPDP_CLAUSE_EXTRACT_RE.finditer(safe_query)]
+    if matched_clauses:
+        focused = " ".join(matched_clauses).strip()
+        if focused and focused != safe_query.strip():
+            return focused if "dpdp" in focused.lower() else f"DPDP {focused}"
     return safe_query
 
 
@@ -129,9 +144,18 @@ def run_routed_retrieval(
         base_filters["edition_date_lte"] = f"{as_of}T23:59:59Z"
 
     strategy = "single_hop"
-    if multihop_dpdp and target_entities:
-        # Split KYC entity leg vs DPDP statute leg so dense RBI section clusters never bury DPDP clauses.
-        rbi_filters = {**base_filters, "entity_type": list(target_entities)}
+    if multihop_dpdp:
+        # Split KYC entity leg vs DPDP statute leg so dense RBI section clusters never bury DPDP clauses,
+        # even when bare-"bank" multi-hop queries omit a specific entity category.
+        if target_entities:
+            rbi_filters = {**base_filters, "entity_type": list(target_entities)}
+        else:
+            rbi_only_acts = [
+                aid
+                for aid in temporal_graph.eligible_act_ids(entity=None, as_of=retrieval_as_of)
+                if aid not in (DPDP_ACT_ID, DPDP_RULES_ID)
+            ]
+            rbi_filters = {**base_filters, "act_id": rbi_only_acts}
         dpdp_filters: dict[str, Any] = {
             "min_role": list(caller_ctx.allowed_roles),
             "act_id": [DPDP_ACT_ID, DPDP_RULES_ID],
@@ -177,21 +201,22 @@ def run_routed_retrieval(
                 if backend_entity
                 else None
             )
-            repeal_filters = dict(base_filters)
             if active_ed is not None:
-                repeal_filters["act_id"] = [active_ed.act_id]
-            repeal_hits = backend.search_public(
-                "Repeal and saving stand repealed earlier existing KYC instructions circulars",
-                filters=repeal_filters,
-                k=3,
-                mode=mode,
-                temporal_graph=temporal_graph,
-                entity=backend_entity,
-                as_of=retrieval_as_of,
-            )
-            if repeal_hits:
-                public_hits = _prepend_secondary(public_hits, repeal_hits, k=top_k, anchor_rank=1)
-                strategy = "repeal_boost"
+                # Scope repeal boost strictly to the active governing Direction and cap to 1 slot
+                # so boilerplate never evicts substantive provisions at k=5.
+                repeal_filters = {**base_filters, "act_id": [active_ed.act_id]}
+                repeal_hits = backend.search_public(
+                    "Repeal and saving stand repealed earlier existing KYC instructions circulars",
+                    filters=repeal_filters,
+                    k=1,
+                    mode=mode,
+                    temporal_graph=temporal_graph,
+                    entity=backend_entity,
+                    as_of=retrieval_as_of,
+                )
+                if repeal_hits:
+                    public_hits = _prepend_secondary(public_hits, repeal_hits, k=top_k, anchor_rank=1)
+                    strategy = "repeal_boost"
 
     # Analysts never query regagent_rbac_memos at all.
     # Omit public `act_id` filter on memos so multi-entity queries retain MEMO_* chunks (BUG-17).

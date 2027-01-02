@@ -122,8 +122,14 @@ def index_chunks(
         points: list[models.PointStruct] = []
         for row in rows:
             cid = str(row["chunk_id"])
+            # Include title and section_path in Qdrant BM25 to match pgvector `tsv` parity
+            # while keeping dense embedding text strictly `ctx_body` for cache symmetry.
+            bm25_header = " ".join(
+                p for p in (str(row.get("title") or "").strip(), str(row.get("section_path") or "").strip()) if p
+            )
+            bm25_text = f"{bm25_header}\n{text_by_id[cid]}".strip() if bm25_header else text_by_id[cid]
             vector: dict[str, Any] = {
-                "bm25": models.Document(text=text_by_id[cid], model="Qdrant/bm25"),
+                "bm25": models.Document(text=bm25_text, model="Qdrant/bm25"),
             }
             if cid in dense_by_id:
                 vector["dense"] = dense_by_id[cid]

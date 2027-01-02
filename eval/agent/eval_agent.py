@@ -39,7 +39,9 @@ from regagent.config import Settings
 from regagent.mcp.auth import CallerRbacContext
 from regagent.mcp.server import QdrantRegulationBackend
 from regagent.retrieval.hybrid import SearchMode
+from regagent.retrieval.pgvector_store import PgVectorRegulationBackend
 from regagent.schemas import FlagType, GoldenQuery
+from regagent.temporal.graph import today_ist
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_GOLDEN_PATH = REPO_ROOT / "eval" / "golden" / "golden_v1.jsonl"
@@ -528,17 +530,49 @@ def _execute_single_run(
     for q in queries:
         tid = f"eval-{q.id}-{int(time.time() * 1000)}"
         t0 = time.perf_counter()
-        result = run_agent_query(
-            graph,
-            caller_ctx=caller_ctx,
-            query=q.query,
-            entity=q.entity if use_oracle_metadata else None,
-            as_of=q.as_of if use_oracle_metadata else None,
-            thread_id=tid,
-            mode=retrieval_mode,
-            k=k,
-            clarify_bare_bank=True,
-        )
+        result: dict[str, Any] | None = None
+        eval_error: str | None = None
+        for attempt in range(3):
+            try:
+                cur_tid = tid if attempt == 0 else f"{tid}-r{attempt}"
+                result = run_agent_query(
+                    graph,
+                    caller_ctx=caller_ctx,
+                    query=q.query,
+                    entity=q.entity if use_oracle_metadata else None,
+                    as_of=q.as_of if use_oracle_metadata else None,
+                    thread_id=cur_tid,
+                    mode=retrieval_mode,
+                    k=k,
+                    clarify_bare_bank=True,
+                )
+                tid = cur_tid
+                break
+            except Exception as exc:  # noqa: BLE001 - retry transient 429/503 spikes during eval
+                msg = str(exc)
+                is_transient = any(tok in msg for tok in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "circuit breaker", "Timeout"))
+                if is_transient and attempt < 2:
+                    time.sleep(15.0 * (attempt + 1))
+                    continue
+                eval_error = f"{type(exc).__name__}: {msg[:120]}"
+                break
+
+        if result is None:
+            latency_ms = (time.perf_counter() - t0) * 1000.0
+            rows.append(
+                score_agent_case(
+                    q,
+                    {"verdict": "refuse", "flags": [], "gate_reason": f"eval_error:{eval_error}"},
+                    is_deterministic=is_deterministic,
+                    initial_interrupted=False,
+                    auto_resumed=False,
+                    latency_ms=latency_ms,
+                )
+            )
+            if sleep_seconds > 0:
+                time.sleep(sleep_seconds)
+            continue
+
         init_int = bool(result.get("__interrupt__"))
         auto_resumed = False
         if init_int and auto_resume_hitl and q.expected != "clarify" and q.entity:
@@ -586,14 +620,17 @@ def run_agent_eval(
     golden_path: Path = DEFAULT_GOLDEN_PATH,
     llm_mode: Literal["deterministic", "gemini"] = "deterministic",
     retrieval_mode: SearchMode = "hybrid",
+    backend_mode: Literal["auto", "qdrant", "pgvector"] = "auto",
     k: int = 5,
     temperature: float = 0.0,
+    seed: int | None = 42,
     runs: int = 1,
     use_oracle_metadata: bool = False,
     auto_resume_hitl: bool = True,
     judge_provider: Literal["none", "groq"] = "none",
     judge_model: str | None = None,
-    eval_today: date | str = "2026-12-12",
+    eval_today: date | str | None = None,
+    use_query_cache: bool = False,
     tag: str | None = None,
     sleep_seconds: float = 0.0,
     settings: Settings | None = None,
@@ -607,11 +644,39 @@ def run_agent_eval(
 
     n_runs = max(1, int(runs))
     cfg = settings or Settings()
+    eff_today = str(eval_today) if eval_today is not None else today_ist().isoformat()
+    resolved_backend = cfg.retrieval_backend if backend_mode == "auto" else backend_mode
     queries = load_golden_split(golden_path, split)
-    backend = QdrantRegulationBackend(settings=cfg)
+    precomputed: dict[str, list[float]] | None = None
+    if use_query_cache:
+        import pandas as pd
+
+        cache_path = REPO_ROOT / "data" / "interim" / "query_emb_gemini-embedding-001_3072.parquet"
+        if cache_path.exists():
+            cdf = pd.read_parquet(cache_path)
+            by_hash = {str(r.query_hash): [float(x) for x in r.embedding] for r in cdf.itertuples(index=False)}
+            precomputed = {}
+            for q in queries:
+                qh = hashlib.sha256(q.query.encode("utf-8")).hexdigest()
+                if qh in by_hash:
+                    precomputed[q.query] = by_hash[qh]
+    backend: Any = (
+        PgVectorRegulationBackend(
+            dsn=cfg.postgres_dsn.strip(),
+            settings=cfg,
+            precomputed_query_vectors=precomputed,
+        )
+        if resolved_backend == "pgvector"
+        else QdrantRegulationBackend(settings=cfg, precomputed_query_vectors=precomputed)
+    )
     is_det = llm_mode == "deterministic"
     if llm_mode == "gemini":
-        active_llm: Any = GeminiLlmClient(cfg.gemini_api_key, model=cfg.llm_model, temperature=temperature)
+        active_llm: Any = GeminiLlmClient(
+            cfg.gemini_api_key,
+            model=cfg.llm_model,
+            temperature=temperature,
+            seed=seed,
+        )
         llm_label = f"gemini:{cfg.llm_model}"
     else:
         active_llm = DeterministicExtractiveLlmClient()
@@ -631,7 +696,7 @@ def run_agent_eval(
         backend=backend,
         llm_client=active_llm,
         settings=cfg,
-        today=eval_today,
+        today=eff_today,
     )
     caller_ctx = CallerRbacContext(
         subject="phase6_eval",
@@ -642,21 +707,25 @@ def run_agent_eval(
 
     all_run_rows: list[list[dict[str, Any]]] = []
     all_run_summaries: list[dict[str, Any]] = []
-    for _ in range(n_runs):
-        r_rows, r_sum = _execute_single_run(
-            queries=queries,
-            graph=graph,
-            caller_ctx=caller_ctx,
-            is_deterministic=is_det,
-            retrieval_mode=retrieval_mode,
-            k=k,
-            use_oracle_metadata=use_oracle_metadata,
-            auto_resume_hitl=auto_resume_hitl,
-            judge=judge,
-            sleep_seconds=sleep_seconds,
-        )
-        all_run_rows.append(r_rows)
-        all_run_summaries.append(r_sum)
+    try:
+        for _ in range(n_runs):
+            r_rows, r_sum = _execute_single_run(
+                queries=queries,
+                graph=graph,
+                caller_ctx=caller_ctx,
+                is_deterministic=is_det,
+                retrieval_mode=retrieval_mode,
+                k=k,
+                use_oracle_metadata=use_oracle_metadata,
+                auto_resume_hitl=auto_resume_hitl,
+                judge=judge,
+                sleep_seconds=sleep_seconds,
+            )
+            all_run_rows.append(r_rows)
+            all_run_summaries.append(r_sum)
+    finally:
+        if hasattr(backend, "close"):
+            backend.close()
 
     variance = compute_multi_run_variance(all_run_summaries, all_run_rows)
     payload: dict[str, Any] = {
@@ -666,12 +735,14 @@ def run_agent_eval(
         "split": split,
         "llm_mode": llm_label,
         "temperature": temperature,
+        "seed": seed,
         "n_runs": n_runs,
+        "backend": resolved_backend,
         "retrieval_mode": retrieval_mode,
         "k": k,
         "use_oracle_metadata": use_oracle_metadata,
         "auto_resume_hitl": auto_resume_hitl,
-        "eval_today": str(eval_today),
+        "eval_today": eff_today,
         "judge_status": judge_status,
         "summary": all_run_summaries[0],
         "multi_run_variance": variance,
@@ -697,16 +768,29 @@ def main() -> None:
         action="store_true",
         help="Required safety flag to run the locked 22-query heldout split once.",
     )
+    parser.add_argument(
+        "--golden",
+        type=Path,
+        default=DEFAULT_GOLDEN_PATH,
+        help="Path to golden JSONL evaluation file.",
+    )
     parser.add_argument("--llm", choices=("deterministic", "gemini"), default="deterministic")
     parser.add_argument("--mode", choices=("hybrid", "bm25", "dense"), default="hybrid")
+    parser.add_argument("--backend", choices=("auto", "qdrant", "pgvector"), default="auto")
     parser.add_argument("-k", type=int, default=5)
     parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--use-oracle-metadata", action="store_true")
     parser.add_argument("--no-auto-resume", action="store_true")
     parser.add_argument("--judge", choices=("none", "groq"), default="none")
     parser.add_argument("--judge-model", default=None)
-    parser.add_argument("--today", default="2026-12-12")
+    parser.add_argument("--today", default=None, help="Override clock ISO date (defaults to today_ist()).")
+    parser.add_argument(
+        "--use-query-cache",
+        action="store_true",
+        help="Reuse precomputed Gemini 3072d query vectors from data/interim/ to conserve embedding quota.",
+    )
     parser.add_argument("--tag", default=None)
     parser.add_argument("--sleep-seconds", type=float, default=0.0)
     args = parser.parse_args()
@@ -714,16 +798,20 @@ def main() -> None:
     out = run_agent_eval(
         split=args.split,
         confirm_frozen_heldout=args.confirm_frozen_heldout,
+        golden_path=args.golden,
         llm_mode=args.llm,
         retrieval_mode=args.mode,
+        backend_mode=args.backend,
         k=args.k,
         temperature=args.temperature,
+        seed=args.seed,
         runs=args.runs,
         use_oracle_metadata=args.use_oracle_metadata,
         auto_resume_hitl=not args.no_auto_resume,
         judge_provider=args.judge,
         judge_model=args.judge_model,
         eval_today=args.today,
+        use_query_cache=args.use_query_cache,
         tag=args.tag,
         sleep_seconds=args.sleep_seconds,
     )

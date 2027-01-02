@@ -128,10 +128,11 @@ def verify_quotes_against_hits(
             continue
 
         matched_hit: dict[str, Any] | None = None
+        norm_sec = _norm_ws(sec_path)
         for hit in kept_hits:
             h_act = str(hit.get("act_id") or "").strip()
             h_sec = str(hit.get("section_path") or "").strip()
-            if h_act != act_id or h_sec != sec_path:
+            if h_act != act_id or _norm_ws(h_sec) != norm_sec:
                 continue
             # Match strictly against the evidence body (not unstripped ctx_line seam).
             body_text = str(hit.get("quarantined_body") if "quarantined_body" in hit else (hit.get("body") or ""))

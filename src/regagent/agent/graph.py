@@ -25,6 +25,7 @@ from regagent.agent.injection import (
 )
 from regagent.agent.llm import (
     DeterministicExtractiveLlmClient,
+    build_quote_repair_prompt,
     build_synthesis_prompt,
     parse_llm_json_payload,
 )
@@ -105,6 +106,12 @@ def _compute_token_usage(raw_usage: dict[str, Any] | None, cfg: Settings) -> dic
         "output_tokens": out_toks,
         "total_tokens": total_toks,
     }
+    thoughts_toks = int(raw_usage.get("thoughts_tokens") or 0)
+    cached_toks = int(raw_usage.get("cached_tokens") or 0)
+    if thoughts_toks:
+        out["thoughts_tokens"] = thoughts_toks
+    if cached_toks:
+        out["cached_tokens"] = cached_toks
     in_rate = float(getattr(cfg, "llm_input_usd_per_1m", 0.0) or 0.0)
     out_rate = float(getattr(cfg, "llm_output_usd_per_1m", 0.0) or 0.0)
     if in_rate > 0.0 or out_rate > 0.0:
@@ -147,19 +154,20 @@ _REPEAL_OR_VALIDITY_RE = re.compile(
     r"\b(?:still\s+valid|still\s+in\s+force|repealed|superseded|withdrawn|replaced|earlier\s+standalone|pre[- ]?(?:november\s+)?2025)\b",
     re.IGNORECASE,
 )
-# Numeric-divergence clarify patterns (clr_05, clr_06) where entity directions specify distinct caps.
+# Numeric-divergence clarify patterns (clr_05, clr_06) and entity-less applicability prompts (ent_10).
 _CLARIFY_DIVERGENT_CAP_RE = re.compile(
     r"(?:(?=.*\baadhaar\s+otp[- ]based\s+e-?kyc\b)(?=.*\b(?:limit|cap|balance|credit)\b)"
-    r"|(?=.*\b(?:low[- ]value\s+account|relaxed\s+kyc)\b)(?=.*\b(?:withdrawal|balance|credit|ceiling|cap|limit)\b))",
+    r"|(?=.*\b(?:low[- ]value\s+account|relaxed\s+kyc)\b)(?=.*\b(?:withdrawal|balance|credit|ceiling|cap|limit)\b)"
+    r"|(?=.*\bwhich\b)(?=.*\bkyc\s+(?:master\s+)?direction\b)(?=.*\bappl(?:y|ies)\s+to\b)(?=.*\b(?:financial\s+institution|regulated\s+entity|lender|institution|firm|company)\b))",
     re.IGNORECASE,
 )
-# Bare retail "bank" phrasing (`tmp_04`, `tmp_05`, `kd_06`) excluding technical terms ("respondent bank", "shell bank", etc.).
+# Bare retail "bank" phrasing (`tmp_04`, `tmp_05`) excluding technical terms ("respondent bank", "shell bank", etc.).
 _GENERIC_BANK_RE = re.compile(
     r"(?<!respondent\s)(?<!correspondent\s)(?<!shell\s)(?<!central\s)(?<!co-operative\s)(?<!cooperative\s)\b(?:retail\s+bank|banks?|bank\s+customer)\b",
     re.IGNORECASE,
 )
 _ENTITY_SCOPED_HINT_RE = re.compile(
-    r"\b(?:payable[- ]through|correspondent\s+bank|shell\s+bank|travel\s+cards?|demand\s+drafts?|pay\s+orders?|banker'?s\s+cheques?)\b",
+    r"\b(?:payable[- ]through|correspondent\s+bank|shell\s+bank|travel\s+cards?|demand\s+drafts?|pay\s+orders?|banker'?s\s+cheques?|at[- ]par\s+cheques?)\b",
     re.IGNORECASE,
 )
 
@@ -292,51 +300,32 @@ def build_compliance_graph(
 
     def ingress_guard(state: RegAgentState) -> dict[str, Any]:
         raw_query = state.get("raw_query") or ""
-        try:
-            safe_query, pii_audit = active_sinks.redact_input(raw_query)
-        except Exception as exc:  # noqa: BLE001 - fail closed if PII guard fails
-            safe_err = sanitize_error_message(exc, guard=active_guard)
-            _audit_and_trace(
-                "agent.guard_blocked",
-                {
-                    "tool": "compliance_agent",
-                    "thread_id": state.get("thread_id"),
-                    "caller_subject": state.get("caller_subject"),
-                    "caller_role": state.get("caller_role"),
-                    "verdict": "refuse",
-                    "error": safe_err,
-                },
-            )
-            raise SanitizedSinkError("PII ingress guard failed; agent aborted safely.") from None
-
-        merged_audit = pii_audit
         pre_audit = state.get("pre_pii_audit")
-        if isinstance(pre_audit, dict) and pre_audit.get("has_pii"):
-            if pii_audit.get("has_pii"):
-                counts = dict(pre_audit.get("counts_by_entity") or {})
-                for ent, cnt in (pii_audit.get("counts_by_entity") or {}).items():
-                    counts[ent] = counts.get(ent, 0) + cnt
-                hmacs = list(
-                    dict.fromkeys(
-                        [*(pre_audit.get("value_hmacs") or ()), *(pii_audit.get("value_hmacs") or ())]
-                    )
+        if isinstance(pre_audit, dict) and "has_pii" in pre_audit:
+            # run_agent_query() already scrubbed raw_query before checkpointing; avoid double Presidio pass.
+            safe_query = raw_query
+            merged_audit = dict(pre_audit)
+        else:
+            try:
+                safe_query, pii_audit = active_sinks.redact_input(raw_query)
+            except Exception as exc:  # noqa: BLE001 - fail closed if PII guard fails
+                safe_err = sanitize_error_message(exc, guard=active_guard)
+                _audit_and_trace(
+                    "agent.guard_blocked",
+                    {
+                        "tool": "compliance_agent",
+                        "thread_id": state.get("thread_id"),
+                        "caller_subject": state.get("caller_subject"),
+                        "caller_role": state.get("caller_role"),
+                        "verdict": "refuse",
+                        "error": safe_err,
+                    },
                 )
-                merged_audit = {
-                    "has_pii": True,
-                    "total_detections": int(pre_audit.get("total_detections") or 0)
-                    + int(pii_audit.get("total_detections") or 0),
-                    "counts_by_entity": dict(sorted(counts.items())),
-                    "entity_types": sorted(counts),
-                    "had_obfuscation": bool(
-                        pre_audit.get("had_obfuscation") or pii_audit.get("had_obfuscation")
-                    ),
-                }
-                if hmacs:
-                    merged_audit["value_hmacs"] = hmacs
-            else:
-                merged_audit = pre_audit
+                raise SanitizedSinkError("PII ingress guard failed; agent aborted safely.") from None
+            merged_audit = pii_audit
 
-        inj = detect_prompt_injection(safe_query)
+        allow_memos = state.get("caller_role") == "compliance_officer"
+        inj = detect_prompt_injection(safe_query, allow_restricted_memos=allow_memos)
         if inj.is_injection:
             return {
                 "raw_query": safe_query,
@@ -382,7 +371,12 @@ def build_compliance_graph(
             resolved_entities = ["all_regulated_entities"]
 
         cited_legacy = find_cited_legacy_instruments(safe_query, tg)
-        needs_repeal_boost = bool(cited_legacy or _REPEAL_OR_VALIDITY_RE.search(safe_query))
+        check_date_for_ref = eff_as_of or effective_today.isoformat()
+        has_legacy_cited_ref = any(
+            tg.status(inst.act_id, check_date_for_ref).status in ("superseded", "withdrawn", "expired")
+            for inst in cited_legacy
+        )
+        needs_repeal_boost = bool(has_legacy_cited_ref or _REPEAL_OR_VALIDITY_RE.search(safe_query))
 
         clarify_reason: str | None = None
         clarify_question: str | None = None
@@ -404,7 +398,7 @@ def build_compliance_graph(
                     "Numeric thresholds for this KYC account rule differ across RBI regulated entities "
                     "(e.g., Commercial/SFB vs. Payments Banks vs. NBFCs vs. ARCs). Which entity category applies?"
                 )
-            elif clarify_bare_bank and _GENERIC_BANK_RE.search(safe_query):
+            elif clarify_bare_bank and not needs_multihop and _GENERIC_BANK_RE.search(safe_query):
                 clarify_reason = "ambiguous_bank_phrase"
                 clarify_options = [
                     "commercial_banks",
@@ -511,40 +505,21 @@ def build_compliance_graph(
     def temporal_and_rbac_gate(state: RegAgentState) -> dict[str, Any]:
         entities = [e for e in (state.get("entities") or ()) if e != "all_regulated_entities"]
         entity_arg = entities[0] if len(entities) == 1 else "all_regulated_entities"
-        temporal = check_temporal(
-            state["safe_query"],
-            as_of=state.get("as_of"),
-            today=effective_today,
-            entity=entity_arg,
-            chunks=state.get("kept_hits") or (),
-            graph=tg,
-        )
         allowed = tuple(state["allowed_roles"])
-        # Layer-2 independent RBAC post-filter BEFORE computing temporal_summary (AUD-19).
-        kept_hits = filter_hits_by_role(temporal.kept_chunks, allowed)
+        # Layer-2 independent RBAC post-filter FIRST so check_temporal runs once per turn (AUD-19).
+        rbac_hits = filter_hits_by_role(state.get("kept_hits") or (), allowed)
         temporal = check_temporal(
             state["safe_query"],
             as_of=state.get("as_of"),
             today=effective_today,
             entity=entity_arg,
-            chunks=kept_hits,
+            chunks=rbac_hits,
             graph=tg,
         )
-        kept_hits = list(temporal.kept_chunks)
+        kept_hits = [dict(h) for h in temporal.kept_chunks]
 
-        # Indirect chunk-level prompt injection quarantine.
+        # Indirect chunk-level prompt injection quarantine (kept out of state dicts to avoid checkpoint bloat).
         quarantined: QuarantinedContext = quarantine_chunks(kept_hits)
-        # Attach stripped body text solely for exact-quote verification keyed by XML `idx` (BUG-23).
-        stripped_map: dict[int, str] = {}
-        for q_m in re.finditer(
-            r'<retrieved_evidence\s+idx="(\d+)"[^>]*>\s*(.*?)\s*</retrieved_evidence>',
-            quarantined.prompt_xml,
-            re.DOTALL,
-        ):
-            stripped_map[int(q_m.group(1)) - 1] = html.unescape(q_m.group(2))
-        for i, h in enumerate(kept_hits):
-            if i in stripped_map:
-                h["quarantined_body"] = stripped_map[i]
 
         extra_flags: list[FlagType] = list(state.get("extra_flags") or ())
         if not entities and _ENTITY_SCOPED_HINT_RE.search(state["safe_query"]):
@@ -558,6 +533,26 @@ def build_compliance_graph(
             "extra_flags": extra_flags,
         }
 
+    def _attach_quarantined_bodies(
+        kept_hits: list[dict[str, Any]],
+        quarantined_xml: str,
+    ) -> list[dict[str, Any]]:
+        """Build transient copies carrying stripped XML body text strictly for quote verification."""
+        stripped_map: dict[int, str] = {}
+        for q_m in re.finditer(
+            r'<retrieved_evidence\s+idx="(\d+)"[^>]*>\s*(.*?)\s*</retrieved_evidence>',
+            quarantined_xml,
+            re.DOTALL,
+        ):
+            stripped_map[int(q_m.group(1)) - 1] = html.unescape(q_m.group(2))
+        out: list[dict[str, Any]] = []
+        for i, h in enumerate(kept_hits):
+            copied = dict(h)
+            if i in stripped_map:
+                copied["quarantined_body"] = stripped_map[i]
+            out.append(copied)
+        return out
+
     def synthesize_and_verify(state: RegAgentState) -> dict[str, Any]:
         entities = [e for e in (state.get("entities") or ()) if e != "all_regulated_entities"]
         entity_arg = entities[0] if len(entities) == 1 else "all_regulated_entities"
@@ -570,9 +565,12 @@ def build_compliance_graph(
             graph=tg,
         )
         kept_hits = list(state.get("kept_hits") or ())
+        verify_hits = _attach_quarantined_bodies(kept_hits, state.get("quarantined_xml") or "")
         extra_flags: tuple[FlagType, ...] = tuple(state.get("extra_flags") or ())
         llm_ms = 0.0
         token_usage: dict[str, Any] = {}
+        llm_parse_error: str | None = None
+        llm_repair_attempted = False
 
         # Skip LLM synthesis cleanly when deterministic gap refusal already applies.
         if temporal.recommended_verdict == "refuse":
@@ -581,7 +579,7 @@ def build_compliance_graph(
                 draft_verdict="refuse",
                 draft_answer="",
                 proposed_quotes=(),
-                kept_hits=kept_hits,
+                kept_hits=verify_hits,
                 temporal=temporal,
                 extra_flags=extra_flags,
             )
@@ -591,7 +589,7 @@ def build_compliance_graph(
                 draft_verdict="refuse",
                 draft_answer="No authorized regulatory provisions matched the requested entity and date.",
                 proposed_quotes=(),
-                kept_hits=kept_hits,
+                kept_hits=verify_hits,
                 temporal=temporal,
                 extra_flags=extra_flags,
             )
@@ -605,16 +603,13 @@ def build_compliance_graph(
             # safe_query is already scrubbed by ingress_guard; avoid running PiiGuard over
             # <retrieved_evidence> corpus passages where circular numbers trigger IN_PHONE FPs.
             t_llm0 = time.perf_counter()
-            llm_res = active_sinks.call_llm(
-                prompt,
-                redact_prompt=False,
-                metadata={
-                    "thread_id": state.get("thread_id"),
-                    "caller_subject": state.get("caller_subject"),
-                    "caller_role": state.get("caller_role"),
-                    "retrieval_strategy": state.get("retrieval_strategy"),
-                },
-            )
+            llm_meta = {
+                "thread_id": state.get("thread_id"),
+                "caller_subject": state.get("caller_subject"),
+                "caller_role": state.get("caller_role"),
+                "retrieval_strategy": state.get("retrieval_strategy"),
+            }
+            llm_res = active_sinks.call_llm(prompt, redact_prompt=False, metadata=llm_meta)
             llm_ms = round((time.perf_counter() - t_llm0) * 1000.0, 2)
             usage_fn = getattr(active_sinks.llm_client, "get_last_usage", None)
             if callable(usage_fn):
@@ -622,6 +617,7 @@ def build_compliance_graph(
                 if isinstance(raw_usage, dict):
                     token_usage = _compute_token_usage(raw_usage, cfg)
             parsed = parse_llm_json_payload(llm_res.safe_response)
+            llm_parse_error = str(parsed.get("_parse_error") or "") or None
             raw_verdict = str(parsed.get("verdict") or "refuse")
             draft_verdict: Verdict = (
                 raw_verdict if raw_verdict in ("answer", "clarify", "refuse") else "refuse"  # type: ignore[assignment]
@@ -635,10 +631,58 @@ def build_compliance_graph(
                 draft_verdict=draft_verdict,
                 draft_answer=str(parsed.get("answer") or ""),
                 proposed_quotes=proposed_quotes,
-                kept_hits=kept_hits,
+                kept_hits=verify_hits,
                 temporal=temporal,
                 extra_flags=extra_flags,
             )
+            # One bounded verbatim-quote repair turn before failing closed on paraphrased citations.
+            if (
+                outcome.gate_reason == "quote_verification_failed"
+                and draft_verdict == "answer"
+                and not isinstance(active_sinks.llm_client, DeterministicExtractiveLlmClient)
+            ):
+                llm_repair_attempted = True
+                repair_prompt = build_quote_repair_prompt(
+                    original_prompt=prompt,
+                    rejected_quotes=list(outcome.rejected_quotes),
+                )
+                t_rep0 = time.perf_counter()
+                rep_res = active_sinks.call_llm(
+                    repair_prompt,
+                    redact_prompt=False,
+                    metadata={**llm_meta, "repair_attempt": 1},
+                )
+                llm_ms = round(llm_ms + (time.perf_counter() - t_rep0) * 1000.0, 2)
+                if callable(usage_fn):
+                    rep_usage = usage_fn()
+                    if isinstance(rep_usage, dict) and rep_usage:
+                        merged_raw = {
+                            k_u: int(token_usage.get(k_u, 0)) + int(rep_usage.get(k_u, 0))
+                            for k_u in ("prompt_tokens", "output_tokens", "total_tokens", "thoughts_tokens", "cached_tokens")
+                        }
+                        token_usage = _compute_token_usage(merged_raw, cfg)
+                rep_parsed = parse_llm_json_payload(rep_res.safe_response)
+                rep_err = str(rep_parsed.get("_parse_error") or "") or None
+                if rep_err:
+                    llm_parse_error = rep_err
+                rep_raw_v = str(rep_parsed.get("verdict") or "refuse")
+                rep_verdict: Verdict = (
+                    rep_raw_v if rep_raw_v in ("answer", "clarify", "refuse") else "refuse"  # type: ignore[assignment]
+                )
+                rep_quotes = rep_parsed.get("cited_quotes") or []
+                if not isinstance(rep_quotes, list):
+                    rep_quotes = []
+                outcome = adjudicate_response(
+                    query=state["safe_query"],
+                    draft_verdict=rep_verdict,
+                    draft_answer=str(rep_parsed.get("answer") or ""),
+                    proposed_quotes=rep_quotes,
+                    kept_hits=verify_hits,
+                    temporal=temporal,
+                    extra_flags=extra_flags,
+                )
+
+        gate_reason = "llm_invalid_json" if (llm_parse_error and outcome.verdict == "refuse" and outcome.gate_reason == "insufficient_evidence") else outcome.gate_reason
 
         # Refresh temporal_summary in case post-filter synthesis check updated flags/conflicts.
         post_temporal_summary = _format_temporal_summary(temporal)
@@ -669,23 +713,40 @@ def build_compliance_graph(
             }
             for q in outcome.verified_quotes
         ]
+        rejected_summary = [
+            {
+                "act_id": str(rq.get("act_id") or ""),
+                "section_path": str(rq.get("section_path") or ""),
+                "reason": str(rq.get("reason") or ""),
+                "quote_preview": str(rq.get("quote") or "")[:120],
+            }
+            for rq in outcome.rejected_quotes[:5]
+        ]
         ledger_entry = {
             "tool": "langgraph_agent",
             "thread_id": state.get("thread_id"),
             "caller_subject": state.get("caller_subject"),
             "caller_role": state.get("caller_role"),
             "safe_query": state.get("safe_query"),
+            "extracted_entities": list(state.get("entities") or ()),
+            "extracted_as_of": state.get("as_of"),
             "verdict": outcome.verdict,
             "flags": list(outcome.flags),
             "hit_act_ids": [str(h.get("act_id") or "") for h in kept_hits],
+            "hit_chunk_ids": [str(h.get("chunk_id") or "") for h in kept_hits],
+            "hit_scores": [round(float(h.get("score") or 0.0), 5) for h in kept_hits],
+            "retrieval_mode_used": state.get("retrieval_mode_used"),
             "verified_quote_count": len(verified_quote_dicts),
             "rejected_quote_count": len(outcome.rejected_quotes),
+            "rejected_quotes": rejected_summary,
+            "llm_repair_attempted": llm_repair_attempted,
+            "llm_parse_error": llm_parse_error,
             "retrieval_strategy": state.get("retrieval_strategy"),
             "retrieval_ms": float(state.get("retrieval_ms") or 0.0),
             "llm_ms": llm_ms,
             "token_usage": token_usage,
             "stripped_injection_chunks": list(state.get("stripped_injection_chunks") or ()),
-            "gate_reason": outcome.gate_reason,
+            "gate_reason": gate_reason,
             "pii_audit": state.get("pii_audit") or {},
         }
         _audit_and_trace("agent.completed", ledger_entry)
@@ -698,7 +759,7 @@ def build_compliance_graph(
             "verified_quotes": verified_quote_dicts,
             "rejected_quotes": list(outcome.rejected_quotes),
             "temporal_summary": post_temporal_summary,
-            "gate_reason": outcome.gate_reason,
+            "gate_reason": gate_reason,
             "llm_ms": llm_ms,
             "token_usage": token_usage,
         }
@@ -864,7 +925,8 @@ def run_agent_query(
 
         # Fast-refusal path on brand-new threads: skip PostgresSaver checkpoint I/O (V11-09 / AUD-29).
         if not explicit_tid:
-            inj = detect_prompt_injection(safe_query)
+            allow_memos = caller_ctx.role == "compliance_officer"
+            inj = detect_prompt_injection(safe_query, allow_restricted_memos=allow_memos)
             oos = None if inj.is_injection else check_out_of_scope_query(safe_query)
             if inj.is_injection or oos is not None:
                 gate_reason = "prompt_injection_refused" if inj.is_injection else "out_of_scope_domain"

@@ -26,6 +26,7 @@ from regagent.mcp.server import QdrantRegulationBackend
 from regagent.retrieval.extract import extract_query_filters
 from regagent.retrieval.pgvector_store import PgVectorRegulationBackend
 from regagent.temporal import TemporalGraph
+from regagent.temporal.graph import today_ist
 
 DEFAULT_GOLDEN = Path("eval/golden/golden_v1.jsonl")
 DEFAULT_OUT = Path("eval/results/e2e_baseline_dev.json")
@@ -109,7 +110,7 @@ def main() -> None:
         temporal_graph=tg,
         llm_client=llm_client,
         settings=cfg,
-        today="2026-12-28",
+        today=today_ist(),
     )
     caller = CallerRbacContext(subject="eval_runner", role="analyst", allowed_roles=("analyst",), scopes=("read",))
     cases = _load_split(args.golden, args.split, args.limit)
