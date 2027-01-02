@@ -643,9 +643,10 @@ def _execute_single_run(
     auto_resume_hitl: bool,
     judge: GroqJudgeClient | None,
     sleep_seconds: float,
+    run_label: str = "1/1",
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    for q in queries:
+    for idx_q, q in enumerate(queries, start=1):
         tid = f"eval-{q.id}-{int(time.time() * 1000)}"
         t0 = time.perf_counter()
         t_attempt0 = t0
@@ -677,6 +678,7 @@ def _execute_single_run(
                 if is_transient and attempt < 2:
                     sleep_s = 15.0 * (attempt + 1)
                     retry_sleep_ms += sleep_s * 1000.0
+                    print(f"[eval {run_label}] {idx_q}/{len(queries)} {q.id} retry {attempt+1} after {sleep_s:.0f}s ({type(exc).__name__})", flush=True)
                     time.sleep(sleep_s)
                     continue
                 eval_error = f"{type(exc).__name__}: {msg[:120]}"
@@ -706,13 +708,28 @@ def _execute_single_run(
         init_int = bool(result.get("__interrupt__"))
         auto_resumed = False
         if init_int and auto_resume_hitl and q.expected != "clarify" and q.entity:
-            result = resume_agent_query(
-                graph,
-                caller_ctx=caller_ctx,
-                thread_id=tid,
-                resume_value=q.entity,
-            )
-            auto_resumed = True
+            for r_attempt in range(3):
+                try:
+                    result = resume_agent_query(
+                        graph,
+                        caller_ctx=caller_ctx,
+                        thread_id=tid,
+                        resume_value=q.entity,
+                    )
+                    auto_resumed = True
+                    break
+                except Exception as exc:  # noqa: BLE001 - retry transient 429/503/circuit-open on HITL resume
+                    msg = str(exc)
+                    is_transient = any(tok in msg for tok in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "circuit breaker", "Timeout"))
+                    if is_transient and r_attempt < 2:
+                        sleep_s = 15.0 * (r_attempt + 1)
+                        retry_sleep_ms += sleep_s * 1000.0
+                        eval_attempts += 1
+                        time.sleep(sleep_s)
+                        continue
+                    eval_error = f"resume:{type(exc).__name__}: {msg[:100]}"
+                    result = {"verdict": "refuse", "flags": [], "gate_reason": f"eval_error:{eval_error}"}
+                    break
         now_pc = time.perf_counter()
         latency_ms = (now_pc - t0) * 1000.0
         attempt_ms = (now_pc - t_attempt0) * 1000.0
@@ -849,7 +866,7 @@ def run_agent_eval(
     all_run_rows: list[list[dict[str, Any]]] = []
     all_run_summaries: list[dict[str, Any]] = []
     try:
-        for _ in range(n_runs):
+        for run_idx in range(n_runs):
             r_rows, r_sum = _execute_single_run(
                 queries=queries,
                 graph=graph,
@@ -861,9 +878,16 @@ def run_agent_eval(
                 auto_resume_hitl=auto_resume_hitl,
                 judge=judge,
                 sleep_seconds=sleep_seconds,
+                run_label=f"{run_idx + 1}/{n_runs}",
             )
             all_run_rows.append(r_rows)
             all_run_summaries.append(r_sum)
+            print(
+                f"[eval {run_idx + 1}/{n_runs}] verdict={r_sum['verdict_correct']}/{r_sum['n_queries']} "
+                f"flags={r_sum['flags_exact']}/{r_sum['n_queries']} retries={r_sum['total_eval_retries']} "
+                f"fb={r_sum['router_fallback_count']} degraded={r_sum['degraded_count']}",
+                flush=True,
+            )
     finally:
         if hasattr(backend, "close"):
             backend.close()
