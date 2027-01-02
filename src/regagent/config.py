@@ -48,6 +48,12 @@ class Settings(BaseSettings):
     router_timeout_seconds: float = 3.5
     llm_timeout_seconds: float = 15.0
     llm_total_budget_seconds: float = 25.0
+    rerank_mode: Literal["none", "gemini_listwise"] = "none"
+    rerank_model: str = "gemini-3.5-flash-lite"
+    rerank_timeout_seconds: float = 3.0
+    rerank_snippet_chars: int = 350
+    rerank_prefetch_k: int = 30
+    enable_ap_2025_mapping: bool = False
     # Gemini 3.5 Flash-Lite paid standard tier (ai.google.dev/gemini-api/docs/pricing, verified 2027-01-02):
     # Input $0.30/1M, Output (incl. thinking tokens) $2.50/1M; context cache read $0.03/1M;
     # gemini-embedding-001 $0.15/1M (~$0.000002/query, negligible vs LLM synthesis).

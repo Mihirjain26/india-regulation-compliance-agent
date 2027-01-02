@@ -47,6 +47,8 @@ QueryType = Literal[
 ]
 
 SplitName = Literal["dev", "heldout"]
+EvalSplit = Literal["dev", "regression", "unseen"]
+NodeType = Literal["parent", "child", "table"]
 
 GoldMode = Literal["any_of", "all_required"]
 
@@ -91,6 +93,29 @@ class Chunk(BaseModel):
         if isinstance(value, float) and math.isnan(value):
             return None
         if value is None or str(value).lower() in ("nan", "<na>", "nat"):
+            return None
+        return value
+
+
+class ChunkV2(Chunk):
+    """V2 hierarchy- and temporal-metadata-enriched chunk (`parent`, `child`, or `table`)."""
+
+    parent_chunk_id: str | None = None
+    node_type: NodeType = "child"
+    chunk_order: int = 0
+    char_len: int = 0
+    canonical_body_hash: str = ""
+    effective_from: str | None = None
+    effective_to: str | None = None
+    legal_status: str = "in_force"
+    is_repeal_or_saving: bool = False
+
+    @field_validator("effective_from", "effective_to", "parent_chunk_id", mode="before")
+    @classmethod
+    def _v2_nan_to_none(cls, value: object) -> object:
+        if isinstance(value, float) and math.isnan(value):
+            return None
+        if value is None or str(value).lower() in ("", "none", "nan", "<na>", "nat"):
             return None
         return value
 
