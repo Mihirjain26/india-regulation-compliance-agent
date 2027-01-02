@@ -3,16 +3,20 @@
 This runbook deploys the FastAPI app + single-page Web UI to **Render Free (`512 MiB` RAM)** using **Neon Free (PostgreSQL `18.7` + `pgvector 0.8.7` + portable pure-SQL Okapi BM25)** and the **Gemini API** — **no credit card required** and **no separate Qdrant host**.
 
 > **Data license guardrails:** The local `v2026.08` snapshot of `vaquill/open-india-law` is covered by **CC BY 4.0** (attribution required to Vaquill AI, RBI, India Code, and MeitY; no endorsement implied). Copies obtained on or after `2026-12-15` fall under Open India Law Data License 1.0, which forbids bulk redistribution, search APIs, and MCP servers. **Keep the standalone FastMCP server private** — deploy only the FastAPI demo UI.
+>
+> **Gemini Free-Tier DPDP notice:** Per [Gemini API pricing docs](https://ai.google.dev/gemini-api/docs/pricing), **`$0` Free Tier prompts may be used by Google to improve products**. `PiiGuard` strips structured Indian KYC IDs fail-closed before outbound calls, so this demo is safe for public-regulation and redacted/synthetic queries only — **do not submit real customer PII or free-text names/addresses** (`spacy.blank("en")` excludes `PERSON` NER). Post-`v2026.08` legal amendments (`G.S.R. 892(E)`, Dec 2025 CKYCR, Sep 2026 FPI `RBI/2026-27/257`, Nov 2026 Money Mule eff. `2027-07-01`) and `RBI/2025-26/99` (`A.P. (DIR) Circular No. 16`) are documented in [docs/EVAL_V2.md](docs/EVAL_V2.md), not ingested.
 
 ---
 
 ## 1. What Is Already Verified Locally
 
-- **Neon Postgres (`ap-southeast-1`) seeded offline (zero Gemini embedding API calls):**
-  - `3,574` chunks (`0` null embeddings, `halfvec(3072)` + HNSW `m=16, ef_construction=64`)
+- **Neon Postgres (`ap-southeast-1`) seeded offline (zero Gemini embedding API calls, `001_v2_schema.sql` applied):**
+  - `3,326` `child` + `248` `table` embedded chunks (`0` null embeddings, `halfvec(3072)` + HNSW `m=16, ef_construction=64`, `10` true `is_repeal_or_saving` children)
+  - `618` `parent` rows (`embedding = NULL`, text-only hierarchy records)
+  - `132` rows in `regagent_applicability` across `53` instruments
   - `10` synthetic RBAC memos in isolated `regagent_rbac_memos`
   - `4,786` unique Snowball lexemes in `regagent_lexeme_df` + `regagent_bm25_meta` (`avg_dl=106.16`)
-  - Total DB size: **`84 MB`** (out of Neon Free's `512 MB` storage; `79 MB` static corpus + operational checkpoints/ledger)
+  - Total DB size: **`98 MB`** (out of Neon Free's `512 MB` storage; `390` checkpoints, `0` older than 30 days)
 - **Live Neon RBAC & zero-PII verification:**
   - `analyst` sees `0` memos on list/search; `compliance_officer` sees `10/10`; `0` memos leak into public search
   - `/ready` returns `200` (`retrieval: ok`, `postgres: ok`) over Neon's pooled DSN (`prepare_threshold=None`)
@@ -84,6 +88,10 @@ uv run python -m regagent.ingest.index_pgvector --refresh-bm25-only
 - `REGAGENT_ENABLE_DEMO_TOKEN=true` (`analyst`-only JWT, `900 s` TTL, `10/min` IP rate limit)
 - `REGAGENT_RATE_LIMIT_RPM=20`
 - `healthCheckPath: /healthz`
+
+Optional v2 runtime flags (safe defaults shown; see [docs/EVAL_V2.md](docs/EVAL_V2.md)):
+- `REGAGENT_RERANK_MODE=none` (set `gemini_listwise` with `REGAGENT_RERANK_SNIPPET_CHARS=220` and `REGAGENT_RERANK_TIMEOUT_SECONDS=4.5` for opt-in low-latency / multihop mode)
+- `REGAGENT_ENABLE_AP_2025_MAPPING=false` (isolated `E6` toggle for `RBI/2025-26/99` `A.P. (DIR) Circular No. 16`)
 
 *(Render injects `$PORT`; `Dockerfile` binds `--port ${PORT:-8000} --workers 1` and probes `$PORT/healthz`.)*
 

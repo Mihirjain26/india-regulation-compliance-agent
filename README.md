@@ -11,6 +11,18 @@
 
 ### Headline Results
 
+**V2 (`v2` branch, `pgvector` hybrid, `dev` `n = 54` / `45` — full caveats in [docs/EVAL_V2.md](docs/EVAL_V2.md)):**
+
+| Measure | Config | n | Result |
+|---|---|---:|---|
+| Verdict accuracy (`answer` / `clarify` / `refuse`) | `k=10 + expand`, `rerank=none` (default, `runs=1`) | 54 | **52/54 (96.3%)**, 95% CI 87.5%–99.0% (v1 regex: 47/54) |
+| Exact temporal/entity flags | `k=10 + expand`, `rerank=none` | 54 | **54/54 (100.0%)** *(incl. +2 golden `beyond_snapshot` delta vs v1)* |
+| False-refusal rate / `answer_facts` | `k=10 + expand`, `rerank=none` | 45 | **2/45 (4.4%)** / **93.3%** (v1 regex: 7/45 / 81.8%) |
+| Retrieval `cid R@10` / `cid MRR` (extracted) | `E1b` (`k=10+exp`) vs `E4-lite` (`220c / 4.5s`) | 45 | 90.0% / 0.691 → **93.3% / 0.864** *(reranker opt-in: 11.1% fail-open)* |
+| Opt-in reranker E2E (`k=5 + gemini 220c/4.5s`) | `runs=1`, synthesis-only p95 & multihop | 54 | 51/54 (94.4%), `kyc_dpdp_multihop` **4/4**, p95 **5.95 s** (vs 9.70 s) |
+
+**V1 baseline ([docs/EVAL.md](docs/EVAL.md)):**
+
 | Measure | Split | n | Result |
 |---|---|---:|---|
 | Recall@5, extracted entity/date filters | dev | 45 | 87.8% (oracle entity/date: 92.2% R@5; + temporal pre-filter: 96.7% R@5) |
@@ -20,7 +32,7 @@
 | Quote gate (live Gemini) | held-out | 22 | 3 of 17 proposed quotes rejected (17.6%, not verbatim); 2 answers became refusals |
 | MiniLM reranker (`ms-marco-MiniLM-L-12-v2`) | dev | 45 | −11.1 pp Recall@5 (Gemini hybrid); disabled |
 
-*Held-out is a smoke test (n = 22, 95% Wilson CIs about ±15–20 pp) and is now used up. Verbatim substring checks prove a quote exists in the corpus — they do **not** verify legal entailment of the claim. Full tables, CIs, and failure analysis live in [docs/EVAL.md](docs/EVAL.md).*
+*`blind_eval_v1` (n=100) does not exist in this repo. V1 held-out (n=22) is burned and merged with `v1_1_blind` (n=36) into [eval/v2/regression.jsonl](eval/v2/regression.jsonl) (n=58); fresh `eval/v2/unseen.jsonl` (n=40) is pending independent authoring and one-shot Day 13 evaluation. Verbatim substring checks prove a quote exists in the corpus — they do **not** verify legal entailment of the claim.*
 
 ---
 
@@ -42,7 +54,7 @@ flowchart TD
 - **Evaluation discipline:** Frozen 76-query golden set (54 dev / 22 held-out, SHA-256 recorded), `pre-heldout` git tag (`f3e4762`), pre-registered blind run 1 (plus 2 LLM-variance runs), Wilson CIs, and a 23-item failure log ([docs/failure_modes.md](docs/failure_modes.md)).
 - **Deterministic temporal truth outside the LLM:** Upstream `vaquill/open-india-law` tags all 2,640 RBI instruments `in_force` — including all 21 withdrawn pre-2016 Master Circulars. Hand-audited `knowledge/series.yaml` (48 edges) + `commencement.yaml` (`on or about 2027-05-13`) keeps legal flags deterministic even when `temperature=0.0` flips LLM verdicts.
 - **Error analysis & negative results:** Fixing one spurious `superseded` flag on in-force 2025 `Repeal and Saving` sections resolved 11 of 22 dev mismatches; `not_yet_effective` false positives (FP = 2) and the dropped FlashRank MiniLM reranker (`FM-20`) are logged directly.
-- **Safety and reliability measures:** FastMCP HTTP RBAC (verified with 7 hand-written mutations of the auth and filter code), pre-checkpoint PII scrubbing (verified zero raw PII in Postgres SQL tables/blobs), fail-closed sink/log redaction, XML-escaped prompt-injection quarantine, `TrustedHostMiddleware`/Origin/rate/body limits (pure ASGI 64 KB cap, PII-scrubbed `422`), post-auth rate limiting, LLM circuit breaker, per-`thread_id` concurrency lock, and **`364` unit tests (incl. 40-case parametrized deterministic eval gate) + `pip-audit` in GitHub Actions CI (`main` & `v1.1`)**.
+- **Safety and reliability measures:** FastMCP HTTP RBAC (verified with 7 hand-written mutations of the auth and filter code), pre-checkpoint PII scrubbing (verified zero raw PII in Postgres SQL tables/blobs; `95.1%` micro F1 on `pii_eval_150.jsonl`), fail-closed sink/log redaction, XML-escaped prompt-injection quarantine, `TrustedHostMiddleware`/Origin/rate/body limits (pure ASGI 64 KB cap, PII-scrubbed `422`), post-auth rate limiting, LLM circuit breaker, per-`thread_id` concurrency lock, and **`400` unit tests + `pip-audit` in GitHub Actions CI**.
 
 ---
 
@@ -92,11 +104,13 @@ docker run -d --name regagent-api --network india-regulation-compliance-agent_de
 - **Checks (CI runs unit tests only; Docker tests run locally):**
   ```bash
   uv run ruff check src eval tests scripts/build_golden_refs.py
-  uv run pytest tests/unit -q   # 364 unit tests + 40-case V1.1 deterministic eval gate (runs in CI)
+  uv run pytest tests/unit -q   # 400 unit tests (runs in CI)
   uv run pytest -q              # adds live Docker Qdrant/Postgres & Neon pgvector tests (local)
   ```
 
-> **Zero-cost cloud deployment:** Set `REGAGENT_RETRIEVAL_BACKEND=pgvector` to run on **Neon Free (PostgreSQL `18.7`, `pgvector 0.8.7` `halfvec(3072)` + portable pure-SQL Okapi BM25, `84 MB` DB) + Render Free (`512 MiB`, `205.1 MiB` peak)** — see [DEPLOY.md](DEPLOY.md) and `ADR-26` (exact `92.22%` / `97.78%` dense parity; `90.00%` / `94.44%` hybrid R@5). Local Docker Compose continues to default to Qdrant + PostgreSQL 17. Raw `vaquill/open-india-law` corpus files are **not** committed to Git; `v2026.08` carries CC BY 4.0 attribution.
+> **Zero-cost cloud deployment:** Set `REGAGENT_RETRIEVAL_BACKEND=pgvector` to run on **Neon Free (PostgreSQL `18.7`, `pgvector 0.8.7` `halfvec(3072)` + portable pure-SQL Okapi BM25, `98 MB` DB incl. `618` `embedding=NULL` parent nodes & `132` `regagent_applicability` rows across `53` instruments) + Render Free (`512 MiB`, `205.1 MiB` peak)** — see [DEPLOY.md](DEPLOY.md) and `ADR-26`. Optional v2 flags: `REGAGENT_RERANK_MODE=gemini_listwise` (with `REGAGENT_RERANK_SNIPPET_CHARS=220`, `REGAGENT_RERANK_TIMEOUT_SECONDS=4.5`; default `none`) and `REGAGENT_ENABLE_AP_2025_MAPPING=false`. Raw `vaquill/open-india-law` corpus files are **not** committed to Git; `v2026.08` carries CC BY 4.0 attribution.
+
+> **DPDP Data-Use & Post-`v2026.08` Legal Disclosures:** Per [Gemini API pricing docs](https://ai.google.dev/gemini-api/docs/pricing), **`$0` Free Tier prompts may be used by Google to improve products** — use this demo for public regulations and synthetic/redacted IDs only, **not** real customer PII or free-text names/addresses. Corpus `v2026.08` intentionally excludes post-snapshot amendments (`G.S.R. 892(E)`, Dec 2025 CKYCR clarification, Sep 2026 FPI `RBI/2026-27/257`, Nov 2026 Money Mule eff. `2027-07-01`) and `RBI/2025-26/99` (`A.P. (DIR) Circular No. 16`); see [docs/EVAL_V2.md](docs/EVAL_V2.md#5-legal-dates--post-v202608-disclosures-verified-2027-01-02) for verified official links and DPDP commencement phases (`2025-11-13` / `2026-11-13` in force; `2027-05-13` not yet effective).
 
 ---
 
@@ -111,7 +125,8 @@ docker run -d --name regagent-api --network india-regulation-compliance-agent_de
 
 ## Documentation & Layout
 
-- **[docs/EVAL.md](docs/EVAL.md)** — Full 16-variant retrieval ablation, temporal pre-filter table, PII benchmark, and frozen held-out report
+- **[docs/EVAL_V2.md](docs/EVAL_V2.md)** — V2 retrieval/reranker ablations, live `dev` E2E comparison, post-`v2026.08` legal disclosures & Free-Tier DPDP notice
+- **[docs/EVAL.md](docs/EVAL.md)** — V1 16-variant retrieval ablation, temporal pre-filter table, PII benchmark, and frozen held-out report
 - **[docs/ADR.md](docs/ADR.md)** — 26 Architecture Decision Records (`ADR-01`..`ADR-26`)
 - **[DEPLOY.md](DEPLOY.md)** — Zero-cost Render Free + Neon `pgvector` deployment runbook & parity table
 - **[docs/failure_modes.md](docs/failure_modes.md)** — Observed failure log (`FM-01`..`FM-23`)
@@ -129,5 +144,6 @@ src/regagent/
   agent/         # LangGraph router, injection quarantine, multi-hop/repeal tools, HITL & quote verifier
   api/           # FastAPI endpoints (/, /healthz, /readyz, /ready, /health, /v1/*) + static/index.html
 eval/            # Locked golden set, 16-variant ablation, E2E agent evaluator & blind judge calibration
-tests/           # 364 unit tests (CI) + 8 live Docker Qdrant/Postgres & Neon pgvector tests (local)
+migrations/      # Versioned additive SQL migrations (001_v2_schema.sql)
+tests/           # 400 unit tests (CI) + live Docker Qdrant/Postgres & Neon pgvector tests (local)
 ```
