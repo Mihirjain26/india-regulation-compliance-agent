@@ -135,9 +135,35 @@ def expand_short_section_chunks(
     return out
 
 
+def cap_per_section(
+    hits: Sequence[dict[str, Any]],
+    *,
+    max_per_section: int | None,
+) -> list[dict[str, Any]]:
+    """Keep at most `max_per_section` chunks per `(act_id, section_path)` preserving rank order."""
+    if not hits or max_per_section is None or max_per_section <= 0:
+        return [dict(h) for h in hits]
+    counts: dict[tuple[str, str], int] = {}
+    out: list[dict[str, Any]] = []
+    for raw_hit in hits:
+        act_id = str(raw_hit.get("act_id") or "")
+        sec = str(raw_hit.get("section_path") or "")
+        if not act_id or not sec:
+            out.append(dict(raw_hit))
+            continue
+        key = (act_id, sec)
+        cur = counts.get(key, 0)
+        if cur >= max_per_section:
+            continue
+        counts[key] = cur + 1
+        out.append(dict(raw_hit))
+    return out
+
+
 __all__ = [
     "DEFAULT_MAX_SECTION_CHARS",
     "DEFAULT_SHORT_BELOW_CHARS",
     "SiblingFetcher",
+    "cap_per_section",
     "expand_short_section_chunks",
 ]

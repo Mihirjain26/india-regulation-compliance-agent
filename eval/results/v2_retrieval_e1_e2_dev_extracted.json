@@ -1,0 +1,5193 @@
+{
+  "timestamp_utc": "2027-01-02T07:39:04.922858+00:00",
+  "git_sha": "9f043e29d6085fb4fb560a011a335df5750dfa19",
+  "golden_sha256": "3643363de7fe91429f784095d7d0fc3aaae1d1f41da56a77dc492c476b97e8eb",
+  "split": "dev",
+  "filter_mode": "extracted",
+  "n_queries": 45,
+  "prefetch_limit": 60,
+  "eval_today": "2026-12-12",
+  "variants": [
+    {
+      "name": "R30_pool",
+      "k": 30,
+      "expand": false,
+      "cap": null,
+      "cap_before_expand": false,
+      "summary": {
+        "n": 45,
+        "cid_recall": 0.9333,
+        "cid_hits_full": 41,
+        "sec_recall": 0.9333,
+        "sec_hits_full": 41,
+        "cid_mrr": 0.6705,
+        "sec_mrr": 0.7766,
+        "avg_chars": 28685.6,
+        "entity_leak_count": 3,
+        "entity_leak_total": 35
+      },
+      "rows": [
+        {
+          "id": "dl_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.041666666666666664,
+          "sec_mrr": 1.0,
+          "chars": 14063,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 14455,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 36424,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_05",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 1.0,
+          "chars": 17805,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_06",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 26575,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_07",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 24588,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_09",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.2,
+          "sec_mrr": 0.2,
+          "chars": 30382,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_11",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 34962,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_12",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 1.0,
+          "chars": 25073,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_13",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13650,
+          "entity_leak": false
+        },
+        {
+          "id": "id_01",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 28324,
+          "entity_leak": false
+        },
+        {
+          "id": "id_02",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 33005,
+          "entity_leak": false
+        },
+        {
+          "id": "id_03",
+          "type": "exact_identifier",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 33941,
+          "entity_leak": false
+        },
+        {
+          "id": "id_05",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 37702,
+          "entity_leak": false
+        },
+        {
+          "id": "id_06",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 33555,
+          "entity_leak": false
+        },
+        {
+          "id": "id_07",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 38151,
+          "entity_leak": null
+        },
+        {
+          "id": "ent_01",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 14952,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_02",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 17858,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_04",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 33820,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_05",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 29921,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_06",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 27767,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_08",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 32945,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_09",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 16005,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_01",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 42305,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_03",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.14285714285714285,
+          "sec_mrr": 1.0,
+          "chars": 42178,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_04",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 47729,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_05",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.125,
+          "sec_mrr": 0.125,
+          "chars": 28829,
+          "entity_leak": true
+        },
+        {
+          "id": "tmp_07",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 27685,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_08",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 35265,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_09",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.25,
+          "sec_mrr": 1.0,
+          "chars": 40307,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_10",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.125,
+          "sec_mrr": 1.0,
+          "chars": 36819,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_01",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.038461538461538464,
+          "sec_mrr": 0.038461538461538464,
+          "chars": 20857,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_02",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 26196,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_03",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.25,
+          "sec_mrr": 0.25,
+          "chars": 30567,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_06",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 22621,
+          "entity_leak": false
+        },
+        {
+          "id": "gap_04",
+          "type": "gap_2016_2025",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 867,
+          "entity_leak": null
+        },
+        {
+          "id": "kd_01",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 28417,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_02",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 35940,
+          "entity_leak": true
+        },
+        {
+          "id": "kd_04",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 29010,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_06",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 0.16666666666666666,
+          "chars": 35126,
+          "entity_leak": true
+        },
+        {
+          "id": "clr_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 30993,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 22197,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_03",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 30920,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 16492,
+          "entity_leak": null
+        },
+        {
+          "id": "tmp_11",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 43611,
+          "entity_leak": null
+        }
+      ]
+    },
+    {
+      "name": "E0_k5_no_expand",
+      "k": 5,
+      "expand": false,
+      "cap": null,
+      "cap_before_expand": false,
+      "summary": {
+        "n": 45,
+        "cid_recall": 0.7889,
+        "cid_hits_full": 35,
+        "sec_recall": 0.8667,
+        "sec_hits_full": 38,
+        "cid_mrr": 0.6526,
+        "sec_mrr": 0.7693,
+        "avg_chars": 4780.0,
+        "entity_leak_count": 3,
+        "entity_leak_total": 35
+      },
+      "rows": [
+        {
+          "id": "dl_01",
+          "type": "direct_lookup",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 4938,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 1651,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 2540,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_05",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 1.0,
+          "chars": 2377,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_06",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 2310,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_07",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4761,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_09",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.2,
+          "sec_mrr": 0.2,
+          "chars": 5215,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_11",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6916,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_12",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 1.0,
+          "chars": 6105,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_13",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 1531,
+          "entity_leak": false
+        },
+        {
+          "id": "id_01",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4906,
+          "entity_leak": false
+        },
+        {
+          "id": "id_02",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 6081,
+          "entity_leak": false
+        },
+        {
+          "id": "id_03",
+          "type": "exact_identifier",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 7078,
+          "entity_leak": false
+        },
+        {
+          "id": "id_05",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6425,
+          "entity_leak": false
+        },
+        {
+          "id": "id_06",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 5742,
+          "entity_leak": false
+        },
+        {
+          "id": "id_07",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 9031,
+          "entity_leak": null
+        },
+        {
+          "id": "ent_01",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 2897,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_02",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4438,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_04",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 5241,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_05",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4794,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_06",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 3775,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_08",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 3956,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_09",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4226,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_01",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6709,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_03",
+          "type": "as_of_temporal",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 7516,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_04",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 8741,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_05",
+          "type": "as_of_temporal",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 5965,
+          "entity_leak": true
+        },
+        {
+          "id": "tmp_07",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 5185,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_08",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6631,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_09",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.25,
+          "sec_mrr": 1.0,
+          "chars": 4214,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_10",
+          "type": "as_of_temporal",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 5610,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_01",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 2718,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_02",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 3747,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_03",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.25,
+          "sec_mrr": 0.25,
+          "chars": 5031,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_06",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 3125,
+          "entity_leak": false
+        },
+        {
+          "id": "gap_04",
+          "type": "gap_2016_2025",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 867,
+          "entity_leak": null
+        },
+        {
+          "id": "kd_01",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 5427,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_02",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.0,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 3330,
+          "entity_leak": true
+        },
+        {
+          "id": "kd_04",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 3734,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_06",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 3923,
+          "entity_leak": true
+        },
+        {
+          "id": "clr_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 5933,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 3617,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_03",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 5269,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 2251,
+          "entity_leak": null
+        },
+        {
+          "id": "tmp_11",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8624,
+          "entity_leak": null
+        }
+      ]
+    },
+    {
+      "name": "E1a_k10_no_expand",
+      "k": 10,
+      "expand": false,
+      "cap": null,
+      "cap_before_expand": false,
+      "summary": {
+        "n": 45,
+        "cid_recall": 0.8778,
+        "cid_hits_full": 38,
+        "sec_recall": 0.9,
+        "sec_hits_full": 39,
+        "cid_mrr": 0.6687,
+        "sec_mrr": 0.7757,
+        "avg_chars": 9940.8,
+        "entity_leak_count": 3,
+        "entity_leak_total": 35
+      },
+      "rows": [
+        {
+          "id": "dl_01",
+          "type": "direct_lookup",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 8067,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 4143,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8300,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_05",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 1.0,
+          "chars": 5602,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_06",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4616,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_07",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9640,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_09",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.2,
+          "sec_mrr": 0.2,
+          "chars": 11424,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_11",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12453,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_12",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 1.0,
+          "chars": 12171,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_13",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4393,
+          "entity_leak": false
+        },
+        {
+          "id": "id_01",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8136,
+          "entity_leak": false
+        },
+        {
+          "id": "id_02",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 11671,
+          "entity_leak": false
+        },
+        {
+          "id": "id_03",
+          "type": "exact_identifier",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 11444,
+          "entity_leak": false
+        },
+        {
+          "id": "id_05",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12566,
+          "entity_leak": false
+        },
+        {
+          "id": "id_06",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11475,
+          "entity_leak": false
+        },
+        {
+          "id": "id_07",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15063,
+          "entity_leak": null
+        },
+        {
+          "id": "ent_01",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6512,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_02",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8432,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_04",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11891,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_05",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10418,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_06",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9842,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_08",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9981,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_09",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 7239,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_01",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 16388,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_03",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.14285714285714285,
+          "sec_mrr": 1.0,
+          "chars": 16058,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_04",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 17904,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_05",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.125,
+          "sec_mrr": 0.125,
+          "chars": 10389,
+          "entity_leak": true
+        },
+        {
+          "id": "tmp_07",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11839,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_08",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12345,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_09",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.25,
+          "sec_mrr": 1.0,
+          "chars": 12915,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_10",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.125,
+          "sec_mrr": 1.0,
+          "chars": 11842,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_01",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 8444,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_02",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 9004,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_03",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.25,
+          "sec_mrr": 0.25,
+          "chars": 10077,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_06",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9175,
+          "entity_leak": false
+        },
+        {
+          "id": "gap_04",
+          "type": "gap_2016_2025",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 867,
+          "entity_leak": null
+        },
+        {
+          "id": "kd_01",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 10678,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_02",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 9488,
+          "entity_leak": true
+        },
+        {
+          "id": "kd_04",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8752,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_06",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 0.16666666666666666,
+          "chars": 9051,
+          "entity_leak": true
+        },
+        {
+          "id": "clr_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11002,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6728,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_03",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 8503,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 3851,
+          "entity_leak": null
+        },
+        {
+          "id": "tmp_11",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 16557,
+          "entity_leak": null
+        }
+      ]
+    },
+    {
+      "name": "E1b_k10_expand",
+      "k": 10,
+      "expand": true,
+      "cap": null,
+      "cap_before_expand": false,
+      "summary": {
+        "n": 45,
+        "cid_recall": 0.9,
+        "cid_hits_full": 39,
+        "sec_recall": 0.9,
+        "sec_hits_full": 39,
+        "cid_mrr": 0.691,
+        "sec_mrr": 0.7757,
+        "avg_chars": 11904.2,
+        "entity_leak_count": 3,
+        "entity_leak_total": 35
+      },
+      "rows": [
+        {
+          "id": "dl_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13765,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 5458,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11068,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_05",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 1.0,
+          "chars": 9943,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_06",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4616,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_07",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13766,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_09",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.2,
+          "sec_mrr": 0.2,
+          "chars": 11424,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_11",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12453,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_12",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 1.0,
+          "chars": 12171,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_13",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10446,
+          "entity_leak": false
+        },
+        {
+          "id": "id_01",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13752,
+          "entity_leak": false
+        },
+        {
+          "id": "id_02",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 11671,
+          "entity_leak": false
+        },
+        {
+          "id": "id_03",
+          "type": "exact_identifier",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 11444,
+          "entity_leak": false
+        },
+        {
+          "id": "id_05",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12566,
+          "entity_leak": false
+        },
+        {
+          "id": "id_06",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 14330,
+          "entity_leak": false
+        },
+        {
+          "id": "id_07",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15063,
+          "entity_leak": null
+        },
+        {
+          "id": "ent_01",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 14479,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_02",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10399,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_04",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11891,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_05",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10418,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_06",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9842,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_08",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11389,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_09",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 14153,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_01",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 16388,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_03",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.14285714285714285,
+          "sec_mrr": 1.0,
+          "chars": 16058,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_04",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 17904,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_05",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.125,
+          "sec_mrr": 0.125,
+          "chars": 10389,
+          "entity_leak": true
+        },
+        {
+          "id": "tmp_07",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13185,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_08",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12345,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_09",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.25,
+          "sec_mrr": 1.0,
+          "chars": 12915,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_10",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.125,
+          "sec_mrr": 1.0,
+          "chars": 11842,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_01",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 12119,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_02",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 10629,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_03",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.25,
+          "sec_mrr": 0.25,
+          "chars": 11499,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_06",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9175,
+          "entity_leak": false
+        },
+        {
+          "id": "gap_04",
+          "type": "gap_2016_2025",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 867,
+          "entity_leak": null
+        },
+        {
+          "id": "kd_01",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15179,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_02",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 9488,
+          "entity_leak": true
+        },
+        {
+          "id": "kd_04",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10679,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_06",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 0.16666666666666666,
+          "chars": 9051,
+          "entity_leak": true
+        },
+        {
+          "id": "clr_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 15511,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9184,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_03",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15662,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12556,
+          "entity_leak": null
+        },
+        {
+          "id": "tmp_11",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 16557,
+          "entity_leak": null
+        }
+      ]
+    },
+    {
+      "name": "E1c_k5_expand",
+      "k": 5,
+      "expand": true,
+      "cap": null,
+      "cap_before_expand": false,
+      "summary": {
+        "n": 45,
+        "cid_recall": 0.8111,
+        "cid_hits_full": 36,
+        "sec_recall": 0.8667,
+        "sec_hits_full": 38,
+        "cid_mrr": 0.6748,
+        "sec_mrr": 0.7693,
+        "avg_chars": 5758.7,
+        "entity_leak_count": 3,
+        "entity_leak_total": 35
+      },
+      "rows": [
+        {
+          "id": "dl_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 5350,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 5458,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 2540,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_05",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 1.0,
+          "chars": 4736,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_06",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 2310,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_07",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 7071,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_09",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.2,
+          "sec_mrr": 0.2,
+          "chars": 5215,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_11",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6916,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_12",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 1.0,
+          "chars": 6105,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_13",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 5077,
+          "entity_leak": false
+        },
+        {
+          "id": "id_01",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4906,
+          "entity_leak": false
+        },
+        {
+          "id": "id_02",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 6081,
+          "entity_leak": false
+        },
+        {
+          "id": "id_03",
+          "type": "exact_identifier",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 7078,
+          "entity_leak": false
+        },
+        {
+          "id": "id_05",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6425,
+          "entity_leak": false
+        },
+        {
+          "id": "id_06",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 5742,
+          "entity_leak": false
+        },
+        {
+          "id": "id_07",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 9031,
+          "entity_leak": null
+        },
+        {
+          "id": "ent_01",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8487,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_02",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4438,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_04",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 5241,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_05",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4794,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_06",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 3775,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_08",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 5364,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_09",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6318,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_01",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6709,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_03",
+          "type": "as_of_temporal",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 7516,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_04",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 8741,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_05",
+          "type": "as_of_temporal",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 5965,
+          "entity_leak": true
+        },
+        {
+          "id": "tmp_07",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 5185,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_08",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6631,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_09",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.25,
+          "sec_mrr": 1.0,
+          "chars": 4214,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_10",
+          "type": "as_of_temporal",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 5610,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_01",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 7874,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_02",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 6552,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_03",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.25,
+          "sec_mrr": 0.25,
+          "chars": 5031,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_06",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 3125,
+          "entity_leak": false
+        },
+        {
+          "id": "gap_04",
+          "type": "gap_2016_2025",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 867,
+          "entity_leak": null
+        },
+        {
+          "id": "kd_01",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 7551,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_02",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.0,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 3330,
+          "entity_leak": true
+        },
+        {
+          "id": "kd_04",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 5661,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_06",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 3923,
+          "entity_leak": true
+        },
+        {
+          "id": "clr_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8685,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6073,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_03",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 7636,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 5181,
+          "entity_leak": null
+        },
+        {
+          "id": "tmp_11",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8624,
+          "entity_leak": null
+        }
+      ]
+    },
+    {
+      "name": "E2_k10_expand_cap1_pre",
+      "k": 10,
+      "expand": true,
+      "cap": 1,
+      "cap_before_expand": true,
+      "summary": {
+        "n": 45,
+        "cid_recall": 0.8,
+        "cid_hits_full": 35,
+        "sec_recall": 0.9,
+        "sec_hits_full": 39,
+        "cid_mrr": 0.6635,
+        "sec_mrr": 0.7776,
+        "avg_chars": 10986.6,
+        "entity_leak_count": 3,
+        "entity_leak_total": 35
+      },
+      "rows": [
+        {
+          "id": "dl_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 15071,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 16136,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11162,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_05",
+          "type": "direct_lookup",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 14125,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_06",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4616,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_07",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 15108,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_09",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.2,
+          "sec_mrr": 0.2,
+          "chars": 9563,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_11",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12290,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_12",
+          "type": "direct_lookup",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 10709,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_13",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13115,
+          "entity_leak": false
+        },
+        {
+          "id": "id_01",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12187,
+          "entity_leak": false
+        },
+        {
+          "id": "id_02",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 9383,
+          "entity_leak": false
+        },
+        {
+          "id": "id_03",
+          "type": "exact_identifier",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 9833,
+          "entity_leak": false
+        },
+        {
+          "id": "id_05",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12524,
+          "entity_leak": false
+        },
+        {
+          "id": "id_06",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11555,
+          "entity_leak": false
+        },
+        {
+          "id": "id_07",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15063,
+          "entity_leak": null
+        },
+        {
+          "id": "ent_01",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 16948,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_02",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13614,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_04",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11521,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_05",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10051,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_06",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8207,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_08",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12404,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_09",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13782,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_01",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4551,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_03",
+          "type": "as_of_temporal",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 4558,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_04",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 6880,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_05",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.125,
+          "sec_mrr": 0.125,
+          "chars": 10389,
+          "entity_leak": true
+        },
+        {
+          "id": "tmp_07",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9283,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_08",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8853,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_09",
+          "type": "as_of_temporal",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 3789,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_10",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.2,
+          "sec_mrr": 1.0,
+          "chars": 12853,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_01",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 9782,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_02",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 13435,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_03",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 11259,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_06",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8581,
+          "entity_leak": false
+        },
+        {
+          "id": "gap_04",
+          "type": "gap_2016_2025",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 867,
+          "entity_leak": null
+        },
+        {
+          "id": "kd_01",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 12711,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_02",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.0,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 9543,
+          "entity_leak": true
+        },
+        {
+          "id": "kd_04",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10679,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_06",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 0.16666666666666666,
+          "chars": 9218,
+          "entity_leak": true
+        },
+        {
+          "id": "clr_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 15899,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9593,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_03",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 17148,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12556,
+          "entity_leak": null
+        },
+        {
+          "id": "tmp_11",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13002,
+          "entity_leak": null
+        }
+      ]
+    },
+    {
+      "name": "E2_k10_expand_cap2_pre",
+      "k": 10,
+      "expand": true,
+      "cap": 2,
+      "cap_before_expand": true,
+      "summary": {
+        "n": 45,
+        "cid_recall": 0.8333,
+        "cid_hits_full": 36,
+        "sec_recall": 0.9,
+        "sec_hits_full": 39,
+        "cid_mrr": 0.6757,
+        "sec_mrr": 0.7757,
+        "avg_chars": 11416.5,
+        "entity_leak_count": 3,
+        "entity_leak_total": 35
+      },
+      "rows": [
+        {
+          "id": "dl_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 16134,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 11057,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11068,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_05",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 1.0,
+          "chars": 15689,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_06",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4616,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_07",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13766,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_09",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.2,
+          "sec_mrr": 0.2,
+          "chars": 10704,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_11",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12388,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_12",
+          "type": "direct_lookup",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 12264,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_13",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 14872,
+          "entity_leak": false
+        },
+        {
+          "id": "id_01",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13752,
+          "entity_leak": false
+        },
+        {
+          "id": "id_02",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 11114,
+          "entity_leak": false
+        },
+        {
+          "id": "id_03",
+          "type": "exact_identifier",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 10410,
+          "entity_leak": false
+        },
+        {
+          "id": "id_05",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12120,
+          "entity_leak": false
+        },
+        {
+          "id": "id_06",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11785,
+          "entity_leak": false
+        },
+        {
+          "id": "id_07",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15063,
+          "entity_leak": null
+        },
+        {
+          "id": "ent_01",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 14479,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_02",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10399,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_04",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11950,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_05",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9514,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_06",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8840,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_08",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11386,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_09",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11400,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_01",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8832,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_03",
+          "type": "as_of_temporal",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 5583,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_04",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 11421,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_05",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.125,
+          "sec_mrr": 0.125,
+          "chars": 10389,
+          "entity_leak": true
+        },
+        {
+          "id": "tmp_07",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11583,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_08",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12346,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_09",
+          "type": "as_of_temporal",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 7672,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_10",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 1.0,
+          "chars": 12608,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_01",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 12709,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_02",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 10412,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_03",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.25,
+          "sec_mrr": 0.25,
+          "chars": 11509,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_06",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9175,
+          "entity_leak": false
+        },
+        {
+          "id": "gap_04",
+          "type": "gap_2016_2025",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 867,
+          "entity_leak": null
+        },
+        {
+          "id": "kd_01",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15179,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_02",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 9488,
+          "entity_leak": true
+        },
+        {
+          "id": "kd_04",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10679,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_06",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 0.16666666666666666,
+          "chars": 9051,
+          "entity_leak": true
+        },
+        {
+          "id": "clr_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 15511,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9184,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_03",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15662,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12556,
+          "entity_leak": null
+        },
+        {
+          "id": "tmp_11",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 16557,
+          "entity_leak": null
+        }
+      ]
+    },
+    {
+      "name": "E2_k10_expand_cap3_pre",
+      "k": 10,
+      "expand": true,
+      "cap": 3,
+      "cap_before_expand": true,
+      "summary": {
+        "n": 45,
+        "cid_recall": 0.8778,
+        "cid_hits_full": 38,
+        "sec_recall": 0.9,
+        "sec_hits_full": 39,
+        "cid_mrr": 0.6882,
+        "sec_mrr": 0.7757,
+        "avg_chars": 11694.6,
+        "entity_leak_count": 3,
+        "entity_leak_total": 35
+      },
+      "rows": [
+        {
+          "id": "dl_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13765,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 8449,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11068,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_05",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 1.0,
+          "chars": 14276,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_06",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4616,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_07",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13766,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_09",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.2,
+          "sec_mrr": 0.2,
+          "chars": 11424,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_11",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12113,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_12",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 1.0,
+          "chars": 12457,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_13",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13379,
+          "entity_leak": false
+        },
+        {
+          "id": "id_01",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13752,
+          "entity_leak": false
+        },
+        {
+          "id": "id_02",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 12138,
+          "entity_leak": false
+        },
+        {
+          "id": "id_03",
+          "type": "exact_identifier",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 11469,
+          "entity_leak": false
+        },
+        {
+          "id": "id_05",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12318,
+          "entity_leak": false
+        },
+        {
+          "id": "id_06",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11591,
+          "entity_leak": false
+        },
+        {
+          "id": "id_07",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15063,
+          "entity_leak": null
+        },
+        {
+          "id": "ent_01",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 14479,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_02",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10399,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_04",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11891,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_05",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10418,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_06",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9842,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_08",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11389,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_09",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 14153,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_01",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12265,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_03",
+          "type": "as_of_temporal",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 7289,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_04",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 15373,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_05",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.125,
+          "sec_mrr": 0.125,
+          "chars": 10389,
+          "entity_leak": true
+        },
+        {
+          "id": "tmp_07",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13185,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_08",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12425,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_09",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.25,
+          "sec_mrr": 1.0,
+          "chars": 11417,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_10",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.14285714285714285,
+          "sec_mrr": 1.0,
+          "chars": 12744,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_01",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 12119,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_02",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 9430,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_03",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.25,
+          "sec_mrr": 0.25,
+          "chars": 11499,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_06",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9175,
+          "entity_leak": false
+        },
+        {
+          "id": "gap_04",
+          "type": "gap_2016_2025",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 867,
+          "entity_leak": null
+        },
+        {
+          "id": "kd_01",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15179,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_02",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 9488,
+          "entity_leak": true
+        },
+        {
+          "id": "kd_04",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10679,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_06",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 0.16666666666666666,
+          "chars": 9051,
+          "entity_leak": true
+        },
+        {
+          "id": "clr_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 15511,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9184,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_03",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15662,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12556,
+          "entity_leak": null
+        },
+        {
+          "id": "tmp_11",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 16557,
+          "entity_leak": null
+        }
+      ]
+    },
+    {
+      "name": "E2_k10_expand_cap1_post",
+      "k": 10,
+      "expand": true,
+      "cap": 1,
+      "cap_before_expand": false,
+      "summary": {
+        "n": 45,
+        "cid_recall": 0.8,
+        "cid_hits_full": 35,
+        "sec_recall": 0.9,
+        "sec_hits_full": 39,
+        "cid_mrr": 0.6635,
+        "sec_mrr": 0.7776,
+        "avg_chars": 7487.2,
+        "entity_leak_count": 3,
+        "entity_leak_total": 35
+      },
+      "rows": [
+        {
+          "id": "dl_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6663,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 5458,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8209,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_05",
+          "type": "direct_lookup",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 3508,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_06",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4616,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_07",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13113,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_09",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.2,
+          "sec_mrr": 0.2,
+          "chars": 7181,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_11",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 2943,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_12",
+          "type": "direct_lookup",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 3397,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_13",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10446,
+          "entity_leak": false
+        },
+        {
+          "id": "id_01",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8487,
+          "entity_leak": false
+        },
+        {
+          "id": "id_02",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 4863,
+          "entity_leak": false
+        },
+        {
+          "id": "id_03",
+          "type": "exact_identifier",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 7211,
+          "entity_leak": false
+        },
+        {
+          "id": "id_05",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4869,
+          "entity_leak": false
+        },
+        {
+          "id": "id_06",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4019,
+          "entity_leak": false
+        },
+        {
+          "id": "id_07",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15063,
+          "entity_leak": null
+        },
+        {
+          "id": "ent_01",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13859,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_02",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6806,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_04",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 7896,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_05",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 5467,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_06",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 5401,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_08",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6756,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_09",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9377,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_01",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4551,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_03",
+          "type": "as_of_temporal",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 2273,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_04",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 4283,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_05",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.125,
+          "sec_mrr": 0.125,
+          "chars": 10389,
+          "entity_leak": true
+        },
+        {
+          "id": "tmp_07",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6812,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_08",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4925,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_09",
+          "type": "as_of_temporal",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 3086,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_10",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.2,
+          "sec_mrr": 1.0,
+          "chars": 7314,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_01",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 5270,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_02",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 6868,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_03",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 8308,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_06",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6833,
+          "entity_leak": false
+        },
+        {
+          "id": "gap_04",
+          "type": "gap_2016_2025",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 867,
+          "entity_leak": null
+        },
+        {
+          "id": "kd_01",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 12233,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_02",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.0,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 6721,
+          "entity_leak": true
+        },
+        {
+          "id": "kd_04",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10679,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_06",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 0.16666666666666666,
+          "chars": 7786,
+          "entity_leak": true
+        },
+        {
+          "id": "clr_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13088,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9184,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_03",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15662,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12556,
+          "entity_leak": null
+        },
+        {
+          "id": "tmp_11",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11630,
+          "entity_leak": null
+        }
+      ]
+    },
+    {
+      "name": "E2_k10_expand_cap2_post",
+      "k": 10,
+      "expand": true,
+      "cap": 2,
+      "cap_before_expand": false,
+      "summary": {
+        "n": 45,
+        "cid_recall": 0.8333,
+        "cid_hits_full": 36,
+        "sec_recall": 0.9,
+        "sec_hits_full": 39,
+        "cid_mrr": 0.6757,
+        "sec_mrr": 0.7757,
+        "avg_chars": 9822.0,
+        "entity_leak_count": 3,
+        "entity_leak_total": 35
+      },
+      "rows": [
+        {
+          "id": "dl_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13765,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 5458,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11068,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_05",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 1.0,
+          "chars": 8967,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_06",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4616,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_07",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13766,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_09",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.2,
+          "sec_mrr": 0.2,
+          "chars": 9935,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_11",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 5767,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_12",
+          "type": "direct_lookup",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 7116,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_13",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10446,
+          "entity_leak": false
+        },
+        {
+          "id": "id_01",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13752,
+          "entity_leak": false
+        },
+        {
+          "id": "id_02",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 9238,
+          "entity_leak": false
+        },
+        {
+          "id": "id_03",
+          "type": "exact_identifier",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 8518,
+          "entity_leak": false
+        },
+        {
+          "id": "id_05",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6022,
+          "entity_leak": false
+        },
+        {
+          "id": "id_06",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 6178,
+          "entity_leak": false
+        },
+        {
+          "id": "id_07",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15063,
+          "entity_leak": null
+        },
+        {
+          "id": "ent_01",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 14479,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_02",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10399,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_04",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10543,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_05",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 7623,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_06",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8400,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_08",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9223,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_09",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10955,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_01",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 7984,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_03",
+          "type": "as_of_temporal",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 3298,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_04",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 7408,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_05",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.125,
+          "sec_mrr": 0.125,
+          "chars": 10389,
+          "entity_leak": true
+        },
+        {
+          "id": "tmp_07",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11115,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_08",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 7756,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_09",
+          "type": "as_of_temporal",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 6969,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_10",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 1.0,
+          "chars": 9959,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_01",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 12119,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_02",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 8738,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_03",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.25,
+          "sec_mrr": 0.25,
+          "chars": 11047,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_06",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9175,
+          "entity_leak": false
+        },
+        {
+          "id": "gap_04",
+          "type": "gap_2016_2025",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 867,
+          "entity_leak": null
+        },
+        {
+          "id": "kd_01",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15179,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_02",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 9488,
+          "entity_leak": true
+        },
+        {
+          "id": "kd_04",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10679,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_06",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 0.16666666666666666,
+          "chars": 9051,
+          "entity_leak": true
+        },
+        {
+          "id": "clr_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 15511,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9184,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_03",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15662,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12556,
+          "entity_leak": null
+        },
+        {
+          "id": "tmp_11",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 16557,
+          "entity_leak": null
+        }
+      ]
+    },
+    {
+      "name": "E2_k10_expand_cap3_post",
+      "k": 10,
+      "expand": true,
+      "cap": 3,
+      "cap_before_expand": false,
+      "summary": {
+        "n": 45,
+        "cid_recall": 0.8778,
+        "cid_hits_full": 38,
+        "sec_recall": 0.9,
+        "sec_hits_full": 39,
+        "cid_mrr": 0.6882,
+        "sec_mrr": 0.7757,
+        "avg_chars": 10667.5,
+        "entity_leak_count": 3,
+        "entity_leak_total": 35
+      },
+      "rows": [
+        {
+          "id": "dl_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13765,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 5458,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11068,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_05",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 1.0,
+          "chars": 9943,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_06",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 4616,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_07",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13766,
+          "entity_leak": null
+        },
+        {
+          "id": "dl_09",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.2,
+          "sec_mrr": 0.2,
+          "chars": 11424,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_11",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 8406,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_12",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 1.0,
+          "chars": 8564,
+          "entity_leak": false
+        },
+        {
+          "id": "dl_13",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10446,
+          "entity_leak": false
+        },
+        {
+          "id": "id_01",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13752,
+          "entity_leak": false
+        },
+        {
+          "id": "id_02",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 10680,
+          "entity_leak": false
+        },
+        {
+          "id": "id_03",
+          "type": "exact_identifier",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 10000,
+          "entity_leak": false
+        },
+        {
+          "id": "id_05",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 7505,
+          "entity_leak": false
+        },
+        {
+          "id": "id_06",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 7322,
+          "entity_leak": false
+        },
+        {
+          "id": "id_07",
+          "type": "exact_identifier",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15063,
+          "entity_leak": null
+        },
+        {
+          "id": "ent_01",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 14479,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_02",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10399,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_04",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11891,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_05",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10418,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_06",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9842,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_08",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11389,
+          "entity_leak": false
+        },
+        {
+          "id": "ent_09",
+          "type": "entity_applicability",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 14153,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_01",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 11417,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_03",
+          "type": "as_of_temporal",
+          "cid_recall": 0.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 1.0,
+          "chars": 5004,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_04",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.3333333333333333,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 9920,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_05",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.125,
+          "sec_mrr": 0.125,
+          "chars": 10389,
+          "entity_leak": true
+        },
+        {
+          "id": "tmp_07",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 13185,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_08",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9190,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_09",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.25,
+          "sec_mrr": 1.0,
+          "chars": 8273,
+          "entity_leak": false
+        },
+        {
+          "id": "tmp_10",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.14285714285714285,
+          "sec_mrr": 1.0,
+          "chars": 11355,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_01",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 12119,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_02",
+          "type": "stale_status",
+          "cid_recall": 0.0,
+          "sec_recall": 0.0,
+          "cid_mrr": 0.0,
+          "sec_mrr": 0.0,
+          "chars": 9430,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_03",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.25,
+          "sec_mrr": 0.25,
+          "chars": 11499,
+          "entity_leak": false
+        },
+        {
+          "id": "stl_06",
+          "type": "stale_status",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9175,
+          "entity_leak": false
+        },
+        {
+          "id": "gap_04",
+          "type": "gap_2016_2025",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 867,
+          "entity_leak": null
+        },
+        {
+          "id": "kd_01",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15179,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_02",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 0.3333333333333333,
+          "chars": 9488,
+          "entity_leak": true
+        },
+        {
+          "id": "kd_04",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 10679,
+          "entity_leak": false
+        },
+        {
+          "id": "kd_06",
+          "type": "kyc_dpdp_multihop",
+          "cid_recall": 0.5,
+          "sec_recall": 0.5,
+          "cid_mrr": 0.16666666666666666,
+          "sec_mrr": 0.16666666666666666,
+          "chars": 9051,
+          "entity_leak": true
+        },
+        {
+          "id": "clr_01",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 15511,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_02",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 9184,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_03",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 0.5,
+          "sec_mrr": 0.5,
+          "chars": 15662,
+          "entity_leak": null
+        },
+        {
+          "id": "clr_04",
+          "type": "direct_lookup",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 12556,
+          "entity_leak": null
+        },
+        {
+          "id": "tmp_11",
+          "type": "as_of_temporal",
+          "cid_recall": 1.0,
+          "sec_recall": 1.0,
+          "cid_mrr": 1.0,
+          "sec_mrr": 1.0,
+          "chars": 16557,
+          "entity_leak": null
+        }
+      ]
+    }
+  ]
+}
